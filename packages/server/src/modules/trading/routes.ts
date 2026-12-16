@@ -86,6 +86,9 @@ export async function tradingRoutes(fastify: FastifyInstance) {
       logger.info({ userId, symbol: parsed.data.symbol, side: parsed.data.side, volume: parsed.data.volume }, 'Order executed');
       return reply.status(201).send({ data: serializeBigInt(result) });
     } catch (err) {
+      if (err instanceof Error && err.name === 'PriceUnavailableError') {
+        return reply.status(503).send({ error: err.message, code: 'PRICE_UNAVAILABLE' });
+      }
       const message = err instanceof Error ? err.message : 'Unknown error';
       logger.error({ err, userId, symbol: parsed.data.symbol }, 'Order execution failed');
       return reply.status(400).send({ error: message, code: 'EXECUTION_ERROR' });
@@ -129,9 +132,12 @@ export async function tradingRoutes(fastify: FastifyInstance) {
       return reply.status(403).send({ error: 'Not your position', code: 'FORBIDDEN' });
     }
 
-    // Get current price from Redis or use a mock price
+    // Live price only: no close on a stale or missing quote.
     const { getCurrentPrice } = await import('../pricing/price-store');
     const currentPrice = getCurrentPrice(trade.symbol);
+    if (currentPrice.bid <= 0 || currentPrice.ask <= 0) {
+      return reply.status(503).send({ error: `No live price for ${trade.symbol}: trading is suspended until the market data feed recovers`, code: 'PRICE_UNAVAILABLE' });
+    }
     const closePrice = trade.side === 'BUY' ? currentPrice.bid : currentPrice.ask;
     const closePriceInt = priceToInt(closePrice, 5);
 
@@ -243,6 +249,9 @@ export async function tradingRoutes(fastify: FastifyInstance) {
     // Validate SL/TP direction
     const { getCurrentPrice } = await import('../pricing/price-store');
     const currentPrice = getCurrentPrice(trade.symbol);
+    if (currentPrice.bid <= 0 || currentPrice.ask <= 0) {
+      return reply.status(503).send({ error: `No live price for ${trade.symbol}: trading is suspended until the market data feed recovers`, code: 'PRICE_UNAVAILABLE' });
+    }
     const midPrice = (currentPrice.bid + currentPrice.ask) / 2;
 
     const sl = parsed.data.stop_loss !== undefined ? parsed.data.stop_loss : trade.stop_loss;

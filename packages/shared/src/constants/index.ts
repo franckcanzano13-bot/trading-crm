@@ -34,12 +34,22 @@ export const COMMODITIES = [
   { symbol: 'UKOIL', display: 'UK Oil (Brent)', pip_size: 0.01, lot_size: 1000, base_spread: 40 },
 ] as const;
 
+// Market data scope (16 Dec 2026): forex + precious metals come from
+// Live-Rates (display licence to end users), crypto from Binance / Coinbase.
+// Stock indices and oil are no longer offered (index licences too costly), so
+// they are not seeded for new brokers. INDICES and the oil entries stay
+// exported for reference only.
+export const METALS = COMMODITIES.filter(i => i.symbol === 'XAUUSD' || i.symbol === 'XAGUSD');
+
 export const ALL_INSTRUMENTS = [
   ...FOREX_PAIRS.map(i => ({ ...i, type: 'FOREX' as const })),
   ...CRYPTO_PAIRS.map(i => ({ ...i, type: 'CRYPTO' as const })),
-  ...INDICES.map(i => ({ ...i, type: 'INDEX' as const })),
-  ...COMMODITIES.map(i => ({ ...i, type: 'COMMODITY' as const })),
+  ...METALS.map(i => ({ ...i, type: 'COMMODITY' as const })),
 ];
+
+/** Symbols the platform can price, by feed. */
+export const FOREX_FEED_SYMBOLS: string[] = [...FOREX_PAIRS.map(i => i.symbol), ...METALS.map(i => i.symbol)];
+export const CRYPTO_FEED_SYMBOLS: string[] = CRYPTO_PAIRS.map(i => i.symbol);
 
 // ─── Trading Constants ───
 export const DEFAULT_LEVERAGE = 100;

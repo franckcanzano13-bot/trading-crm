@@ -3,7 +3,7 @@ import { Account, Instrument } from '@prisma/client';
 import { TenantQuery } from '../../shared/database/tenant-queries';
 import { prisma } from '../../shared/database/prisma';
 import { priceToInt, calculateMarginCents, logger } from '../../shared/utils/index';
-import { getCurrentPrice } from '../pricing/price-store';
+import { getCurrentPrice, PriceUnavailableError } from '../pricing/price-store';
 import { clampLeverage } from '../../shared/compliance/leverage-caps';
 import type { CreateOrderInput } from '@tradexlabel/shared';
 
@@ -62,7 +62,7 @@ async function executeMarketOrder(params: ExecuteOrderParams) {
   const executionPrice = order.side === 'BUY' ? price.ask : price.bid;
 
   if (executionPrice <= 0) {
-    throw new Error('No price available for this instrument');
+    throw new PriceUnavailableError(instrument.symbol);
   }
 
   // Apply broker spread markup
@@ -182,7 +182,7 @@ async function executeDealerMarketOrder(params: ExecuteOrderParams, price: { bid
   // Mid price: no spread bias for simulation
   const midPrice = (price.bid + price.ask) / 2;
   if (midPrice <= 0) {
-    throw new Error('No price available for this instrument');
+    throw new PriceUnavailableError(instrument.symbol);
   }
 
   // Always store prices with precision 5 for consistency

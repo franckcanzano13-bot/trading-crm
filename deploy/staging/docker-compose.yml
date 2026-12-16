@@ -104,8 +104,7 @@ services:
       RUN_AS_API_ONLY: "1"
       ENABLE_DEALER_MODULE: ${ENABLE_DEALER_MODULE:-0}
       EXPOSE_API_DOCS: "1"
-      FINNHUB_API_KEY: ${FINNHUB_API_KEY:-}
-      TWELVEDATA_API_KEY: ${TWELVEDATA_API_KEY:-}
+      LIVE_RATES_API_KEY: ${LIVE_RATES_API_KEY:-}
       KYC_API_URL: ${KYC_API_URL:-}
       KYC_API_KEY: ${KYC_API_KEY:-}
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
@@ -134,8 +133,7 @@ services:
       JWT_SECRET: ${JWT_SECRET}
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
       ENCRYPTION_KEY: ${ENCRYPTION_KEY}
-      FINNHUB_API_KEY: ${FINNHUB_API_KEY:-}
-      TWELVEDATA_API_KEY: ${TWELVEDATA_API_KEY:-}
+      LIVE_RATES_API_KEY: ${LIVE_RATES_API_KEY:-}
     command: ["node", "packages/server/dist/workers/position-monitor-worker.js"]
 
   web:

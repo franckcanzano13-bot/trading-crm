@@ -71,7 +71,7 @@ export function LoginPage() {
               <span className="text-blue-400">Grow faster.</span>
             </h2>
             <p className="sidebar-muted text-sm mt-3 leading-relaxed max-w-sm">
-              Access 500+ instruments across Forex, Crypto, Indices and Commodities with institutional-grade execution.
+              Trade forex, gold, silver and crypto with institutional-grade execution.
             </p>
           </div>
 

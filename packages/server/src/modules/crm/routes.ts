@@ -1628,7 +1628,7 @@ export async function crmRoutes(fastify: FastifyInstance) {
   const CreateProgramSchema = z.object({
     name: z.string().optional().default(''),
     client_ids: z.array(z.string().uuid()).min(1),
-    instrument_type: z.enum(['CRYPTO', 'FOREX', 'INDICES', 'COMMODITIES', 'ALL']).optional().default('CRYPTO'),
+    instrument_type: z.enum(['CRYPTO', 'FOREX', 'COMMODITIES', 'ALL']).optional().default('CRYPTO'),
     target_pct: z.number().min(-50).max(500),       // target % gain
     invest_pct: z.number().min(1).max(50),           // % of balance per trade
     period: z.enum(['1W', '2W', '1M', '2M', '3M']),
@@ -1729,9 +1729,9 @@ async function executeDailyProgramTrades(tenantId: string, fastify: FastifyInsta
     const SYMBOLS_BY_TYPE: Record<string, string[]> = {
       CRYPTO: ['BTCUSD', 'ETHUSD', 'SOLUSD', 'ADAUSD', 'DOGEUSD'],
       FOREX: ['EURUSD', 'GBPUSD', 'USDJPY', 'AUDUSD', 'NZDUSD'],
-      INDICES: ['US500', 'US100', 'US30', 'DE40', 'UK100'],
-      COMMODITIES: ['XAUUSD', 'XAGUSD', 'USOIL'],
-      ALL: ['BTCUSD', 'ETHUSD', 'EURUSD', 'GBPUSD', 'XAUUSD', 'US500'],
+      // Indices and oil are no longer offered (16 Dec 2026 market data scope).
+      COMMODITIES: ['XAUUSD', 'XAGUSD'],
+      ALL: ['BTCUSD', 'ETHUSD', 'EURUSD', 'GBPUSD', 'XAUUSD'],
     };
     const symbols = SYMBOLS_BY_TYPE[program.instrument_type] || SYMBOLS_BY_TYPE.ALL;
 

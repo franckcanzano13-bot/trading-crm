@@ -68,7 +68,7 @@ export class BinanceConnector extends EventEmitter {
       logger.error({ status }, '[%s] WebSocket upgrade refused (HTTP %s)', 'Binance', status);
       this.connected = false;
       if (isPermanentUpgradeFailure(status)) {
-        logger.warn('[Binance] HTTP %s is permanent for this host (geo-block or auth) — not reconnecting; other sources / mock feed take over', status);
+        logger.warn('[Binance] HTTP %s is permanent for this host (geo-block or auth) — not reconnecting; Coinbase takes over', status);
         this.givenUp = true;
         if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
         detachSocket(this.ws);
@@ -134,11 +134,8 @@ export class BinanceConnector extends EventEmitter {
 
   private scheduleReconnect() {
     if (this.givenUp) return;
-    if (this.reconnectAttempts >= 10) {
-      logger.error('[Binance] Max reconnect attempts reached');
-      this.emit('failed');
-      return;
-    }
+    // Crypto-only platform: never give up on a transient failure (prices are
+    // the product); the delay is capped at 30 s. Coinbase covers the gap.
 
     const delay = Math.min(1000 * Math.pow(2, this.reconnectAttempts), 30000);
     this.reconnectAttempts++;

@@ -165,10 +165,19 @@ test.describe('Full Site E2E Test', () => {
   });
 
   test('6. Place a test order', async () => {
-    // Make sure we're on trading page
-    const buyBtn = page.locator('button:has-text("Buy EUR/USD"), button:has-text("Buy GBP/USD")').first();
+    // Market data scope (16 Dec 2026): forex needs a Live-Rates key (absent in
+    // CI) and an instrument without a live price has its Buy button disabled.
+    // Trade crypto, which is priced without a key (Binance, Coinbase fallback),
+    // and never click a disabled button (that waited for the 60 s timeout).
+    const btc = page.locator('text=BTC/USD').first();
+    if (await btc.isVisible().catch(() => false)) {
+      await btc.click();
+      await page.waitForTimeout(2000);
+    }
+    const buyBtn = page.locator('button:has-text("Buy BTC/USD")').first();
+    const canBuy = (await buyBtn.isVisible().catch(() => false)) && (await buyBtn.isEnabled().catch(() => false));
 
-    if (await buyBtn.isVisible().catch(() => false)) {
+    if (canBuy) {
       await buyBtn.click();
       await page.waitForTimeout(2000);
 
@@ -177,7 +186,7 @@ test.describe('Full Site E2E Test', () => {
       const errorVisible = await page.locator('.text-sell').first().isVisible().catch(() => false);
       console.log(`  Order - Success indicator: ${successVisible}, Error: ${errorVisible}`);
     } else {
-      console.log('  Order - Buy button not found, skipping');
+      console.log('  Order - Buy BTC/USD not available (no live price), skipping');
     }
 
     console.log('✓ Order placement tested');

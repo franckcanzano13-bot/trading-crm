@@ -8,6 +8,31 @@ Chaque phase a une **porte de sortie** : on ne passe pas à la suivante tant que
 
 ---
 
+## Décisions du 16 décembre 2026 — périmètre resserré
+
+Pour la première mise en production, trois décisions réduisent le périmètre :
+
+| Décision | Conséquence sur la roadmap |
+|----------|----------------------------|
+| **Pas de brokers régulés pour l'instant** (MiFID / FCA / ASIC). Cible : brokers non régulés en `B_BOOK` ou `B_BOOK_DEALER`. | **Phase 3 reportée** dans son ensemble (bridge LP / A-Book, hedging, réconciliation bancaire et CASS, reporting MiFIR/EMIR vers un ARM, SOC 2, multi-région). Le profil d'image `api-regulated` reste construit en CI mais n'est pas déployé. |
+| **Pas de moyen de paiement sur la plateforme.** | **2.5b abandonné** (PSP carte, rail USDT). Les fonds transitent hors plateforme, sous la responsabilité du broker : le client déclare son dépôt, le staff confirme le montant reçu et le ledger est crédité (2.5a, livré) ; les retraits suivent le workflow demande → validation (1.5, livré). Les CGU et le contrat broker doivent le dire explicitement (voir 1.13). |
+| **Pas d'environnement de démo.** | **2.3 abandonné.** |
+
+**Ce qui reste avant le premier broker en production** — plus aucun développement bloquant :
+1. **Hôte** : un VPS, deux enregistrements DNS, trois secrets GitHub, puis le déploiement selon le [runbook staging](../deploy/staging/README.md). C'est aussi la première fois que la stack complète (api, web, position-monitor, supervision, sauvegardes) tournera sur un vrai hôte.
+2. **Relecture juridique** de `docs/legal/` (1.13), en couvrant le fait que la plateforme ne détient ni ne transfère les fonds.
+3. **Pentest externe** (1.11), recommandé : la plateforme tient les soldes clients et isole plusieurs brokers.
+4. **Facturation des brokers (2.2)** : le code Stripe est livré mais pas activé. À trancher : activer Stripe, ou facturer hors plateforme (le superadmin marque les factures payées, comportement actuel sans clé Stripe).
+
+Non bloquant, à traiter quand le premier broker demandera des évolutions : 2.6, split des pages `/admin`, `/dealer`, `/superadmin` et de `crm/routes.ts`.
+
+**Remis en état le même jour (CI) :**
+- Audit npm de nouveau vert : Next.js 16.3.5 → 16.4.6 (faille critique RCE dans `next/og`), sharp, ws, source-map-js et zod 3 → 4 (PR 74).
+- Job E2E réparé : `ubuntu-latest` est passé à Ubuntu 26.04, non supporté par Playwright 1.58 ; Playwright 1.66 (PR 80), 17 tests verts.
+- Correctif du graphique temps réel, qui plantait quand l'API ne renvoyait pas d'historique (PR 73).
+
+---
+
 ## Phase 0 — Débloquer (semaine 1) — ~3 j
 
 Ce qui empêche physiquement de livrer aujourd'hui.
@@ -105,10 +130,14 @@ Cible : **un broker B_BOOK ou B_BOOK_DEALER non soumis à MiFID** (offshore, ou 
 - 2.8 SLA : `docs/SLA.md` (brouillon pour les contrats).
 - Restent : 2.3 environnement de démo (besoin d'un hôte), 2.5b rails de paiement, 2.6 split des pages monolithiques.
 
+**Mise à jour du 16 décembre 2026** : 2.3 et 2.5b sont **abandonnés** (voir « Décisions du 16 décembre 2026 » en tête de document). 2.2 Stripe : livré, activation à trancher. Reste 2.6, non bloquant. La porte de sortie devient : un broker a signé, ses clients déposent (confirmation staff), tradent et retirent sur son domaine, sans intervention en base pendant deux semaines.
+
 
 ---
 
 ## Phase 3 — Brokers régulés et montée en charge (mois 3 à 6) — ~45 j
+
+> **Reportée (décision du 16 décembre 2026)** : pas de brokers régulés pour l'instant. Le contenu ci-dessous est conservé pour le jour où ce segment sera rouvert.
 
 Ce qui ouvre le segment MiFID / FCA / ASIC et justifie le plan Enterprise.
 
@@ -145,10 +174,10 @@ Ce qui ouvre le segment MiFID / FCA / ASIC et justifie le plan Enterprise.
 |-------|--------|
 | Semaine 1 | Positionnement : « plateforme de trading white-label avec CRM intégré, déployable en une semaine ». Cible initiale : brokers en création et IB qui veulent leur propre marque. Fixer les prix publics (Starter 99 $, Professional 299 $, Enterprise 999 $ sont seedés, à valider contre le marché). |
 | Semaine 2 | Site vitrine + demande de démo. Deck de 10 slides construit sur OFFERING.md, avec la ségrégation des fonds et l'isolation du module dealer comme arguments de confiance. |
-| Semaine 3 | Démo scénarisée sur l'environnement de démo : lead → conversion → dépôt → trade → rapport de ségrégation, en 12 minutes. |
+| Semaine 3 | Démo scénarisée : lead → conversion → dépôt → trade → rapport de ségrégation, en 12 minutes. *(16/12/2026 : pas d'environnement de démo dédié, 2.3 abandonné.)* |
 | Semaines 4 à 6 | Prospection : 30 conversations, objectif 3 pilotes signés à tarif réduit contre étude de cas. |
 | Semaine 8 | Premier broker payant en production. Étude de cas rédigée. |
-| Mois 3 | Ouverture du segment régulé quand 3.1 et 3.3 sont livrés. Partenariats LP et PSP annoncés. |
+| Mois 3 | ~~Ouverture du segment régulé quand 3.1 et 3.3 sont livrés. Partenariats LP et PSP annoncés.~~ Reporté (16/12/2026 : pas de brokers régulés, pas de moyen de paiement). |
 
 ## Indicateurs à suivre dès la phase 2
 
@@ -171,7 +200,7 @@ Ce qui ouvre le segment MiFID / FCA / ASIC et justifie le plan Enterprise.
 |-------|-----------|------------|
 | 0 | 3 j | semaine 1 |
 | 1 | 18 j | semaines 2 à 4 |
-| 2 | 15 j | semaines 5 à 8 |
-| 3 | 45 j | mois 3 à 6 |
+| 2 | 15 j, ramené à ~3 j restants (2.6) après abandon de 2.3 et 2.5b | semaines 5 à 8 |
+| 3 | 45 j | reportée (16/12/2026) |
 
 Un développeur senior seul tient les phases 0 à 2. La phase 3 demande deux personnes ou un partenaire pour le bridge LP.

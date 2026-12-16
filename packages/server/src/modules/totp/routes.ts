@@ -7,6 +7,9 @@
  *   POST /api/v1/admin/2fa/disable  → verify current code, clears secret + flag
  *   GET  /api/v1/admin/2fa/status   → { enabled: boolean }
  *
+ * Security hardening (16 Dec 2026): the same endpoints exist for the superadmin
+ * under /api/v1/super/2fa/*, backed by the superadmins table.
+ *
  * Secret storage:
  *   The base32 secret is encrypted at rest via shared/crypto.encrypt() (AES-256-GCM).
  *   The plaintext secret is ONLY returned once, in the /setup response.
@@ -15,12 +18,12 @@
  *   2FA_SETUP_INITIATED, 2FA_ENABLED, 2FA_DISABLED.
  *   LOGIN_2FA_FAILED is emitted from the login route (users/routes.ts).
  */
-import { FastifyInstance } from 'fastify';
+import { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { authenticator } from 'otplib';
 import QRCode from 'qrcode';
 import crypto from 'crypto';
-import { requireAdmin } from '../../shared/middleware/auth';
+import { requireAdmin, requireSuperAdmin } from '../../shared/middleware/auth';
 import { prisma } from '../../shared/database/prisma';
 import { encrypt, decrypt, sha256 } from '../../shared/crypto';
 import { audit, AuditActorType } from '../../shared/audit';
@@ -68,18 +71,87 @@ const VerifySchema = z.object({
 
 const ISSUER = 'TradeXLabel';
 
-export async function totpRoutes(fastify: FastifyInstance) {
-  // ─── POST /api/v1/admin/2fa/setup ──────────────────────────────────────────
-  // Generate a fresh secret. Stores the encrypted secret on the admin row but
-  // keeps totp_enabled = false until /verify is called with a valid code.
-  fastify.post('/api/v1/admin/2fa/setup', { preHandler: [requireAdmin] }, async (request, reply) => {
-    const adminId = request.userData!.sub;
+/** A principal that can enrol TOTP: broker staff (tenant_admins) or superadmin. */
+interface TotpPrincipal {
+  id: string;
+  email: string;
+  tenantId?: string;
+  actorType: AuditActorType;
+  target: string;
+  totp_secret: string;
+  totp_enabled: boolean;
+  totp_backup_codes: string;
+}
 
-    const admin = await prisma.tenantAdmin.findUnique({ where: { id: adminId } });
-    if (!admin) {
-      return reply.status(404).send({ error: 'Admin not found', code: 'ADMIN_NOT_FOUND' });
+interface TotpStore {
+  /** Route prefix, e.g. /api/v1/admin/2fa */
+  prefix: string;
+  guard: (request: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
+  load: (id: string) => Promise<TotpPrincipal | null>;
+  save: (id: string, data: Partial<Pick<TotpPrincipal, 'totp_secret' | 'totp_enabled' | 'totp_backup_codes'>>) => Promise<unknown>;
+}
+
+const staffStore: TotpStore = {
+  prefix: '/api/v1/admin/2fa',
+  guard: requireAdmin,
+  load: async (id) => {
+    const a = await prisma.tenantAdmin.findUnique({ where: { id } });
+    return a ? {
+      id: a.id, email: a.email, tenantId: a.tenant_id,
+      actorType: (a.role as AuditActorType) || 'admin', target: `tenant_admin:${a.id}`,
+      totp_secret: a.totp_secret, totp_enabled: a.totp_enabled, totp_backup_codes: a.totp_backup_codes,
+    } : null;
+  },
+  save: (id, data) => prisma.tenantAdmin.update({ where: { id }, data }),
+};
+
+// Security hardening (16 Dec 2026): the superadmin controls every broker and
+// had no second factor. Same flow, same storage format, own table.
+const superadminStore: TotpStore = {
+  prefix: '/api/v1/super/2fa',
+  guard: requireSuperAdmin,
+  load: async (id) => {
+    const s = await prisma.superAdmin.findUnique({ where: { id } });
+    return s ? {
+      id: s.id, email: s.email, actorType: 'superadmin', target: `superadmin:${s.id}`,
+      totp_secret: s.totp_secret, totp_enabled: s.totp_enabled, totp_backup_codes: s.totp_backup_codes,
+    } : null;
+  },
+  save: (id, data) => prisma.superAdmin.update({ where: { id }, data }),
+};
+
+/**
+ * Second-factor check at login: a TOTP code, or else a single-use backup code
+ * (consumed and persisted). Returns the path used, or null if the code is wrong.
+ */
+export async function checkLoginSecondFactor(
+  principal: Pick<TotpPrincipal, 'totp_secret' | 'totp_backup_codes'>,
+  code: string,
+  consume: (remainingHashesEncrypted: string) => Promise<unknown>,
+): Promise<{ path: 'totp' | 'backup_code'; remainingCount?: number } | null> {
+  const secret = principal.totp_secret ? decrypt(principal.totp_secret) : null;
+  if (secret && authenticator.verify({ token: code, secret })) return { path: 'totp' };
+  if (principal.totp_backup_codes) {
+    const result = consumeBackupCode(principal.totp_backup_codes, code);
+    if (result.ok) {
+      await consume(result.remainingHashesEncrypted);
+      return { path: 'backup_code', remainingCount: result.remainingCount };
     }
-    if (admin.totp_enabled) {
+  }
+  return null;
+}
+
+function registerTotpEndpoints(fastify: FastifyInstance, store: TotpStore) {
+  const notFound = (reply: FastifyReply) =>
+    reply.status(404).send({ error: 'Admin not found', code: 'ADMIN_NOT_FOUND' });
+
+  // ─── POST {prefix}/setup ───────────────────────────────────────────────────
+  // Generate a fresh secret. Stores the encrypted secret on the principal but
+  // keeps totp_enabled = false until /verify is called with a valid code.
+  fastify.post(`${store.prefix}/setup`, { preHandler: [store.guard] }, async (request, reply) => {
+    const p = await store.load(request.userData!.sub);
+    if (!p) return notFound(reply);
+    if (p.totp_enabled) {
       return reply.status(400).send({
         error: '2FA is already enabled. Disable it first to re-enroll.',
         code: '2FA_ALREADY_ENABLED',
@@ -90,7 +162,7 @@ export async function totpRoutes(fastify: FastifyInstance) {
     const secret = authenticator.generateSecret();
 
     // Build the otpauth URL used by Google Authenticator / Authy / 1Password.
-    const label = `${ISSUER}:${admin.email}`;
+    const label = `${ISSUER}:${p.email}`;
     const otpauthUrl =
       `otpauth://totp/${encodeURIComponent(label)}` +
       `?secret=${secret}&issuer=${encodeURIComponent(ISSUER)}`;
@@ -99,19 +171,12 @@ export async function totpRoutes(fastify: FastifyInstance) {
     const qrCodeUrl = await QRCode.toDataURL(otpauthUrl);
 
     // Persist the secret encrypted. totp_enabled stays false.
-    await prisma.tenantAdmin.update({
-      where: { id: admin.id },
-      data: { totp_secret: encrypt(secret), totp_enabled: false },
-    });
+    await store.save(p.id, { totp_secret: encrypt(secret), totp_enabled: false });
 
     await audit.log({
-      tenantId: admin.tenant_id,
-      actorId: admin.id,
-      actorType: (admin.role as AuditActorType) || 'admin',
-      action: '2FA_SETUP_INITIATED',
-      target: `tenant_admin:${admin.id}`,
-      details: { email: admin.email },
-      ip: request.ip,
+      tenantId: p.tenantId, actorId: p.id, actorType: p.actorType,
+      action: '2FA_SETUP_INITIATED', target: p.target,
+      details: { email: p.email }, ip: request.ip,
     });
 
     return reply.send({
@@ -123,10 +188,10 @@ export async function totpRoutes(fastify: FastifyInstance) {
     });
   });
 
-  // ─── POST /api/v1/admin/2fa/verify ─────────────────────────────────────────
+  // ─── POST {prefix}/verify ──────────────────────────────────────────────────
   // Verifies a code against the (still-pending) stored secret. On success,
   // flips totp_enabled = true.
-  fastify.post('/api/v1/admin/2fa/verify', { preHandler: [requireAdmin] }, async (request, reply) => {
+  fastify.post(`${store.prefix}/verify`, { preHandler: [store.guard] }, async (request, reply) => {
     const parsed = VerifySchema.safeParse(request.body);
     if (!parsed.success) {
       return reply.status(400).send({
@@ -136,19 +201,16 @@ export async function totpRoutes(fastify: FastifyInstance) {
       });
     }
 
-    const adminId = request.userData!.sub;
-    const admin = await prisma.tenantAdmin.findUnique({ where: { id: adminId } });
-    if (!admin) {
-      return reply.status(404).send({ error: 'Admin not found', code: 'ADMIN_NOT_FOUND' });
-    }
-    if (!admin.totp_secret) {
+    const p = await store.load(request.userData!.sub);
+    if (!p) return notFound(reply);
+    if (!p.totp_secret) {
       return reply.status(400).send({
         error: '2FA setup has not been initiated',
         code: '2FA_NOT_INITIATED',
       });
     }
 
-    const secret = decrypt(admin.totp_secret);
+    const secret = decrypt(p.totp_secret);
     if (!secret) {
       return reply.status(500).send({ error: 'Failed to decrypt secret', code: 'CRYPTO_ERROR' });
     }
@@ -160,30 +222,21 @@ export async function totpRoutes(fastify: FastifyInstance) {
 
     // Already enabled? Idempotent success — but don't regenerate backup codes.
     let backupCodes: string[] | undefined;
-    if (!admin.totp_enabled) {
+    if (!p.totp_enabled) {
       // Sprint 5.1: generate 8 single-use backup codes on first activation.
       // Store SHA-256 hashes (encrypted) — never plaintext.
       backupCodes = generateBackupCodes(8);
       const hashes = backupCodes.map(c => sha256(c.replace(/[-\s]/g, '')));
-      const encryptedHashes = encrypt(JSON.stringify(hashes));
-
-      await prisma.tenantAdmin.update({
-        where: { id: admin.id },
-        data: { totp_enabled: true, totp_backup_codes: encryptedHashes },
-      });
+      await store.save(p.id, { totp_enabled: true, totp_backup_codes: encrypt(JSON.stringify(hashes)) });
 
       await audit.log({
-        tenantId: admin.tenant_id,
-        actorId: admin.id,
-        actorType: (admin.role as AuditActorType) || 'admin',
-        action: '2FA_ENABLED',
-        target: `tenant_admin:${admin.id}`,
-        details: { email: admin.email, backup_codes_count: backupCodes.length },
-        ip: request.ip,
+        tenantId: p.tenantId, actorId: p.id, actorType: p.actorType,
+        action: '2FA_ENABLED', target: p.target,
+        details: { email: p.email, backup_codes_count: backupCodes.length }, ip: request.ip,
       });
     }
 
-    // Sprint 5.1: return the backup codes ONCE — admin must save them now.
+    // Sprint 5.1: return the backup codes ONCE — they must be saved now.
     return reply.send({
       data: {
         enabled: true,
@@ -195,43 +248,39 @@ export async function totpRoutes(fastify: FastifyInstance) {
     });
   });
 
-  // ─── POST /api/v1/admin/2fa/regenerate-backup-codes ──────────────────────
+  // ─── POST {prefix}/regenerate-backup-codes ────────────────────────────────
   // Replaces all backup codes with a fresh set. Requires a valid TOTP code
   // (not a backup code) to prevent locked-out attackers from rotating them.
-  fastify.post('/api/v1/admin/2fa/regenerate-backup-codes', { preHandler: [requireAdmin] }, async (request, reply) => {
+  fastify.post(`${store.prefix}/regenerate-backup-codes`, { preHandler: [store.guard] }, async (request, reply) => {
     const parsed = VerifySchema.safeParse(request.body);
     if (!parsed.success) {
       return reply.status(400).send({ error: 'Validation failed', code: 'VALIDATION_ERROR', details: parsed.error.flatten() });
     }
-    const adminId = request.userData!.sub;
-    const admin = await prisma.tenantAdmin.findUnique({ where: { id: adminId } });
-    if (!admin || !admin.totp_enabled || !admin.totp_secret) {
+    const p = await store.load(request.userData!.sub);
+    if (!p || !p.totp_enabled || !p.totp_secret) {
       return reply.status(400).send({ error: '2FA not enabled', code: '2FA_NOT_ENABLED' });
     }
-    const secret = decrypt(admin.totp_secret);
+    const secret = decrypt(p.totp_secret);
     if (!secret || !authenticator.verify({ token: parsed.data.code, secret })) {
       return reply.status(401).send({ error: 'Invalid code', code: 'INVALID_2FA_CODE' });
     }
 
     const backupCodes = generateBackupCodes(8);
     const hashes = backupCodes.map(c => sha256(c.replace(/[-\s]/g, '')));
-    await prisma.tenantAdmin.update({
-      where: { id: admin.id },
-      data: { totp_backup_codes: encrypt(JSON.stringify(hashes)) },
-    });
+    await store.save(p.id, { totp_backup_codes: encrypt(JSON.stringify(hashes)) });
 
     await audit.log({
-      tenantId: admin.tenant_id, actorId: admin.id, actorType: (admin.role as 'superadmin' | 'admin' | 'dealer' | 'seller' | 'retention' | 'trader' | 'system') || 'admin',
-      action: '2FA_BACKUP_CODES_REGENERATED', target: `tenant_admin:${admin.id}`,
-      details: { email: admin.email }, ip: request.ip,
+      tenantId: p.tenantId, actorId: p.id, actorType: p.actorType,
+      action: '2FA_BACKUP_CODES_REGENERATED', target: p.target,
+      details: { email: p.email }, ip: request.ip,
     });
 
     return reply.send({ data: { backup_codes: backupCodes, count: backupCodes.length } });
   });
 
-  // ─── POST /api/v1/admin/2fa/disable ────────────────────────────────────────
+  // ─── POST {prefix}/disable ─────────────────────────────────────────────────
   // Requires a valid current code so a stolen session alone cannot disable 2FA.
-  fastify.post('/api/v1/admin/2fa/disable', { preHandler: [requireAdmin] }, async (request, reply) => {
+  fastify.post(`${store.prefix}/disable`, { preHandler: [store.guard] }, async (request, reply) => {
     const parsed = VerifySchema.safeParse(request.body);
     if (!parsed.success) {
       return reply.status(400).send({
@@ -241,16 +290,13 @@ export async function totpRoutes(fastify: FastifyInstance) {
       });
     }
 
-    const adminId = request.userData!.sub;
-    const admin = await prisma.tenantAdmin.findUnique({ where: { id: adminId } });
-    if (!admin) {
-      return reply.status(404).send({ error: 'Admin not found', code: 'ADMIN_NOT_FOUND' });
-    }
-    if (!admin.totp_enabled || !admin.totp_secret) {
+    const p = await store.load(request.userData!.sub);
+    if (!p) return notFound(reply);
+    if (!p.totp_enabled || !p.totp_secret) {
       return reply.status(400).send({ error: '2FA is not enabled', code: '2FA_NOT_ENABLED' });
     }
 
-    const secret = decrypt(admin.totp_secret);
+    const secret = decrypt(p.totp_secret);
     if (!secret) {
       return reply.status(500).send({ error: 'Failed to decrypt secret', code: 'CRYPTO_ERROR' });
     }
@@ -260,34 +306,26 @@ export async function totpRoutes(fastify: FastifyInstance) {
       return reply.status(401).send({ error: 'Invalid code', code: 'INVALID_2FA_CODE' });
     }
 
-    await prisma.tenantAdmin.update({
-      where: { id: admin.id },
-      data: { totp_secret: '', totp_enabled: false },
-    });
+    await store.save(p.id, { totp_secret: '', totp_enabled: false });
 
     await audit.log({
-      tenantId: admin.tenant_id,
-      actorId: admin.id,
-      actorType: (admin.role as AuditActorType) || 'admin',
-      action: '2FA_DISABLED',
-      target: `tenant_admin:${admin.id}`,
-      details: { email: admin.email },
-      ip: request.ip,
+      tenantId: p.tenantId, actorId: p.id, actorType: p.actorType,
+      action: '2FA_DISABLED', target: p.target,
+      details: { email: p.email }, ip: request.ip,
     });
 
     return reply.send({ data: { enabled: false } });
   });
 
-  // ─── GET /api/v1/admin/2fa/status ──────────────────────────────────────────
-  fastify.get('/api/v1/admin/2fa/status', { preHandler: [requireAdmin] }, async (request, reply) => {
-    const adminId = request.userData!.sub;
-    const admin = await prisma.tenantAdmin.findUnique({
-      where: { id: adminId },
-      select: { totp_enabled: true },
-    });
-    if (!admin) {
-      return reply.status(404).send({ error: 'Admin not found', code: 'ADMIN_NOT_FOUND' });
-    }
-    return reply.send({ data: { enabled: admin.totp_enabled } });
+  // ─── GET {prefix}/status ───────────────────────────────────────────────────
+  fastify.get(`${store.prefix}/status`, { preHandler: [store.guard] }, async (request, reply) => {
+    const p = await store.load(request.userData!.sub);
+    if (!p) return notFound(reply);
+    return reply.send({ data: { enabled: p.totp_enabled } });
   });
+}
+
+export async function totpRoutes(fastify: FastifyInstance) {
+  registerTotpEndpoints(fastify, staffStore);
+  registerTotpEndpoints(fastify, superadminStore);
 }

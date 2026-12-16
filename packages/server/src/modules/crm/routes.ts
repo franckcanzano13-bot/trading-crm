@@ -3,7 +3,7 @@ import { z } from 'zod';
 import pino from 'pino';
 import { prisma } from '../../shared/database/prisma';
 import { tenantResolver } from '../../shared/middleware/tenant-resolver';
-import { requireAdmin } from '../../shared/middleware/auth';
+import { requireAdmin, requireBrokerAdmin } from '../../shared/middleware/auth';
 import { sha256 } from '../../shared/crypto';
 import crypto from 'crypto';
 import bcrypt from 'bcrypt';
@@ -133,6 +133,13 @@ function generateCode(prefix: string, len = 8): string {
 
 // ─── CRM Routes ───
 
+/** 16 characters from an unambiguous alphabet, ~94 bits of entropy. */
+function generateTemporaryPassword(): string {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+  // randomInt is uniform (no modulo bias).
+  return Array.from({ length: 16 }, () => alphabet[crypto.randomInt(alphabet.length)]).join('');
+}
+
 export async function crmRoutes(fastify: FastifyInstance) {
   // IP Whitelist middleware for CRM routes
   const ipWhitelistCheck = async (request: FastifyRequest, reply: FastifyReply) => {
@@ -153,6 +160,8 @@ export async function crmRoutes(fastify: FastifyInstance) {
   };
 
   const auth = [tenantResolver, ipWhitelistCheck, requireAdmin];
+  // Paying affiliates moves money: broker admin only (seller/retention used to pass).
+  const adminOnly = [tenantResolver, ipWhitelistCheck, requireBrokerAdmin];
 
   // ═══════════════════════════════════════
   // LEADS
@@ -353,10 +362,17 @@ export async function crmRoutes(fastify: FastifyInstance) {
       return reply.status(403).send({ error: quotaMessages.users(quota), code: 'PLAN_LIMIT_USERS' });
     }
 
-    // Sprint 8.3: this used to `require('bcryptjs')`, a package that is not a
-    // dependency of the server. Every conversion attempt failed with
-    // MODULE_NOT_FOUND. Use the same bcrypt as auth/routes.ts.
-    const hash = await bcrypt.hash(password || 'Welcome123!', BCRYPT_SALT_ROUNDS);
+    // Security hardening (16 Dec 2026): every client converted without a
+    // password used to get the same 'Welcome123!'. A password given by staff
+    // must now be at least 8 characters; without one, a random temporary
+    // password is generated and returned once in the response, for staff to
+    // hand over (the client can then change it via "forgot password").
+    if (password !== undefined && (typeof password !== 'string' || password.length < 8)) {
+      return reply.status(400).send({ error: 'Password must be at least 8 characters', code: 'WEAK_PASSWORD' });
+    }
+    const temporaryPassword = password ? undefined : generateTemporaryPassword();
+    // Sprint 8.3: use the same bcrypt as auth/routes.ts.
+    const hash = await bcrypt.hash(password || temporaryPassword!, BCRYPT_SALT_ROUNDS);
     const depositCents = deposit_amount ? Math.round(deposit_amount * 100) : 0;
 
     // Sprint 8.4: user + account + FTD transaction + segregation ledger + lead
@@ -432,7 +448,7 @@ export async function crmRoutes(fastify: FastifyInstance) {
     logger.info({ leadId: id, userId: user.id }, '[CRM] Lead converted to client');
     // Notify all admins of conversion
     await createNotification(tenantId, { for_role: 'admin', type: 'LEAD_CONVERTED', title: `Lead #${lead.lead_number} converted: ${lead.first_name} ${lead.last_name}`, body: depositCents > 0 ? `FTD: $${(depositCents / 100).toFixed(2)}` : 'No initial deposit', link: id });
-    reply.send({ data: { lead_id: id, user_id: user.id, account_id: account.id } });
+    reply.send({ data: { lead_id: id, user_id: user.id, account_id: account.id, ...(temporaryPassword ? { temporary_password: temporaryPassword } : {}) } });
   });
 
   // DELETE /api/v1/crm/leads/:id
@@ -657,7 +673,7 @@ export async function crmRoutes(fastify: FastifyInstance) {
   });
 
   // PATCH commission status (approve/pay/reject)
-  fastify.patch<{ Params: { id: string } }>('/api/v1/crm/commissions/:id', { preHandler: auth }, async (request, reply) => {
+  fastify.patch<{ Params: { id: string } }>('/api/v1/crm/commissions/:id', { preHandler: adminOnly }, async (request, reply) => {
     const tenantId = request.tenantId!;
     const { id } = request.params;
     const { status } = (request.body ?? {}) as { status?: string };

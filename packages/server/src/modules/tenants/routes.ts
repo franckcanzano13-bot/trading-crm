@@ -179,7 +179,8 @@ export async function tenantRoutes(fastify: FastifyInstance) {
     const wasEnabled = admin.totp_enabled;
     await prisma.tenantAdmin.update({
       where: { id: admin.id },
-      data: { totp_secret: '', totp_enabled: false, totp_backup_codes: '' },
+      // Security hardening: also revoke the admin's sessions.
+      data: { totp_secret: '', totp_enabled: false, totp_backup_codes: '', token_version: { increment: 1 } },
     });
     await auditLog(request, '2FA_RESET', `tenant_admin:${admin.id}`, {
       tenant_id: tenantId, email: admin.email, was_enabled: wasEnabled,

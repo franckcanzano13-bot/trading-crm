@@ -286,8 +286,18 @@ export const adminApi = {
 
 // ─── SuperAdmin API ───
 export const superAdminApi = {
-  login: (body: { email: string; password: string }) =>
+  login: (body: { email: string; password: string; code?: string }) =>
     apiFetch('/api/v1/super/login', { method: 'POST', body: JSON.stringify(body) }),
+
+  // Security hardening (16 Dec 2026): superadmin TOTP 2FA
+  twoFactorStatus: (token: string) =>
+    apiFetch<{ enabled: boolean }>('/api/v1/super/2fa/status', { token }),
+  twoFactorSetup: (token: string) =>
+    apiFetch<{ secret: string; qr_code_url: string; otpauth_url: string }>('/api/v1/super/2fa/setup', { method: 'POST', body: '{}', token }),
+  twoFactorVerify: (token: string, code: string) =>
+    apiFetch<{ enabled: boolean; backup_codes?: string[] }>('/api/v1/super/2fa/verify', { method: 'POST', body: JSON.stringify({ code }), token }),
+  twoFactorDisable: (token: string, code: string) =>
+    apiFetch<{ enabled: boolean }>('/api/v1/super/2fa/disable', { method: 'POST', body: JSON.stringify({ code }), token }),
 
   getTenants: (token: string) =>
     apiFetch('/api/v1/super/tenants', { token }),

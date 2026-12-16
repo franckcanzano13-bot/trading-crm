@@ -2,7 +2,9 @@ import { FastifyInstance } from 'fastify';
 import bcrypt from 'bcrypt';
 import { RegisterSchema, LoginSchema, BCRYPT_SALT_ROUNDS, TERMS_VERSION } from '@tradexlabel/shared';
 import { tenantResolver } from '../../shared/middleware/tenant-resolver';
-import { requireAuth } from '../../shared/middleware/auth';
+import { requireAuth, JwtUserPayload } from '../../shared/middleware/auth';
+import { issueTokens, rotateRefreshToken, revokeSessions } from '../../shared/auth/tokens';
+import { audit } from '../../shared/audit';
 import { serializeBigInt, logger } from '../../shared/utils/index';
 import { checkUserQuota, auditQuotaHit, quotaMessages } from '../../shared/quotas';
 import { issueEmailVerification, tenantRequiresEmailVerification } from './email-verification';
@@ -50,13 +52,10 @@ export async function authRoutes(fastify: FastifyInstance) {
       await issueEmailVerification({ tenantId: request.tenantId!, userId: user.id, email: user.email, name: user.name, ip: request.ip });
     }
 
-    const token = fastify.jwt.sign(
+    const { token, refreshToken } = issueTokens(
+      fastify,
       { sub: user.id, email: user.email, role: 'trader', tenantId: request.tenantId },
-      { expiresIn: '4h' }
-    );
-    const refreshToken = fastify.jwt.sign(
-      { sub: user.id, email: user.email, role: 'trader', tenantId: request.tenantId },
-      { expiresIn: '7d' }
+      user.token_version,
     );
 
     logger.info({ userId: user.id, tenant: request.tenantSlug }, 'User registered');
@@ -102,13 +101,10 @@ export async function authRoutes(fastify: FastifyInstance) {
       return reply.status(401).send({ error: 'Invalid credentials', code: 'INVALID_CREDENTIALS' });
     }
 
-    const token = fastify.jwt.sign(
+    const { token, refreshToken } = issueTokens(
+      fastify,
       { sub: user.id, email: user.email, role: 'trader', tenantId: request.tenantId },
-      { expiresIn: '4h' }
-    );
-    const refreshToken = fastify.jwt.sign(
-      { sub: user.id, email: user.email, role: 'trader', tenantId: request.tenantId },
-      { expiresIn: '7d' }
+      user.token_version,
     );
 
     logger.info({ userId: user.id, tenant: request.tenantSlug }, 'User logged in');
@@ -123,22 +119,39 @@ export async function authRoutes(fastify: FastifyInstance) {
     });
   });
 
-  // Refresh token
+  // Refresh token — security hardening: only a refresh token (separate secret,
+  // carries token_version) can be exchanged, and only while the principal is
+  // still active and has not revoked its sessions. Accepted in the body
+  // ({ refreshToken }) or, for existing clients, as the Bearer token.
   fastify.post('/api/v1/auth/refresh', async (request, reply) => {
-    try {
-      const decoded = await request.jwtVerify() as { sub: string; email: string; role: string; tenantId: string };
-      const token = fastify.jwt.sign(
-        { sub: decoded.sub, email: decoded.email, role: decoded.role, tenantId: decoded.tenantId },
-        { expiresIn: '4h' }
-      );
-      const refreshToken = fastify.jwt.sign(
-        { sub: decoded.sub, email: decoded.email, role: decoded.role, tenantId: decoded.tenantId },
-        { expiresIn: '7d' }
-      );
-      return reply.send({ data: { token, refreshToken } });
-    } catch {
+    const body = (request.body ?? {}) as { refreshToken?: unknown };
+    const header = request.headers.authorization ?? '';
+    const presented = typeof body.refreshToken === 'string' && body.refreshToken
+      ? body.refreshToken
+      : header.startsWith('Bearer ') ? header.slice(7) : '';
+    const pair = presented ? await rotateRefreshToken(fastify, presented) : null;
+    if (!pair) {
       return reply.status(401).send({ error: 'Invalid refresh token', code: 'INVALID_TOKEN' });
     }
+    return reply.send({ data: pair });
+  });
+
+  // Logout everywhere — revokes every refresh token of the caller (trader,
+  // broker staff or superadmin). Access tokens expire on their own (≤ 4 h).
+  fastify.post('/api/v1/auth/logout-everywhere', async (request, reply) => {
+    let decoded: JwtUserPayload;
+    try {
+      decoded = await request.jwtVerify() as JwtUserPayload;
+    } catch {
+      return reply.status(401).send({ error: 'Unauthorized', code: 'AUTH_REQUIRED' });
+    }
+    await revokeSessions(decoded.role, decoded.sub);
+    await audit.log({
+      tenantId: decoded.tenantId, actorId: decoded.sub,
+      actorType: decoded.role,
+      action: 'SESSIONS_REVOKED', target: `${decoded.role}:${decoded.sub}`, ip: request.ip,
+    });
+    return reply.send({ data: { revoked: true } });
   });
 
   // Get current user

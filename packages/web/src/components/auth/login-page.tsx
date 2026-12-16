@@ -1,4 +1,5 @@
 'use client';
+import { BrandMark, BrandName } from '@/components/brand/brand-mark';
 import { useState } from 'react';
 import { useResolvedTenant } from '@/hooks/use-resolved-tenant';
 import { useAuthStore } from '@/stores/auth-store';
@@ -56,12 +57,10 @@ export function LoginPage() {
 
         <div className="relative z-10">
           <div className="flex items-center gap-3 mb-2">
-            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center shadow-lg shadow-blue-500/25">
-              <span className="text-sm font-black text-white tracking-tight">TX</span>
-            </div>
-            <span className="text-xl font-bold">TradeXLabel</span>
+            <BrandMark size="lg" />
+            <BrandName className="text-xl font-bold" />
           </div>
-          <p className="text-sm sidebar-muted mt-1">Enterprise Trading Platform</p>
+          <p className="text-sm sidebar-muted mt-1">Online trading</p>
         </div>
 
         <div className="relative z-10 space-y-8">
@@ -104,10 +103,8 @@ export function LoginPage() {
           {/* Mobile logo */}
           <div className="text-center mb-8 lg:hidden">
             <div className="inline-flex items-center gap-2.5 mb-2">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center shadow-lg">
-                <span className="text-sm font-black text-white">TX</span>
-              </div>
-              <span className="text-lg font-bold text-foreground">TradeXLabel</span>
+              <BrandMark size="md" />
+              <BrandName className="text-lg font-bold text-foreground" />
             </div>
             <p className="text-xs text-muted-foreground">
               {mode === 'login' ? 'Sign in to start trading' : 'Create your trading account'}

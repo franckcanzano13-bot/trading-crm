@@ -1,4 +1,5 @@
 'use client';
+import { BrandMark, BrandName } from '@/components/brand/brand-mark';
 import { useState, useEffect, useMemo } from 'react';
 import { useResolvedTenant } from '@/hooks/use-resolved-tenant';
 import { adminApi } from '@/lib/api';
@@ -97,7 +98,10 @@ export default function AdminPage() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [loginTenantId, setLoginTenantId] = useState('c2d081a3-6aa4-415c-b422-4eba6cf7360c');
+  // White-label (16 Dec 2026): no hard-coded broker id. The broker comes from
+  // the domain or the remembered id; otherwise the admin types it.
+  const [typedTenantId, setLoginTenantId] = useState('');
+  const loginTenantId = typedTenantId || tenantId;
   const [error, setError] = useState('');
 
   const [dashboard, setDashboard] = useState<any>(null);
@@ -250,11 +254,9 @@ export default function AdminPage() {
           </div>
           <div className="relative z-10">
             <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center shadow-lg shadow-blue-500/25">
-                <span className="text-sm font-black text-white">TX</span>
-              </div>
+              <BrandMark size="lg" />
               <div>
-                <span className="text-xl font-bold block">TradeXLabel</span>
+                <BrandName className="text-xl font-bold block" />
                 <span className="text-[11px] sidebar-muted">Broker Admin</span>
               </div>
             </div>
@@ -268,7 +270,7 @@ export default function AdminPage() {
             </p>
           </div>
           <div className="relative z-10">
-            <p className="text-[10px] sidebar-muted">TradeXLabel Admin Panel v1.0</p>
+            <p className="text-[10px] sidebar-muted">Back office</p>
           </div>
         </div>
 
@@ -281,18 +283,20 @@ export default function AdminPage() {
             </div>
             <div className="lg:hidden text-center mb-8">
               <div className="inline-flex items-center gap-2.5 mb-2">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center">
-                  <span className="text-sm font-black text-white">TX</span>
-                </div>
+                <BrandMark size="md" />
                 <span className="text-lg font-bold">Admin</span>
               </div>
             </div>
             <form onSubmit={handleLogin} className="space-y-4">
-              <div>
-                <label className="text-xs text-muted-foreground font-medium block mb-1.5">Tenant ID</label>
-                <input value={loginTenantId} onChange={(e) => setLoginTenantId(e.target.value)} required placeholder="Broker UUID"
-                  className="w-full bg-card border border-border rounded-lg text-sm px-3.5 py-2.5 text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:ring-2 focus:ring-primary/30 transition" />
-              </div>
+              {resolvedTenant ? (
+                <p className="text-xs text-muted-foreground">Signing in to <BrandName className="font-semibold text-foreground" /></p>
+              ) : (
+                <div>
+                  <label htmlFor="admin-tenant-id" className="text-xs text-muted-foreground font-medium block mb-1.5">Broker ID</label>
+                  <input id="admin-tenant-id" value={loginTenantId} onChange={(e) => setLoginTenantId(e.target.value.trim())} required placeholder="Broker UUID"
+                    className="w-full bg-card border border-border rounded-lg text-sm px-3.5 py-2.5 text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:ring-2 focus:ring-primary/30 transition" />
+                </div>
+              )}
               <div>
                 <label className="text-xs text-muted-foreground font-medium block mb-1.5">Email</label>
                 <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required
@@ -345,11 +349,9 @@ export default function AdminPage() {
       <div className="w-[220px] surface-sidebar flex flex-col shrink-0 no-select">
         <div className="px-5 py-5 sidebar-border border-b">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center shadow-lg shadow-blue-500/20">
-              <span className="text-[10px] font-black text-white">TX</span>
-            </div>
+            <BrandMark size="md" />
             <div>
-              <span className="text-sm font-bold block leading-tight">TradeXLabel</span>
+              <BrandName className="text-sm font-bold block leading-tight truncate" />
               <span className="text-[9px] sidebar-muted">Broker Admin</span>
             </div>
           </div>

@@ -21,6 +21,14 @@ const CreateTenantSchema = z.object({
   trial: z.boolean().optional().default(false),
 });
 
+/** The branding fields a client may see. */
+async function publicBranding(tenantId: string) {
+  return prisma.brokerConfig.findUnique({
+    where: { tenant_id: tenantId },
+    select: { company_name: true, logo_url: true, primary_color: true, website: true, support_email: true, support_phone: true },
+  });
+}
+
 export async function tenantRoutes(fastify: FastifyInstance) {
   // Phase 1.4 — Public: which broker is served on this host? Lets the web
   // app on a white-label domain skip the "Tenant ID" field. Returns only
@@ -32,11 +40,22 @@ export async function tenantRoutes(fastify: FastifyInstance) {
     const host = request.query.host || (Array.isArray(forwarded) ? forwarded[0] : forwarded) || request.headers.host || '';
     const tenant = await resolveTenantByHost(host);
     if (!tenant) return reply.status(404).send({ error: 'No broker on this domain', code: 'TENANT_NOT_FOUND' });
-    const branding = await prisma.brokerConfig.findUnique({
-      where: { tenant_id: tenant.id },
-      select: { company_name: true, logo_url: true, primary_color: true },
-    });
+    const branding = await publicBranding(tenant.id);
     return reply.send({ data: { id: tenant.id, name: tenant.name, slug: tenant.slug, branding } });
+  });
+
+  // White-label (16 Dec 2026) — Public: the branding of a broker known by id
+  // (client who signed in with a Broker ID, or a remembered broker), so every
+  // client screen shows the broker's name, logo, colour and support contact.
+  // Same public fields as /tenant/resolve; never config or SMTP.
+  fastify.get<{ Params: { id: string } }>('/api/v1/tenant/:id/branding', {
+    config: { rateLimit: { max: 60, timeWindow: '1 minute' } },
+  }, async (request, reply) => {
+    const { id } = request.params;
+    if (!/^[0-9a-f-]{36}$/i.test(id)) return reply.status(404).send({ error: 'Broker not found', code: 'TENANT_NOT_FOUND' });
+    const tenant = await prisma.tenant.findFirst({ where: { id, is_active: true }, select: { id: true, name: true, slug: true } });
+    if (!tenant) return reply.status(404).send({ error: 'Broker not found', code: 'TENANT_NOT_FOUND' });
+    return reply.send({ data: { ...tenant, branding: await publicBranding(tenant.id) } });
   });
 
   // List tenants (superadmin)

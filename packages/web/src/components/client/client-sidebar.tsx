@@ -1,4 +1,5 @@
 'use client';
+import { BrandMark, BrandName } from '@/components/brand/brand-mark';
 import { useState, useRef, useEffect } from 'react';
 import { useNavigationStore } from '@/stores/navigation-store';
 import { useAuthStore } from '@/stores/auth-store';
@@ -83,11 +84,9 @@ export function ClientSidebar() {
     <aside className="w-[240px] surface-sidebar flex flex-col shrink-0 no-select border-r sidebar-border">
       {/* Logo */}
       <div className="h-16 flex items-center gap-3 px-5">
-        <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center shadow-lg shadow-blue-500/20">
-          <span className="text-xs font-black text-white">TX</span>
-        </div>
-        <div>
-          <div className="text-sm font-bold leading-tight">TradeXLabel</div>
+        <BrandMark size="md" />
+        <div className="min-w-0">
+          <BrandName className="text-sm font-bold leading-tight block truncate" />
           <div className="text-[10px] sidebar-muted leading-tight">Trading Platform</div>
         </div>
       </div>

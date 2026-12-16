@@ -228,10 +228,14 @@ services:
       PGPASSWORD: ${POSTGRES_PASSWORD}
       PGDATABASE: ${POSTGRES_DB}
       BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-30}
+      # Off-host copy (README §9). Without it the dumps live on the same disk
+      # as the database. Failures are posted to the alert webhook.
       RCLONE_REMOTE: ${RCLONE_REMOTE:-}
+      ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
     volumes:
       - ./backup.sh:/backup.sh:ro
       - ${BACKUP_DIR:-/var/backups/tradexlabel}:/backups
+      - ${RCLONE_CONFIG_DIR:-./rclone}:/config/rclone:ro
     depends_on:
       postgres:
         condition: service_healthy

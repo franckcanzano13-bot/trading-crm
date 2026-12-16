@@ -98,7 +98,7 @@ export const RegisterSchema = z.object({
   password: z.string().min(8).max(128),
   name: z.string().min(1).max(255),
   // Phase 1.13: explicit acceptance of the terms and privacy policy is mandatory.
-  accept_terms: z.literal(true, { errorMap: () => ({ message: 'You must accept the terms of service and privacy policy' }) }),
+  accept_terms: z.literal(true, { error: 'You must accept the terms of service and privacy policy' }),
 });
 
 export const LoginSchema = z.object({

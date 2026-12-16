@@ -181,9 +181,10 @@ export async function passwordResetRoutes(fastify: FastifyInstance) {
       const marked = await tx.authToken.updateMany({ where: { id: row.id, used_at: null }, data: { used_at: new Date() } });
       if (marked.count === 0) return false;
       if (subjectType === 'ADMIN') {
-        await tx.tenantAdmin.update({ where: { id: row.subject_id }, data: { password_hash: passwordHash } });
+        // Security hardening: a reset revokes every existing session.
+        await tx.tenantAdmin.update({ where: { id: row.subject_id }, data: { password_hash: passwordHash, token_version: { increment: 1 } } });
       } else {
-        await tx.user.update({ where: { id: row.subject_id }, data: { password_hash: passwordHash } });
+        await tx.user.update({ where: { id: row.subject_id }, data: { password_hash: passwordHash, token_version: { increment: 1 } } });
       }
       return true;
     });

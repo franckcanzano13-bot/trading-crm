@@ -32,19 +32,10 @@ function checkTenantMatch(decoded: JwtUserPayload, request: FastifyRequest): str
 export async function requireAuth(request: FastifyRequest, reply: FastifyReply) {
   try {
     const decoded = await request.jwtVerify() as JwtUserPayload;
-    const mismatch = checkTenantMatch(decoded, request);
-    if (mismatch) return reply.status(403).send({ error: mismatch, code: 'TENANT_MISMATCH' });
-    request.userData = decoded;
-  } catch {
-    return reply.status(401).send({ error: 'Unauthorized', code: 'AUTH_REQUIRED' });
-  }
-}
-
-export async function requireAdmin(request: FastifyRequest, reply: FastifyReply) {
-  try {
-    const decoded = await request.jwtVerify() as JwtUserPayload;
-    if (!['admin', 'seller', 'retention'].includes(decoded.role)) {
-      return reply.status(403).send({ error: 'Forbidden', code: 'ADMIN_REQUIRED' });
+    // Trader routes act on request.userData.sub as a user id: a staff or
+    // superadmin token has no business here.
+    if (decoded.role !== 'trader') {
+      return reply.status(403).send({ error: 'Forbidden', code: 'TRADER_REQUIRED' });
     }
     const mismatch = checkTenantMatch(decoded, request);
     if (mismatch) return reply.status(403).send({ error: mismatch, code: 'TENANT_MISMATCH' });
@@ -53,6 +44,38 @@ export async function requireAdmin(request: FastifyRequest, reply: FastifyReply)
     return reply.status(401).send({ error: 'Unauthorized', code: 'AUTH_REQUIRED' });
   }
 }
+
+type StaffRole = 'admin' | 'seller' | 'retention';
+
+/**
+ * Broker staff guard restricted to the given roles. Seller and retention used
+ * to pass every staff route (requireAdmin accepted all three), which let a
+ * CRM agent approve withdrawals, credit deposits or change spreads.
+ */
+export function requireStaffRole(...roles: StaffRole[]) {
+  return async function staffRoleGuard(request: FastifyRequest, reply: FastifyReply) {
+    try {
+      const decoded = await request.jwtVerify() as JwtUserPayload;
+      if (!(roles as string[]).includes(decoded.role)) {
+        return reply.status(403).send({ error: 'Forbidden', code: roles.length === 1 && roles[0] === 'admin' ? 'BROKER_ADMIN_REQUIRED' : 'ADMIN_REQUIRED' });
+      }
+      const mismatch = checkTenantMatch(decoded, request);
+      if (mismatch) return reply.status(403).send({ error: mismatch, code: 'TENANT_MISMATCH' });
+      request.userData = decoded;
+    } catch {
+      return reply.status(401).send({ error: 'Unauthorized', code: 'AUTH_REQUIRED' });
+    }
+  };
+}
+
+/** Any broker staff member (admin, seller, retention): CRM and self-service routes. */
+export const requireAdmin = requireStaffRole('admin', 'seller', 'retention');
+
+/** Broker admin only: money, configuration, billing, reports, back-office. */
+export const requireBrokerAdmin = requireStaffRole('admin');
+
+/** Dealing-desk actions the retention desk also performs (open/close desk trades). */
+export const requireDeskStaff = requireStaffRole('admin', 'retention');
 
 export async function requireSuperAdmin(request: FastifyRequest, reply: FastifyReply) {
   try {

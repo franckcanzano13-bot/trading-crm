@@ -1,7 +1,8 @@
 import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { tenantResolver } from '../../shared/middleware/tenant-resolver';
-import { requireAdmin } from '../../shared/middleware/auth';
+import { requireAdmin, requireBrokerAdmin, JwtUserPayload } from '../../shared/middleware/auth';
+import { issueTokens, revokeSessions } from '../../shared/auth/tokens';
 import { checkInstrumentQuota, getTenantPlanUsage, auditQuotaHit, quotaMessages } from '../../shared/quotas';
 import { serializeBigInt } from '../../shared/utils/index';
 import { prisma } from '../../shared/database/prisma';
@@ -18,7 +19,7 @@ const UpdateClientSchema = z.object({
 export async function adminClientRoutes(fastify: FastifyInstance) {
   // List clients (admin)
   fastify.get<{ Querystring: { limit?: string; offset?: string } }>('/api/v1/admin/clients', {
-    preHandler: [tenantResolver, requireAdmin],
+    preHandler: [tenantResolver, requireBrokerAdmin],
   }, async (request, reply) => {
     const limit = Math.min(parseInt(request.query.limit || '50', 10), 200);
     const offset = parseInt(request.query.offset || '0', 10);
@@ -28,7 +29,7 @@ export async function adminClientRoutes(fastify: FastifyInstance) {
 
   // Update client (admin)
   fastify.patch<{ Params: { id: string } }>('/api/v1/admin/clients/:id', {
-    preHandler: [tenantResolver, requireAdmin],
+    preHandler: [tenantResolver, requireBrokerAdmin],
   }, async (request, reply) => {
     const parsed = UpdateClientSchema.safeParse(request.body);
     if (!parsed.success) {
@@ -38,6 +39,8 @@ export async function adminClientRoutes(fastify: FastifyInstance) {
     if (!user) {
       return reply.status(404).send({ error: 'User not found', code: 'USER_NOT_FOUND' });
     }
+    // Security hardening: blocking a client also kills their open sessions.
+    if (parsed.data.status === 'BLOCKED') await revokeSessions('trader', user.id);
     // Sprint 2.3: audit KYC and status changes (regulatory)
     if (parsed.data.kyc_status || parsed.data.status || parsed.data.email_verified !== undefined) {
       await audit.log({
@@ -53,7 +56,7 @@ export async function adminClientRoutes(fastify: FastifyInstance) {
 
   // Dashboard stats (admin)
   fastify.get('/api/v1/admin/dashboard', {
-    preHandler: [tenantResolver, requireAdmin],
+    preHandler: [tenantResolver, requireBrokerAdmin],
   }, async (request, reply) => {
     const stats = await request.tenantQuery!.getDashboardStats();
     return reply.send({ data: { ...serializeBigInt(stats) as object, plan_usage: await getTenantPlanUsage(request.tenantId!) } });
@@ -61,6 +64,7 @@ export async function adminClientRoutes(fastify: FastifyInstance) {
 
   // List instruments (admin)
   fastify.get('/api/v1/admin/instruments', {
+    // Read-only list: the CRM retention desk needs it to open desk trades.
     preHandler: [tenantResolver, requireAdmin],
   }, async (request, reply) => {
     const instruments = await request.tenantQuery!.listInstruments(false);
@@ -69,7 +73,7 @@ export async function adminClientRoutes(fastify: FastifyInstance) {
 
   // Update instrument (admin)
   fastify.patch<{ Params: { id: string } }>('/api/v1/admin/instruments/:id', {
-    preHandler: [tenantResolver, requireAdmin],
+    preHandler: [tenantResolver, requireBrokerAdmin],
   }, async (request, reply) => {
     const body = (request.body ?? {}) as {
       spread_markup?: number;
@@ -96,7 +100,7 @@ export async function adminClientRoutes(fastify: FastifyInstance) {
 
   // Deposit to account (admin)
   fastify.post<{ Params: { id: string } }>('/api/v1/admin/accounts/:id/deposit', {
-    preHandler: [tenantResolver, requireAdmin],
+    preHandler: [tenantResolver, requireBrokerAdmin],
   }, async (request, reply) => {
     const { amount, description } = request.body as { amount: number; description?: string };
     if (!amount || amount <= 0) {
@@ -168,7 +172,7 @@ export async function adminClientRoutes(fastify: FastifyInstance) {
 
   // Withdraw from account (admin)
   fastify.post<{ Params: { id: string } }>('/api/v1/admin/accounts/:id/withdraw', {
-    preHandler: [tenantResolver, requireAdmin],
+    preHandler: [tenantResolver, requireBrokerAdmin],
   }, async (request, reply) => {
     const { amount, description } = request.body as { amount: number; description?: string };
     if (!amount || amount <= 0) {
@@ -247,7 +251,7 @@ export async function adminClientRoutes(fastify: FastifyInstance) {
 
   // List all open positions across all clients (admin)
   fastify.get('/api/v1/admin/positions', {
-    preHandler: [tenantResolver, requireAdmin],
+    preHandler: [tenantResolver, requireBrokerAdmin],
   }, async (request, reply) => {
     const { prisma: db } = await import('../../shared/database/prisma');
     const trades = await db.trade.findMany({
@@ -276,7 +280,7 @@ export async function adminClientRoutes(fastify: FastifyInstance) {
 
   // List all transactions across all clients (admin)
   fastify.get('/api/v1/admin/transactions', {
-    preHandler: [tenantResolver, requireAdmin],
+    preHandler: [tenantResolver, requireBrokerAdmin],
   }, async (request, reply) => {
     const { prisma: db } = await import('../../shared/database/prisma');
     const transactions = await db.transaction.findMany({
@@ -305,7 +309,7 @@ export async function adminClientRoutes(fastify: FastifyInstance) {
 
   // List all trades (closed) across all clients (admin)
   fastify.get('/api/v1/admin/trades', {
-    preHandler: [tenantResolver, requireAdmin],
+    preHandler: [tenantResolver, requireBrokerAdmin],
   }, async (request, reply) => {
     const { prisma: db } = await import('../../shared/database/prisma');
     const trades = await db.trade.findMany({
@@ -409,13 +413,10 @@ export async function adminClientRoutes(fastify: FastifyInstance) {
     }
 
     const jwtRole = ['admin', 'seller', 'retention'].includes(admin.role) ? admin.role : 'admin';
-    const token = fastify.jwt.sign(
-      { sub: admin.id, email: admin.email, role: jwtRole, tenantId: admin.tenant_id },
-      { expiresIn: '4h' }
-    );
-    const refreshToken = fastify.jwt.sign(
-      { sub: admin.id, email: admin.email, role: jwtRole, tenantId: admin.tenant_id },
-      { expiresIn: '7d' }
+    const { token, refreshToken } = issueTokens(
+      fastify,
+      { sub: admin.id, email: admin.email, role: jwtRole as JwtUserPayload['role'], tenantId: admin.tenant_id },
+      admin.token_version,
     );
 
     // Sprint 2.3: audit successful admin login
@@ -437,7 +438,7 @@ export async function adminClientRoutes(fastify: FastifyInstance) {
       rateLimit: { max: 5, timeWindow: '15 minutes' },
     },
   }, async (request, reply) => {
-    const { email, password } = request.body as { email: string; password: string };
+    const { email, password, code } = request.body as { email: string; password: string; code?: string };
 
     if (!email || !password) {
       return reply.status(400).send({ error: 'Missing fields', code: 'VALIDATION_ERROR' });
@@ -461,13 +462,29 @@ export async function adminClientRoutes(fastify: FastifyInstance) {
       return reply.status(401).send({ error: 'Invalid credentials', code: 'INVALID_CREDENTIALS' });
     }
 
-    const token = fastify.jwt.sign(
+    // Security hardening (16 Dec 2026): TOTP 2FA gate for the superadmin,
+    // same contract as broker staff (requires_2fa, then code or backup code).
+    if (superadmin.totp_enabled && superadmin.totp_secret) {
+      if (!code) {
+        return reply.status(200).send({ data: { requires_2fa: true } });
+      }
+      const { checkLoginSecondFactor } = await import('../totp/routes');
+      const { prisma } = await import('../../shared/database/prisma');
+      const second = await checkLoginSecondFactor(superadmin, code, (remaining) =>
+        prisma.superAdmin.update({ where: { id: superadmin.id }, data: { totp_backup_codes: remaining } }));
+      if (!second) {
+        await audit.log({ actorId: superadmin.id, actorType: 'superadmin', action: 'LOGIN_2FA_FAILED', details: { email }, ip: request.ip });
+        return reply.status(401).send({ error: 'Invalid 2FA code', code: 'INVALID_2FA_CODE' });
+      }
+      if (second.path === 'backup_code') {
+        await audit.log({ actorId: superadmin.id, actorType: 'superadmin', action: '2FA_BACKUP_CODE_USED', details: { email, remaining_codes: second.remainingCount }, ip: request.ip });
+      }
+    }
+
+    const { token, refreshToken } = issueTokens(
+      fastify,
       { sub: superadmin.id, email: superadmin.email, role: 'superadmin' },
-      { expiresIn: '4h' }
-    );
-    const refreshToken = fastify.jwt.sign(
-      { sub: superadmin.id, email: superadmin.email, role: 'superadmin' },
-      { expiresIn: '7d' }
+      superadmin.token_version,
     );
 
     // Sprint 4.4: audit successful superadmin login
@@ -475,7 +492,7 @@ export async function adminClientRoutes(fastify: FastifyInstance) {
 
     return reply.send({
       data: {
-        superadmin: { id: superadmin.id, email: superadmin.email, name: superadmin.name },
+        superadmin: { id: superadmin.id, email: superadmin.email, name: superadmin.name, totp_enabled: superadmin.totp_enabled },
         token,
         refreshToken,
       },

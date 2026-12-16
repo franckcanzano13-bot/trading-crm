@@ -19,7 +19,7 @@ import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../../shared/database/prisma';
 import { tenantResolver } from '../../shared/middleware/tenant-resolver';
-import { requireAuth, requireAdmin } from '../../shared/middleware/auth';
+import { requireAuth, requireBrokerAdmin } from '../../shared/middleware/auth';
 import { requireVerifiedEmail } from '../auth/email-verification';
 import { recordDeposit } from '../../shared/segregation';
 import { audit } from '../../shared/audit';
@@ -77,7 +77,7 @@ export async function depositRoutes(fastify: FastifyInstance) {
   });
 
   // ── Staff ─────────────────────────────────────────────────────────────────
-  fastify.get<{ Querystring: { status?: string } }>('/api/v1/admin/deposits', { preHandler: [tenantResolver, requireAdmin] }, async (request, reply) => {
+  fastify.get<{ Querystring: { status?: string } }>('/api/v1/admin/deposits', { preHandler: [tenantResolver, requireBrokerAdmin] }, async (request, reply) => {
     const rows = await prisma.depositRequest.findMany({ where: { tenant_id: request.tenantId!, ...(request.query.status ? { status: request.query.status } : {}) }, orderBy: { declared_at: 'desc' }, take: 200 });
     const ids = [...new Set(rows.map((r) => r.user_id))];
     const users = ids.length ? await prisma.user.findMany({ where: { id: { in: ids }, tenant_id: request.tenantId! }, select: { id: true, name: true, email: true, kyc_status: true } }) : [];
@@ -85,7 +85,7 @@ export async function depositRoutes(fastify: FastifyInstance) {
     return reply.send({ data: serializeBigInt(rows.map((r) => ({ ...r, user: byId.get(r.user_id) || null }))) });
   });
 
-  fastify.post<{ Params: { id: string } }>('/api/v1/admin/deposits/:id/confirm', { preHandler: [tenantResolver, requireAdmin] }, async (request, reply) => {
+  fastify.post<{ Params: { id: string } }>('/api/v1/admin/deposits/:id/confirm', { preHandler: [tenantResolver, requireBrokerAdmin] }, async (request, reply) => {
     const parsed = ConfirmSchema.safeParse(request.body ?? {});
     if (!parsed.success) return reply.status(400).send({ error: 'Validation failed', code: 'VALIDATION_ERROR', details: parsed.error.flatten() });
     const tenantId = request.tenantId!; const adminId = request.userData!.sub; const id = request.params.id;
@@ -118,7 +118,7 @@ export async function depositRoutes(fastify: FastifyInstance) {
     }
   });
 
-  fastify.post<{ Params: { id: string } }>('/api/v1/admin/deposits/:id/reject', { preHandler: [tenantResolver, requireAdmin] }, async (request, reply) => {
+  fastify.post<{ Params: { id: string } }>('/api/v1/admin/deposits/:id/reject', { preHandler: [tenantResolver, requireBrokerAdmin] }, async (request, reply) => {
     const parsed = RejectSchema.safeParse(request.body);
     if (!parsed.success) return reply.status(400).send({ error: 'A reason is required', code: 'VALIDATION_ERROR', details: parsed.error.flatten() });
     const tenantId = request.tenantId!; const adminId = request.userData!.sub; const id = request.params.id;

@@ -14,7 +14,7 @@
 import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { tenantResolver } from '../../shared/middleware/tenant-resolver';
-import { requireAdmin } from '../../shared/middleware/auth';
+import { requireBrokerAdmin } from '../../shared/middleware/auth';
 import { prisma } from '../../shared/database/prisma';
 import { audit } from '../../shared/audit';
 import { logger, isValidLei } from '../../shared/utils/index';
@@ -85,7 +85,7 @@ function parseRange(q: { from: string; to: string }): { from: Date; to: Date } |
 export async function reportsRoutes(fastify: FastifyInstance) {
   fastify.get<{ Querystring: { from?: string; to?: string } }>(
     '/api/v1/admin/reports/trades-mifir.csv',
-    { preHandler: [tenantResolver, requireAdmin] },
+    { preHandler: [tenantResolver, requireBrokerAdmin] },
     async (request, reply) => {
       const parsed = QuerySchema.safeParse(request.query);
       if (!parsed.success) {
@@ -133,7 +133,7 @@ export async function reportsRoutes(fastify: FastifyInstance) {
 
   fastify.get<{ Querystring: { from?: string; to?: string } }>(
     '/api/v1/admin/reports/trades-mifir.json',
-    { preHandler: [tenantResolver, requireAdmin] },
+    { preHandler: [tenantResolver, requireBrokerAdmin] },
     async (request, reply) => {
       const parsed = QuerySchema.safeParse(request.query);
       if (!parsed.success) {
@@ -183,7 +183,7 @@ export async function reportsRoutes(fastify: FastifyInstance) {
   // pool plus a drift check vs sum(account.balance) for the tenant.
   fastify.get(
     '/api/v1/admin/reports/segregation',
-    { preHandler: [tenantResolver, requireAdmin] },
+    { preHandler: [tenantResolver, requireBrokerAdmin] },
     async (request, reply) => {
       const balances = await getPoolBalances(request.tenantId!);
 

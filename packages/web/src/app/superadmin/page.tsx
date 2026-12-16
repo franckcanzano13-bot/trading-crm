@@ -2,12 +2,16 @@
 import { useState, useEffect, useCallback } from 'react';
 import { superAdminApi } from '@/lib/api';
 import { useThemeStore } from '@/stores/theme-store';
+import { SuperAdminTwoFactor } from '@/components/superadmin/two-factor';
 
 export default function SuperAdminPage() {
   const [token, setToken] = useState('');
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [code, setCode] = useState('');
+  const [needsCode, setNeedsCode] = useState(false);
+  const [twoFactorOn, setTwoFactorOn] = useState(true);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [copiedId, setCopiedId] = useState('');
@@ -37,8 +41,15 @@ export default function SuperAdminPage() {
     e.preventDefault();
     setError('');
     try {
-      const data = await superAdminApi.login({ email, password });
+      const data = await superAdminApi.login({ email, password, ...(needsCode ? { code } : {}) });
+      // Security hardening: password accepted, second factor required.
+      if (data.requires_2fa) {
+        setNeedsCode(true);
+        setCode('');
+        return;
+      }
       setToken(data.token);
+      setTwoFactorOn(Boolean(data.superadmin?.totp_enabled));
       setIsLoggedIn(true);
     } catch (err: any) {
       setError(err.message);
@@ -150,6 +161,13 @@ export default function SuperAdminPage() {
                 <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required
                   className="w-full bg-card border border-border rounded-lg text-sm px-3.5 py-2.5 text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition" />
               </div>
+              {needsCode && (
+                <div>
+                  <label htmlFor="sa-login-code" className="text-xs text-muted-foreground font-medium block mb-1.5">2FA code or backup code</label>
+                  <input id="sa-login-code" autoFocus autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value.trim())} required
+                    className="w-full bg-card border border-border rounded-lg text-sm px-3.5 py-2.5 text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition tracking-widest" />
+                </div>
+              )}
               {error && <div className="text-xs text-sell bg-sell/10 border border-sell/20 rounded-lg px-3.5 py-2.5">{error}</div>}
               <button type="submit"
                 className="w-full bg-gradient-to-r from-purple-500 to-blue-600 hover:from-purple-600 hover:to-blue-700 text-white font-semibold text-sm py-3 rounded-lg transition-all shadow-lg shadow-purple-500/25 active:scale-[0.98]">
@@ -234,6 +252,12 @@ export default function SuperAdminPage() {
             </p>
           </div>
 
+          {!twoFactorOn && tab !== 'settings' && (
+            <div role="status" className="mb-6 flex flex-wrap items-center justify-between gap-3 text-sm text-sell bg-sell/10 border border-sell/20 rounded-lg px-4 py-3">
+              <span>Two-factor authentication is not enabled on this superadmin account.</span>
+              <button type="button" onClick={() => setTab('settings')} className="font-semibold underline">Enable it in Settings</button>
+            </div>
+          )}
           {success && (
             <div className="mb-6 text-sm text-buy bg-buy/10 border border-buy/20 rounded-lg px-4 py-3">{success}</div>
           )}
@@ -596,6 +620,7 @@ export default function SuperAdminPage() {
           {/* =================== SETTINGS TAB =================== */}
           {tab === 'settings' && (
             <div className="space-y-6 max-w-2xl">
+              <SuperAdminTwoFactor token={token} />
               {/* Platform config */}
               <div className="bg-card rounded-xl border border-border p-6">
                 <h3 className="text-sm font-semibold text-foreground mb-5">Platform Configuration</h3>

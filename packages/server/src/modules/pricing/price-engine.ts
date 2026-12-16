@@ -1,43 +1,44 @@
 import { EventEmitter } from 'events';
-import { updatePrice, getAllPrices } from './price-store';
-import { TIMEFRAME_MS } from '@tradexlabel/shared';
+import { updatePrice } from './price-store';
+import { TIMEFRAME_MS, CRYPTO_FEED_SYMBOLS, FOREX_FEED_SYMBOLS } from '@tradexlabel/shared';
 import type { PriceTick, Candle } from '@tradexlabel/shared';
 import { logger } from '../../shared/utils/index';
-import { FinnhubConnector } from './finnhub-connector';
-import { TwelveDataConnector } from './twelvedata-connector';
 import { BinanceConnector } from './binance-connector';
-import { ForexConnector, FOREX_SYMBOLS } from './forex-connector';
-import { YahooConnector } from './yahoo-connector';
+import { CoinbaseConnector } from './coinbase-connector';
+import { LiveRatesFeed } from './live-rates-feed';
+import { config } from '../../config';
 
 /**
- * Price Engine — Aggregator with real-time sources + fallback chain.
+ * Price Engine — market data scope of 16 Dec 2026.
  *
- * Source priority:
+ *  CRYPTO
+ *    1. Binance WebSocket (bookTicker, free, no key) — primary.
+ *    2. Coinbase Exchange WebSocket (ticker, free, no key) — secondary. Its
+ *       ticks are used for a symbol only while Binance has been silent on
+ *       that symbol for SECONDARY_AFTER_MS (geo-block, outage, dropped socket).
  *
- *  CRYPTO:
- *    1. Binance WebSocket (FREE, no key) — real-time bid/ask
- *    2. Finnhub WebSocket (if FINNHUB_API_KEY set) — real-time trades
- *    3. Mock fallback
+ *  FOREX + GOLD / SILVER
+ *    Live-Rates.com streaming (paid key LIVE_RATES_API_KEY; the paid plan
+ *    allows display to our end users). One connection per key: a single
+ *    elected process holds it and relays to the others (live-rates-feed.ts).
+ *    Without a key, forex has no price and is not tradable.
  *
- *  FOREX:
- *    1. Finnhub WebSocket (if FINNHUB_API_KEY set) — real-time
- *    2. Frankfurter API (FREE, no key) — ECB daily rates + noise
- *    3. Mock fallback
+ * There is no simulated feed and no hard-coded price. A silent source makes
+ * prices stale (price-store PRICE_MAX_AGE_MS) and trading on those symbols is
+ * suspended rather than executed on invented prices.
  *
- *  INDICES + COMMODITIES:
- *    1. Twelve Data REST (if TWELVEDATA_API_KEY set) — polling
- *    2. Mock fallback
- *
- * The mock ONLY activates for symbols where no live source is delivering.
+ * Removed: Finnhub and Twelve Data (self-serve plans are personal use only),
+ * Frankfurter (daily ECB rate plus random noise), Yahoo Finance, and stock
+ * indices / oil, which are no longer offered.
  */
 
 const HEARTBEAT_TIMEOUT_MS = 30_000;
-const MOCK_TICK_INTERVAL = 500;
+const SECONDARY_AFTER_MS = 5_000;
 
-const CRYPTO_SYMBOLS = ['BTCUSD', 'ETHUSD', 'XRPUSD', 'SOLUSD', 'ADAUSD', 'DOGEUSD'];
-const INDICES_COMMODITIES = ['US500', 'US100', 'US30', 'UK100', 'DE40', 'XAUUSD', 'XAGUSD', 'USOIL', 'UKOIL'];
+export const CRYPTO_SYMBOLS = CRYPTO_FEED_SYMBOLS;
+export const FOREX_SYMBOLS = FOREX_FEED_SYMBOLS;
 
-type SourceStatus = 'live' | 'fallback' | 'mock';
+type SourceStatus = 'live' | 'down';
 
 interface SourceInfo {
   name: string;
@@ -53,71 +54,49 @@ export class PriceEngine extends EventEmitter {
   private candleHistory: Map<string, Map<string, Candle[]>> = new Map();
   private running = false;
 
-  // Live connectors
   private binance: BinanceConnector | null = null;
-  private finnhub: FinnhubConnector | null = null;
-  private twelveData: TwelveDataConnector | null = null;
-  private forexFree: ForexConnector | null = null;
-  private yahoo: YahooConnector | null = null;
+  private coinbase: CoinbaseConnector | null = null;
+  private liveRates: LiveRatesFeed | null = null;
 
   // Source tracking per symbol
   private symbolSource: Map<string, string> = new Map();
   private sourceInfo: Map<string, SourceInfo> = new Map();
+  // Last accepted Binance tick per symbol, to decide when Coinbase takes over.
+  private lastPrimaryTick: Map<string, number> = new Map();
 
   // Sprint 2.6: anti-spike state — last accepted (mid, time) per symbol
   private lastValidMid: Map<string, { mid: number; ts: number }> = new Map();
   private rejectedTickStats: Map<string, { count: number; lastReason: string }> = new Map();
 
-  // Mock fallback
-  private mockInterval: NodeJS.Timeout | null = null;
-  private mockSymbols: Set<string> = new Set();
-
-  // Config
-  private finnhubApiKey: string;
-  private twelveDataApiKey: string;
-
-  constructor() {
-    super();
-    this.finnhubApiKey = process.env.FINNHUB_API_KEY || '';
-    this.twelveDataApiKey = process.env.TWELVEDATA_API_KEY || '';
-  }
-
   start() {
     if (this.running) return;
     this.running = true;
 
-    this.sourceInfo.set('binance', { name: 'Binance', status: 'live', lastTick: 0, tickCount: 0 });
-    this.sourceInfo.set('finnhub', { name: 'Finnhub', status: 'live', lastTick: 0, tickCount: 0 });
-    this.sourceInfo.set('twelvedata', { name: 'TwelveData', status: 'live', lastTick: 0, tickCount: 0 });
-    this.sourceInfo.set('forex-free', { name: 'Frankfurter', status: 'live', lastTick: 0, tickCount: 0 });
-    this.sourceInfo.set('mock', { name: 'Mock', status: 'mock', lastTick: 0, tickCount: 0 });
+    this.sourceInfo.set('binance', { name: 'Binance', status: 'down', lastTick: 0, tickCount: 0 });
+    this.sourceInfo.set('coinbase', { name: 'Coinbase', status: 'down', lastTick: 0, tickCount: 0 });
+    this.sourceInfo.set('live-rates', { name: 'Live-Rates', status: 'down', lastTick: 0, tickCount: 0 });
 
-    // ─── CRYPTO: Binance (free, no key) ───
-    this.startBinance();
+    this.binance = new BinanceConnector();
+    this.binance.on('tick', (tick: PriceTick) => this.onPrimaryTick(tick));
+    this.wireStatus(this.binance, 'binance');
+    this.binance.start();
 
-    // ─── FOREX ───
-    if (this.finnhubApiKey) {
-      this.startFinnhub();
+    this.coinbase = new CoinbaseConnector();
+    this.coinbase.on('tick', (tick: PriceTick) => this.onSecondaryTick(tick));
+    this.wireStatus(this.coinbase, 'coinbase');
+    this.coinbase.start();
+
+    const liveRatesKey = config.LIVE_RATES_API_KEY;
+    if (liveRatesKey) {
+      this.liveRates = new LiveRatesFeed(liveRatesKey, FOREX_SYMBOLS, config.REDIS_URL);
+      this.liveRates.on('tick', (tick: PriceTick) => this.onLiveTick(tick, 'live-rates'));
+      this.wireStatus(this.liveRates, 'live-rates');
+      void this.liveRates.start();
     } else {
-      // Use free Frankfurter API for forex
-      this.startForexFree();
+      logger.warn('[PriceEngine] No LIVE_RATES_API_KEY — forex and metals have no price and cannot be traded');
     }
 
-    // ─── INDICES + COMMODITIES ───
-    if (this.twelveDataApiKey) {
-      this.startTwelveData();
-    } else {
-      logger.warn('[PriceEngine] No TWELVEDATA_API_KEY — using Yahoo Finance for Indices/Commodities');
-      this.startYahoo();
-    }
-
-    const sources: string[] = [];
-    sources.push('Binance (crypto)');
-    if (this.finnhubApiKey) sources.push('Finnhub (forex+crypto)');
-    else sources.push('Frankfurter (forex)');
-    if (this.twelveDataApiKey) sources.push('TwelveData (indices+commodities)');
-    else sources.push('Yahoo Finance (indices+commodities)');
-    logger.info(`[PriceEngine] Started with sources: ${sources.join(', ')}`);
+    logger.info(`[PriceEngine] Started: crypto Binance → Coinbase; forex/metals ${liveRatesKey ? 'Live-Rates' : 'disabled'}; no simulated feed`);
 
     // Heartbeat monitor
     const heartbeat = setInterval(() => this.checkHeartbeat(), 10_000);
@@ -135,12 +114,9 @@ export class PriceEngine extends EventEmitter {
     this.running = false;
     for (const interval of this.intervals) clearInterval(interval);
     this.intervals = [];
-    if (this.mockInterval) { clearInterval(this.mockInterval); this.mockInterval = null; }
     this.binance?.stop();
-    this.finnhub?.stop();
-    this.twelveData?.stop();
-    this.forexFree?.stop();
-    this.yahoo?.stop();
+    this.coinbase?.stop();
+    this.liveRates?.stop();
     logger.info('[PriceEngine] Stopped');
   }
 
@@ -149,153 +125,37 @@ export class PriceEngine extends EventEmitter {
   }
 
   getSymbolSource(symbol: string): string {
-    return this.symbolSource.get(symbol) || 'mock';
+    return this.symbolSource.get(symbol) || 'none';
   }
 
-  // ─── Binance (free crypto) ───
-
-  private startBinance() {
-    this.binance = new BinanceConnector();
-
-    this.binance.on('tick', (tick: PriceTick) => {
-      this.onLiveTick(tick, 'binance');
+  private wireStatus(connector: EventEmitter, key: string) {
+    const info = () => this.sourceInfo.get(key)!;
+    connector.on('connected', () => { info().status = 'live'; });
+    connector.on('disconnected', () => { info().status = 'down'; });
+    connector.on('failed', () => {
+      info().status = 'down';
+      logger.error(`[PriceEngine] ${info().name} failed permanently`);
     });
-
-    this.binance.on('connected', () => {
-      logger.info('[PriceEngine] Binance connected — real-time crypto prices active');
-      this.disableMockForSymbols(CRYPTO_SYMBOLS);
-      const info = this.sourceInfo.get('binance')!;
-      info.status = 'live';
-    });
-
-    this.binance.on('disconnected', () => {
-      logger.warn('[PriceEngine] Binance disconnected — enabling mock for crypto');
-      this.enableMockForSymbols(CRYPTO_SYMBOLS);
-      const info = this.sourceInfo.get('binance')!;
-      info.status = 'fallback';
-    });
-
-    this.binance.on('failed', () => {
-      logger.error('[PriceEngine] Binance failed — mock for crypto');
-      this.enableMockForSymbols(CRYPTO_SYMBOLS);
-      const info = this.sourceInfo.get('binance')!;
-      info.status = 'mock';
-    });
-
-    this.binance.start();
+    // An EventEmitter 'error' without a listener would crash the process.
+    connector.on('error', () => { info().status = 'down'; });
   }
 
-  // ─── Finnhub (premium forex+crypto) ───
-
-  private startFinnhub() {
-    this.finnhub = new FinnhubConnector(this.finnhubApiKey);
-    const finnhubForex = FOREX_SYMBOLS;
-
-    this.finnhub.on('tick', (tick: PriceTick) => {
-      this.onLiveTick(tick, 'finnhub');
-    });
-
-    this.finnhub.on('connected', () => {
-      logger.info('[PriceEngine] Finnhub connected — real-time forex active');
-      this.disableMockForSymbols(finnhubForex);
-      this.sourceInfo.get('finnhub')!.status = 'live';
-    });
-
-    this.finnhub.on('disconnected', () => {
-      logger.warn('[PriceEngine] Finnhub disconnected — fallback for forex');
-      this.startForexFree(); // Fall back to free forex
-      this.sourceInfo.get('finnhub')!.status = 'fallback';
-    });
-
-    this.finnhub.on('failed', () => {
-      this.startForexFree();
-      this.sourceInfo.get('finnhub')!.status = 'mock';
-    });
-
-    // Finnhub handles both forex and crypto, but Binance handles crypto already
-    this.finnhub.start(finnhubForex);
+  private onPrimaryTick(tick: PriceTick) {
+    if (this.onLiveTick(tick, 'binance')) this.lastPrimaryTick.set(tick.symbol, Date.now());
   }
 
-  // ─── Free Forex (Frankfurter API) ───
-
-  private startForexFree() {
-    if (this.forexFree) return; // Already running
-
-    this.forexFree = new ForexConnector(15_000);
-
-    this.forexFree.on('tick', (tick: PriceTick) => {
-      // Only use forex-free if Finnhub isn't providing this symbol
-      if (this.symbolSource.get(tick.symbol) !== 'finnhub') {
-        this.onLiveTick(tick, 'forex-free');
-      }
-    });
-
-    this.forexFree.on('connected', () => {
-      this.disableMockForSymbols(FOREX_SYMBOLS);
-      this.sourceInfo.get('forex-free')!.status = 'live';
-    });
-
-    this.forexFree.on('error', () => {
-      this.enableMockForSymbols(FOREX_SYMBOLS);
-      this.sourceInfo.get('forex-free')!.status = 'fallback';
-    });
-
-    this.forexFree.start();
-  }
-
-  // ─── Twelve Data (premium indices+commodities) ───
-
-  private startTwelveData() {
-    this.twelveData = new TwelveDataConnector(this.twelveDataApiKey, 10_000);
-
-    this.twelveData.on('tick', (tick: PriceTick) => {
-      this.onLiveTick(tick, 'twelvedata');
-    });
-
-    this.twelveData.on('connected', () => {
-      this.disableMockForSymbols(INDICES_COMMODITIES);
-      this.sourceInfo.get('twelvedata')!.status = 'live';
-    });
-
-    this.twelveData.on('error', () => {
-      logger.warn('[PriceEngine] TwelveData error — switching to Yahoo Finance for indices/commodities');
-      this.startYahoo();
-      this.sourceInfo.get('twelvedata')!.status = 'fallback';
-    });
-
-    this.twelveData.start(INDICES_COMMODITIES);
-
-    // Also start Yahoo as a parallel fallback (TwelveData quota can run out)
-    // Yahoo ticks only used if TwelveData hasn't provided a tick for 30s+
-    setTimeout(() => this.startYahoo(), 5000);
-  }
-
-  // ─── Yahoo Finance (free fallback for indices+commodities) ───
-
-  private startYahoo() {
-    if (this.yahoo) return; // Already running
-
-    this.yahoo = new YahooConnector(15_000);
-    this.sourceInfo.set('yahoo', { name: 'Yahoo', status: 'live', lastTick: 0, tickCount: 0 });
-
-    this.yahoo.on('tick', (tick: PriceTick) => {
-      // Use Yahoo ticks for symbols where TwelveData isn't delivering
-      const currentSource = this.symbolSource.get(tick.symbol);
-      const tdInfo = this.sourceInfo.get('twelvedata');
-      const tdStale = !tdInfo || tdInfo.status !== 'live' || (Date.now() - tdInfo.lastTick) > 30_000;
-
-      if (currentSource !== 'twelvedata' || tdStale) {
-        this.onLiveTick(tick, 'yahoo');
-      }
-    });
-
-    this.yahoo.on('connected', () => {
-      logger.info('[PriceEngine] Yahoo Finance connected — fallback for indices/commodities');
-      this.disableMockForSymbols(INDICES_COMMODITIES);
-      this.sourceInfo.get('yahoo')!.status = 'live';
-    });
-
-    this.yahoo.start(INDICES_COMMODITIES);
+  private onSecondaryTick(tick: PriceTick) {
+    const lastPrimary = this.lastPrimaryTick.get(tick.symbol) ?? 0;
+    if (Date.now() - lastPrimary < SECONDARY_AFTER_MS) {
+      // Binance is live on this symbol: keep Coinbase as a warm standby.
+      const info = this.sourceInfo.get('coinbase')!;
+      info.lastTick = Date.now();
+      return;
+    }
+    if (this.symbolSource.get(tick.symbol) === 'binance') {
+      logger.warn({ symbol: tick.symbol }, '[PriceEngine] Binance silent — Coinbase takes over');
+    }
+    this.onLiveTick(tick, 'coinbase');
   }
 
   // ─── Live tick handler ───
@@ -334,7 +194,8 @@ export class PriceEngine extends EventEmitter {
     return null;
   }
 
-  private onLiveTick(tick: PriceTick, source: string) {
+  /** Returns true if the tick was accepted. */
+  private onLiveTick(tick: PriceTick, source: string): boolean {
     // Sprint 2.6: spike/gap protection
     const rejectReason = this.validateTick(tick, source);
     if (rejectReason) {
@@ -346,7 +207,7 @@ export class PriceEngine extends EventEmitter {
       if (stats.count === 1 || stats.count % 10 === 0) {
         logger.warn({ symbol: tick.symbol, source, reason: rejectReason, bid: tick.bid, ask: tick.ask, count: stats.count }, '[PriceEngine] tick rejected');
       }
-      return;
+      return false;
     }
 
     const mid = (tick.bid + tick.ask) / 2;
@@ -361,115 +222,23 @@ export class PriceEngine extends EventEmitter {
     if (info) {
       info.lastTick = Date.now();
       info.tickCount++;
+      info.status = 'live';
     }
-  }
-
-  // ─── Mock fallback ───
-
-  private enableMockForSymbols(symbols: string[]) {
-    for (const s of symbols) this.mockSymbols.add(s);
-    this.ensureMockRunning();
-  }
-
-  private disableMockForSymbols(symbols: string[]) {
-    for (const s of symbols) {
-      this.mockSymbols.delete(s);
-    }
-    if (this.mockSymbols.size === 0 && this.mockInterval) {
-      clearInterval(this.mockInterval);
-      this.mockInterval = null;
-    }
-  }
-
-  private ensureMockRunning() {
-    if (this.mockInterval) return;
-    this.mockInterval = setInterval(() => this.generateMockTicks(), MOCK_TICK_INTERVAL);
-  }
-
-  private generateMockTicks() {
-    const prices = getAllPrices();
-    for (const tick of prices) {
-      if (!this.mockSymbols.has(tick.symbol)) continue;
-
-      const change = (Math.random() - 0.5) * 0.0002;
-      const midPrice = (tick.bid + tick.ask) / 2;
-      const newMid = midPrice * (1 + change);
-      const spread = tick.ask - tick.bid;
-
-      const newTick: PriceTick = {
-        symbol: tick.symbol,
-        bid: Number((newMid - spread / 2).toPrecision(7)),
-        ask: Number((newMid + spread / 2).toPrecision(7)),
-        timestamp: Date.now(),
-      };
-
-      updatePrice(newTick);
-      this.updateCandle(newTick);
-      this.emit('tick', newTick);
-
-      this.symbolSource.set(tick.symbol, 'mock');
-      const info = this.sourceInfo.get('mock')!;
-      info.lastTick = Date.now();
-      info.tickCount++;
-    }
+    return true;
   }
 
   // ─── Heartbeat monitor ───
 
   private checkHeartbeat() {
     const now = Date.now();
-
-    // Check Binance
-    if (this.binance) {
-      const info = this.sourceInfo.get('binance')!;
-      if (info.lastTick > 0 && (now - info.lastTick) > HEARTBEAT_TIMEOUT_MS && info.status === 'live') {
-        logger.warn('[PriceEngine] Binance no ticks — switching crypto to mock');
-        info.status = 'fallback';
-        this.enableMockForSymbols(CRYPTO_SYMBOLS);
-      } else if (info.lastTick > 0 && (now - info.lastTick) < 5000 && info.status === 'fallback') {
-        logger.info('[PriceEngine] Binance recovered');
+    for (const info of this.sourceInfo.values()) {
+      const silent = info.lastTick === 0 || now - info.lastTick > HEARTBEAT_TIMEOUT_MS;
+      if (silent && info.status === 'live') {
+        logger.warn(`[PriceEngine] ${info.name}: no ticks for ${HEARTBEAT_TIMEOUT_MS / 1000}s`);
+        info.status = 'down';
+      } else if (!silent && info.status === 'down') {
+        logger.info(`[PriceEngine] ${info.name} recovered`);
         info.status = 'live';
-        this.disableMockForSymbols(CRYPTO_SYMBOLS);
-      }
-    }
-
-    // Check Finnhub
-    if (this.finnhub && this.finnhubApiKey) {
-      const info = this.sourceInfo.get('finnhub')!;
-      if (info.lastTick > 0 && (now - info.lastTick) > HEARTBEAT_TIMEOUT_MS && info.status === 'live') {
-        logger.warn('[PriceEngine] Finnhub no ticks — switching forex to free/mock');
-        info.status = 'fallback';
-        this.startForexFree();
-      } else if (info.lastTick > 0 && (now - info.lastTick) < 5000 && info.status === 'fallback') {
-        logger.info('[PriceEngine] Finnhub recovered');
-        info.status = 'live';
-      }
-    }
-
-    // Check Twelve Data
-    if (this.twelveData && this.twelveDataApiKey) {
-      const info = this.sourceInfo.get('twelvedata')!;
-      if (info.lastTick > 0 && (now - info.lastTick) > HEARTBEAT_TIMEOUT_MS * 2 && info.status === 'live') {
-        logger.warn('[PriceEngine] TwelveData no ticks — switching to mock');
-        info.status = 'fallback';
-        this.enableMockForSymbols(INDICES_COMMODITIES);
-      } else if (info.lastTick > 0 && (now - info.lastTick) < 15000 && info.status === 'fallback') {
-        logger.info('[PriceEngine] TwelveData recovered');
-        info.status = 'live';
-        this.disableMockForSymbols(INDICES_COMMODITIES);
-      }
-    }
-
-    // Check forex-free
-    if (this.forexFree && !this.finnhubApiKey) {
-      const info = this.sourceInfo.get('forex-free')!;
-      if (info.lastTick > 0 && (now - info.lastTick) > HEARTBEAT_TIMEOUT_MS * 2 && info.status === 'live') {
-        logger.warn('[PriceEngine] Frankfurter no ticks — switching forex to mock');
-        info.status = 'fallback';
-        this.enableMockForSymbols(FOREX_SYMBOLS);
-      } else if (info.lastTick > 0 && (now - info.lastTick) < 20000 && info.status === 'fallback') {
-        info.status = 'live';
-        this.disableMockForSymbols(FOREX_SYMBOLS);
       }
     }
   }

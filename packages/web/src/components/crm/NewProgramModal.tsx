@@ -33,7 +33,7 @@ export function NewProgramModal({ token, tenantId, getBulkSelectedIds, bulkSelec
           <div className="grid grid-cols-2 gap-3">
             <div><label className="text-[10px] text-muted-foreground mb-1 block">Asset Type</label>
               <select value={pf.instrument_type} onChange={e => setPf({ ...pf, instrument_type: e.target.value })} className="w-full bg-background border border-border rounded-xl px-3 py-2.5 text-xs">
-                {['CRYPTO', 'FOREX', 'INDICES', 'COMMODITIES', 'ALL'].map(t => <option key={t}>{t}</option>)}
+                {['CRYPTO', 'FOREX', 'COMMODITIES', 'ALL'].map(t => <option key={t}>{t}</option>)}
               </select>
             </div>
             <div><label className="text-[10px] text-muted-foreground mb-1 block">Period</label>

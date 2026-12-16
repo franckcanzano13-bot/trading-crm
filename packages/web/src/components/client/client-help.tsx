@@ -19,7 +19,7 @@ const FAQ_ITEMS = [
   },
   {
     question: 'What leverage is available?',
-    answer: 'Leverage varies by instrument type. Forex pairs offer up to 1:500, Crypto up to 1:10, and Indices up to 1:200.',
+    answer: 'Leverage varies by instrument type and by your country of residence, and is set by your broker. Crypto is capped lower than forex and metals.',
   },
   {
     question: 'How do I close a position?',

@@ -71,7 +71,7 @@ export const useTradingStore = create<TradingState>((set, get) => ({
   prices: new Map(),
   instruments: [],
   positions: [],
-  selectedSymbol: 'EURUSD',
+  selectedSymbol: 'BTCUSD',
   selectedTimeframe: '1h',
   selectedTradeId: null,
   chartType: 'candles',

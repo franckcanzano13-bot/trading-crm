@@ -10,7 +10,7 @@ Chaque phase a une **porte de sortie** : on ne passe pas à la suivante tant que
 
 ## Décisions du 16 décembre 2026 — périmètre resserré
 
-Pour la première mise en production, quatre décisions réduisent le périmètre :
+Pour la première mise en production, cinq décisions réduisent le périmètre :
 
 | Décision | Conséquence sur la roadmap |
 |----------|----------------------------|
@@ -18,11 +18,13 @@ Pour la première mise en production, quatre décisions réduisent le périmètr
 | **Pas de moyen de paiement sur la plateforme.** | **2.5b abandonné** (PSP carte, rail USDT). Les fonds transitent hors plateforme, sous la responsabilité du broker : le client déclare son dépôt, le staff confirme le montant reçu et le ledger est crédité (2.5a, livré) ; les retraits suivent le workflow demande → validation (1.5, livré). Les CGU et le contrat broker doivent le dire explicitement (voir 1.13). |
 | **Pas d'environnement de démo.** | **2.3 abandonné.** |
 | **Pas de Stripe : facturation des brokers hors plateforme.** | **2.2 non activé** : le code reste en place mais sans clé Stripe. TradeXLabel facture ses brokers en dehors de la plateforme ; le superadmin marque les factures payées à la main (comportement actuel sans clé Stripe : les pages de facturation affichent « not enabled »). **La suspension automatique après le délai de grâce ne s'applique plus** (elle dépend du webhook Stripe `invoice.payment_failed`) : un broker qui ne paye pas se désactive à la main depuis le superadmin (`is_active`). |
+| **Instruments : forex, or, argent et crypto. Plus d'indices ni de pétrole.** | Prix sous licence d'affichage : forex et métaux via **Live-Rates.com** (offre payante, environ 30 €/mois en annuel, conditions autorisant l'affichage aux utilisateurs finaux ; clé `LIVE_RATES_API_KEY`), crypto via **Binance** avec **Coinbase** en secours (flux publics gratuits). Finnhub, Twelve Data, Yahoo et Frankfurter retirés (offres gratuites à usage personnel, ou taux journalier bruité). **Plus aucun prix simulé ni prix par défaut** : un prix de plus de 15 s suspend le trading sur l'instrument. Indices et pétrole désactivés chez les brokers existants. Voir le [runbook flux de prix](runbooks/price-feed-outage.md). |
 
 **Ce qui reste avant le premier broker en production** — plus aucun développement bloquant :
 1. **Hôte** : un VPS, deux enregistrements DNS, trois secrets GitHub, puis le déploiement selon le [runbook staging](../deploy/staging/README.md). C'est aussi la première fois que la stack complète (api, web, position-monitor, supervision, sauvegardes) tournera sur un vrai hôte.
 2. **Relecture juridique** de `docs/legal/` (1.13), en couvrant le fait que la plateforme ne détient ni ne transfère les fonds.
 3. **Pentest externe** (1.11), recommandé : la plateforme tient les soldes clients et isole plusieurs brokers.
+4. **Abonnement Live-Rates** et confirmation écrite de l'usage en marque blanche, après l'essai gratuit de 7 jours. Sans clé, le forex et les métaux ne sont pas négociables (la crypto fonctionne sans clé). Licence des flux crypto publics (Binance, Coinbase) à faire valider par le juriste.
 
 Non bloquant, à traiter quand le premier broker demandera des évolutions : 2.6, split des pages `/admin`, `/dealer`, `/superadmin` et de `crm/routes.ts`.
 

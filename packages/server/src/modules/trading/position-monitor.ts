@@ -290,7 +290,9 @@ function computeAccountState(trades: Array<any>) {
 
   for (const trade of trades) {
     const price = getCurrentPrice(trade.instrument.symbol);
-    if (!price || (price.bid === 0 && price.ask === 0)) continue;
+    // A position without a live price makes the account's equity unknown:
+    // do not stop out on a partial picture (16 Dec 2026, no simulated prices).
+    if (!price || (price.bid === 0 && price.ask === 0)) return null;
     const openPriceFloat = Number(trade.open_price) / 100000;
     const closePrice = trade.side === 'BUY' ? price.bid : price.ask;
     const direction = trade.side === 'BUY' ? 1 : -1;
@@ -338,7 +340,9 @@ async function checkMarginCalls() {
       if (liveTrades.length === 0) break;
       if (liveMarginUsed <= BigInt(0)) break;
 
-      const { totalUnrealizedPnlCents, ranked } = computeAccountState(liveTrades);
+      const state = computeAccountState(liveTrades);
+      if (!state) break; // stale price on one of the positions: skip this account
+      const { totalUnrealizedPnlCents, ranked } = state;
       const equity = liveBalance + totalUnrealizedPnlCents;
       const marginLevel = Number(equity * BigInt(100)) / Number(liveMarginUsed);
 
@@ -448,7 +452,8 @@ async function checkDealerPnlTargets() {
 
   for (const trade of expiredTrades) {
     const price = getCurrentPrice(trade.instrument.symbol);
-    const closePrice = price ? (trade.side === 'BUY' ? price.bid : price.ask) : Number(trade.open_price) / 100000;
+    if (price.bid <= 0 || price.ask <= 0) continue; // no live price: retry next tick
+    const closePrice = trade.side === 'BUY' ? price.bid : price.ask;
     await closeDealerTrade(trade, closePrice, 'DEALER_SCHEDULED');
   }
 }

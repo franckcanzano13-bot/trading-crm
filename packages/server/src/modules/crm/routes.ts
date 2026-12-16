@@ -39,7 +39,7 @@ const CreateLeadSchema = z.object({
   utm_campaign: z.string().optional().default(''),
   utm_content: z.string().optional().default(''),
   ip_address: z.string().optional().default(''),
-  custom_fields: z.record(z.any()).optional().default({}),
+  custom_fields: z.record(z.string(), z.any()).optional().default({}),
 });
 
 const UpdateLeadSchema = z.object({
@@ -53,7 +53,7 @@ const UpdateLeadSchema = z.object({
   department: z.enum(['SELLER', 'RETENTION']).optional(),
   priority: z.enum(['LOW', 'MEDIUM', 'HIGH', 'VIP']).optional(),
   next_follow_up: z.string().datetime().nullable().optional(),
-  custom_fields: z.record(z.any()).optional(),
+  custom_fields: z.record(z.string(), z.any()).optional(),
 });
 
 const CreateNoteSchema = z.object({

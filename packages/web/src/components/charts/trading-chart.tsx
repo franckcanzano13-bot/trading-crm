@@ -29,6 +29,17 @@ function getChartColors(theme: string) {
   return { bg: '#ffffff', text: '#6b7280', grid: '#f8f9fa', border: '#e5e7eb', crosshair: '#3b82f6' };
 }
 
+const TF_SECONDS: Record<string, number> = { '1s': 1, '1m': 60, '5m': 300, '15m': 900, '1h': 3600, '4h': 14400, '1d': 86400 };
+
+function intervalFor(timeframe: string): number {
+  return TF_SECONDS[timeframe] || 3600;
+}
+
+/** Start time (unix seconds) of the candle containing `nowSec` for this interval. */
+function candleStart(nowSec: number, interval: number): number {
+  return Math.floor(nowSec / interval) * interval;
+}
+
 // ─── Indicator calculations ───
 
 function calcSMA(data: CandlestickData[], period: number): LineData[] {
@@ -174,6 +185,8 @@ export function TradingChart({ symbol, timeframe, openPrice, stopLoss, takeProfi
 
     chartRef.current = chart;
     mainSeriesRef.current = mainSeries;
+    // Fresh series: drop the previous symbol/timeframe's in-progress candle.
+    currentCandleRef.current = null;
 
     // Fetch real candles (1s timeframe builds from ticks only)
     setLoading(true);
@@ -238,19 +251,16 @@ export function TradingChart({ symbol, timeframe, openPrice, stopLoss, takeProfi
           mainSeries.setData(candles);
         }
 
-        // Initialize current candle from last real candle
+        // Initialize current candle from last real candle. If the last candle
+        // is already the current one (or ahead of the browser clock), keep
+        // extending it: live ticks must never be written at an older time
+        // than the last bar, or lightweight-charts throws.
         const last = candles[candles.length - 1];
-        const tfSeconds: Record<string, number> = { '1s': 1, '1m': 60, '5m': 300, '15m': 900, '1h': 3600, '4h': 14400, '1d': 86400 };
-        const interval = tfSeconds[timeframe] || 3600;
-        const now = Math.floor(Date.now() / 1000);
-        const candleTimeSec = Math.floor(now / interval) * interval;
-        currentCandleRef.current = {
-          time: candleTimeSec,
-          open: last.close,
-          high: last.close,
-          low: last.close,
-          close: last.close,
-        };
+        const lastTime = last.time as number;
+        const candleTimeSec = candleStart(Math.floor(Date.now() / 1000), intervalFor(timeframe));
+        currentCandleRef.current = lastTime >= candleTimeSec
+          ? { time: lastTime, open: last.open, high: last.high, low: last.low, close: last.close }
+          : { time: candleTimeSec, open: last.close, high: last.close, low: last.close, close: last.close };
 
         // Add indicators with real data (not for 1s synthetic)
         if (timeframe !== '1s') {
@@ -261,7 +271,9 @@ export function TradingChart({ symbol, timeframe, openPrice, stopLoss, takeProfi
         const price = getPrice(symbol);
         const livePrice = price ? (price.bid + price.ask) / 2 : 0;
         if (livePrice > 0) {
-          const now = Math.floor(Date.now() / 1000);
+          // Align to the candle start, like live ticks do, so the next tick
+          // updates this bar instead of landing before it.
+          const now = candleStart(Math.floor(Date.now() / 1000), intervalFor(timeframe));
           currentCandleRef.current = { time: now, open: livePrice, high: livePrice, low: livePrice, close: livePrice };
           // Set initial data point so chart doesn't show 0
           if (chartType === 'line' || chartType === 'area') {
@@ -296,19 +308,21 @@ export function TradingChart({ symbol, timeframe, openPrice, stopLoss, takeProfi
 
   // Real-time tick updates
   useEffect(() => {
-    const tfSeconds: Record<string, number> = { '1s': 1, '1m': 60, '5m': 300, '15m': 900, '1h': 3600, '4h': 14400, '1d': 86400 };
-    const interval = tfSeconds[timeframe] || 3600;
+    const interval = intervalFor(timeframe);
 
     const unsubscribe = useTradingStore.subscribe((state) => {
       const price = state.prices.get(symbol);
       if (!price || !mainSeriesRef.current) return;
 
-      const now = Math.floor(Date.now() / 1000);
-      const candleTimeSec = Math.floor(now / interval) * interval;
+      const cur = currentCandleRef.current;
+      // Never go back in time: if the browser clock is behind the last bar
+      // (server clock skew), keep updating that bar.
+      const candleTimeSec = Math.max(
+        candleStart(Math.floor(Date.now() / 1000), interval),
+        cur?.time ?? 0,
+      );
       const candleTime = candleTimeSec as Time;
       const mid = (price.bid + price.ask) / 2;
-
-      const cur = currentCandleRef.current;
 
       if (!cur || cur.time !== candleTimeSec) {
         // New candle

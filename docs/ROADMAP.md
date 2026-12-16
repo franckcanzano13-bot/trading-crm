@@ -10,19 +10,19 @@ Chaque phase a une **porte de sortie** : on ne passe pas à la suivante tant que
 
 ## Décisions du 16 décembre 2026 — périmètre resserré
 
-Pour la première mise en production, trois décisions réduisent le périmètre :
+Pour la première mise en production, quatre décisions réduisent le périmètre :
 
 | Décision | Conséquence sur la roadmap |
 |----------|----------------------------|
 | **Pas de brokers régulés pour l'instant** (MiFID / FCA / ASIC). Cible : brokers non régulés en `B_BOOK` ou `B_BOOK_DEALER`. | **Phase 3 reportée** dans son ensemble (bridge LP / A-Book, hedging, réconciliation bancaire et CASS, reporting MiFIR/EMIR vers un ARM, SOC 2, multi-région). Le profil d'image `api-regulated` reste construit en CI mais n'est pas déployé. |
 | **Pas de moyen de paiement sur la plateforme.** | **2.5b abandonné** (PSP carte, rail USDT). Les fonds transitent hors plateforme, sous la responsabilité du broker : le client déclare son dépôt, le staff confirme le montant reçu et le ledger est crédité (2.5a, livré) ; les retraits suivent le workflow demande → validation (1.5, livré). Les CGU et le contrat broker doivent le dire explicitement (voir 1.13). |
 | **Pas d'environnement de démo.** | **2.3 abandonné.** |
+| **Pas de Stripe : facturation des brokers hors plateforme.** | **2.2 non activé** : le code reste en place mais sans clé Stripe. TradeXLabel facture ses brokers en dehors de la plateforme ; le superadmin marque les factures payées à la main (comportement actuel sans clé Stripe : les pages de facturation affichent « not enabled »). **La suspension automatique après le délai de grâce ne s'applique plus** (elle dépend du webhook Stripe `invoice.payment_failed`) : un broker qui ne paye pas se désactive à la main depuis le superadmin (`is_active`). |
 
 **Ce qui reste avant le premier broker en production** — plus aucun développement bloquant :
 1. **Hôte** : un VPS, deux enregistrements DNS, trois secrets GitHub, puis le déploiement selon le [runbook staging](../deploy/staging/README.md). C'est aussi la première fois que la stack complète (api, web, position-monitor, supervision, sauvegardes) tournera sur un vrai hôte.
 2. **Relecture juridique** de `docs/legal/` (1.13), en couvrant le fait que la plateforme ne détient ni ne transfère les fonds.
 3. **Pentest externe** (1.11), recommandé : la plateforme tient les soldes clients et isole plusieurs brokers.
-4. **Facturation des brokers (2.2)** : le code Stripe est livré mais pas activé. À trancher : activer Stripe, ou facturer hors plateforme (le superadmin marque les factures payées, comportement actuel sans clé Stripe).
 
 Non bloquant, à traiter quand le premier broker demandera des évolutions : 2.6, split des pages `/admin`, `/dealer`, `/superadmin` et de `crm/routes.ts`.
 
@@ -130,7 +130,7 @@ Cible : **un broker B_BOOK ou B_BOOK_DEALER non soumis à MiFID** (offshore, ou 
 - 2.8 SLA : `docs/SLA.md` (brouillon pour les contrats).
 - Restent : 2.3 environnement de démo (besoin d'un hôte), 2.5b rails de paiement, 2.6 split des pages monolithiques.
 
-**Mise à jour du 16 décembre 2026** : 2.3 et 2.5b sont **abandonnés** (voir « Décisions du 16 décembre 2026 » en tête de document). 2.2 Stripe : livré, activation à trancher. Reste 2.6, non bloquant. La porte de sortie devient : un broker a signé, ses clients déposent (confirmation staff), tradent et retirent sur son domaine, sans intervention en base pendant deux semaines.
+**Mise à jour du 16 décembre 2026** : 2.3 et 2.5b sont **abandonnés** (voir « Décisions du 16 décembre 2026 » en tête de document). 2.2 Stripe : livré mais non activé, facturation des brokers hors plateforme. Reste 2.6, non bloquant. La porte de sortie devient : un broker a signé, ses clients déposent (confirmation staff), tradent et retirent sur son domaine, sans intervention en base pendant deux semaines.
 
 
 ---

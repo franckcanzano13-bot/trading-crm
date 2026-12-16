@@ -169,7 +169,7 @@ export async function authRoutes(fastify: FastifyInstance) {
     return reply.send({
       data: {
         email_verified: !!user.email_verified_at, // Phase 1.2
-        user: { id: user.id, email: user.email, name: user.name, status: user.status, kyc_status: user.kyc_status },
+        user: { id: user.id, email: user.email, name: user.name, status: user.status, kyc_status: user.kyc_status, phone: user.phone, country: user.country, created_at: user.created_at },
         account: serializeBigInt(account),
         execution_mode: request.tenantExecutionMode || 'B_BOOK',
       },

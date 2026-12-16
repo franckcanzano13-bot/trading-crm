@@ -49,7 +49,10 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
 
   const vol = parseFloat(volume) || 0;
   const lotSize = instrument?.lot_size || 100000;
-  const marginEstimate = vol * lotSize * ((bid + ask) / 2) / 100;
+  // Effective leverage for this client and instrument, from the server
+  // (account leverage capped by country × instrument). No fallback guess.
+  const leverage = instrument?.leverage ?? 0;
+  const marginEstimate = leverage > 0 ? vol * lotSize * ((bid + ask) / 2) / leverage : 0;
   const pipValue = vol * lotSize * (instrument?.pip_size || 0.0001);
   const amt = parseFloat(investAmount) || 0;
 
@@ -303,7 +306,7 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
               <div className="space-y-2 py-2 border-y border-border/30">
                 <InfoRow label="Required Margin" value={`$${marginEstimate.toFixed(2)}`} />
                 <InfoRow label="Pip Value" value={`$${pipValue.toFixed(2)}`} />
-                <InfoRow label="Leverage" value="1:100" />
+                <InfoRow label="Leverage" value={leverage > 0 ? `1:${leverage}` : '—'} />
               </div>
             </>
           )}

@@ -31,7 +31,7 @@ export function ClientDashboard() {
         <div className="relative z-10">
           <p className="text-white/70 text-sm">Good {new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 18 ? 'afternoon' : 'evening'},</p>
           <h1 className="text-2xl font-bold mt-1">{user?.name || 'Trader'}</h1>
-          <p className="text-white/60 text-sm mt-2 max-w-md">Your portfolio is looking good. Check your positions or explore new opportunities.</p>
+          <p className="text-white/60 text-sm mt-2 max-w-md">Check your positions, fund your account or open a new trade.</p>
           <div className="flex gap-3 mt-6">
             <button
               onClick={() => setPage('trade')}
@@ -108,50 +108,8 @@ export function ClientDashboard() {
 
       {/* Quick Actions — pill-style */}
       <div className="flex flex-wrap gap-3">
-        <button
-          onClick={() => setPage('copy')}
-          className="flex items-center gap-2.5 px-5 py-3 bg-card rounded-2xl card-modern hover:shadow-lg transition-all btn-soft"
-        >
-          <div className="w-8 h-8 rounded-xl bg-purple-500/10 flex items-center justify-center">
-            <svg className="w-4 h-4 text-purple-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
-            </svg>
-          </div>
-          <div className="text-left">
-            <div className="text-sm font-semibold">Copy Traders</div>
-            <div className="text-[11px] text-muted-foreground">Auto-copy the best</div>
-          </div>
-        </button>
 
-        <button
-          onClick={() => setPage('feed')}
-          className="flex items-center gap-2.5 px-5 py-3 bg-card rounded-2xl card-modern hover:shadow-lg transition-all btn-soft"
-        >
-          <div className="w-8 h-8 rounded-xl bg-blue-500/10 flex items-center justify-center">
-            <svg className="w-4 h-4 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8h2a2 2 0 012 2v6a2 2 0 01-2 2h-2v4l-4-4H9a2 2 0 01-2-2V10a2 2 0 012-2h8z" />
-            </svg>
-          </div>
-          <div className="text-left">
-            <div className="text-sm font-semibold">Social Feed</div>
-            <div className="text-[11px] text-muted-foreground">Trade ideas</div>
-          </div>
-        </button>
 
-        <button
-          onClick={() => setPage('alerts')}
-          className="flex items-center gap-2.5 px-5 py-3 bg-card rounded-2xl card-modern hover:shadow-lg transition-all btn-soft"
-        >
-          <div className="w-8 h-8 rounded-xl bg-amber-500/10 flex items-center justify-center">
-            <svg className="w-4 h-4 text-amber-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6 6 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-            </svg>
-          </div>
-          <div className="text-left">
-            <div className="text-sm font-semibold">Price Alerts</div>
-            <div className="text-[11px] text-muted-foreground">Set notifications</div>
-          </div>
-        </button>
 
         <button
           onClick={() => setPage('deposit')}

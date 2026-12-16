@@ -70,23 +70,19 @@ export function LoginPage() {
               <span className="text-blue-400">Grow faster.</span>
             </h2>
             <p className="sidebar-muted text-sm mt-3 leading-relaxed max-w-sm">
-              Trade forex, gold, silver and crypto with institutional-grade execution.
+              Trade forex, gold, silver and crypto with real-time prices.
             </p>
           </div>
 
+          {/* What is actually offered (16 Dec 2026). The old "500+ instruments,
+              0.1 ms execution, 1:500 leverage" figures were invented. */}
           <div className="flex gap-6">
-            <div>
-              <div className="text-2xl font-bold text-blue-400">500+</div>
-              <div className="text-[11px] sidebar-muted">Instruments</div>
-            </div>
-            <div>
-              <div className="text-2xl font-bold text-green-400">0.1ms</div>
-              <div className="text-[11px] sidebar-muted">Execution</div>
-            </div>
-            <div>
-              <div className="text-2xl font-bold text-amber-400">1:500</div>
-              <div className="text-[11px] sidebar-muted">Leverage</div>
-            </div>
+            {[['Forex', 'Major pairs'], ['Metals', 'Gold, silver'], ['Crypto', 'Trades 24/7']].map(([title, sub]) => (
+              <div key={title}>
+                <div className="text-2xl font-bold text-primary">{title}</div>
+                <div className="text-[11px] sidebar-muted">{sub}</div>
+              </div>
+            ))}
           </div>
         </div>
 

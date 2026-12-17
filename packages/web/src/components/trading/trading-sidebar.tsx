@@ -1,4 +1,6 @@
 'use client';
+import { isClientPageAvailable } from '@/lib/client-features';
+import { BrandMark, BrandName } from '@/components/brand/brand-mark';
 import { useAuthStore } from '@/stores/auth-store';
 import { useNavigationStore } from '@/stores/navigation-store';
 import { useThemeStore } from '@/stores/theme-store';
@@ -35,11 +37,9 @@ export function TradingSidebar() {
           onClick={() => setPage('dashboard')}
           className="flex items-center gap-2.5 sidebar-hover rounded-lg px-1 py-0.5 -mx-1 transition-all"
         >
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center shadow-lg shadow-blue-500/20">
-            <span className="text-[11px] font-black text-white tracking-tight">TX</span>
-          </div>
-          <div>
-            <span className="text-sm font-bold block leading-tight">TradeX</span>
+          <BrandMark size="md" />
+          <div className="min-w-0 text-left">
+            <BrandName className="text-sm font-bold block leading-tight truncate" />
             <span className="text-[9px] sidebar-muted leading-none">Trading Platform</span>
           </div>
         </button>
@@ -77,7 +77,7 @@ export function TradingSidebar() {
 
         {/* Discover */}
         <NavSection label="Discover">
-          {DISCOVER_ITEMS.map((item) => (
+          {DISCOVER_ITEMS.filter((item) => isClientPageAvailable(item.page)).map((item) => (
             <NavItem
               key={item.key}
               icon={item.icon}
@@ -91,7 +91,7 @@ export function TradingSidebar() {
 
         {/* More */}
         <NavSection label="More">
-          {MORE_ITEMS.map((item) => (
+          {MORE_ITEMS.filter((item) => isClientPageAvailable(item.page)).map((item) => (
             <NavItem
               key={item.key}
               icon={item.icon}

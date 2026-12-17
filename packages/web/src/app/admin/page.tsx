@@ -1,4 +1,5 @@
 'use client';
+import { BrandMark, BrandName } from '@/components/brand/brand-mark';
 import { useState, useEffect, useMemo } from 'react';
 import { useResolvedTenant } from '@/hooks/use-resolved-tenant';
 import { adminApi } from '@/lib/api';
@@ -97,7 +98,10 @@ export default function AdminPage() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [loginTenantId, setLoginTenantId] = useState('c2d081a3-6aa4-415c-b422-4eba6cf7360c');
+  // White-label (16 Dec 2026): no hard-coded broker id. The broker comes from
+  // the domain or the remembered id; otherwise the admin types it.
+  const [typedTenantId, setLoginTenantId] = useState('');
+  const loginTenantId = typedTenantId || tenantId;
   const [error, setError] = useState('');
 
   const [dashboard, setDashboard] = useState<any>(null);
@@ -213,17 +217,6 @@ export default function AdminPage() {
   const activeClients = clients.filter((c) => c.status === 'ACTIVE').length;
   const blockedClients = clients.filter((c) => c.status === 'BLOCKED').length;
 
-  // Mock revenue data for bar chart
-  const revenueData = [
-    { month: 'Oct', value: 65 },
-    { month: 'Nov', value: 80 },
-    { month: 'Dec', value: 45 },
-    { month: 'Jan', value: 90 },
-    { month: 'Feb', value: 72 },
-    { month: 'Mar', value: 85 },
-  ];
-  const maxRevenue = Math.max(...revenueData.map((r) => r.value));
-
   // Recent activity from transactions
   const recentActivity = useMemo(() => {
     return transactions.slice(0, 5).map((t: any) => {
@@ -250,11 +243,9 @@ export default function AdminPage() {
           </div>
           <div className="relative z-10">
             <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center shadow-lg shadow-blue-500/25">
-                <span className="text-sm font-black text-white">TX</span>
-              </div>
+              <BrandMark size="lg" />
               <div>
-                <span className="text-xl font-bold block">TradeXLabel</span>
+                <BrandName className="text-xl font-bold block" />
                 <span className="text-[11px] sidebar-muted">Broker Admin</span>
               </div>
             </div>
@@ -268,7 +259,7 @@ export default function AdminPage() {
             </p>
           </div>
           <div className="relative z-10">
-            <p className="text-[10px] sidebar-muted">TradeXLabel Admin Panel v1.0</p>
+            <p className="text-[10px] sidebar-muted">Back office</p>
           </div>
         </div>
 
@@ -281,18 +272,20 @@ export default function AdminPage() {
             </div>
             <div className="lg:hidden text-center mb-8">
               <div className="inline-flex items-center gap-2.5 mb-2">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center">
-                  <span className="text-sm font-black text-white">TX</span>
-                </div>
+                <BrandMark size="md" />
                 <span className="text-lg font-bold">Admin</span>
               </div>
             </div>
             <form onSubmit={handleLogin} className="space-y-4">
-              <div>
-                <label className="text-xs text-muted-foreground font-medium block mb-1.5">Tenant ID</label>
-                <input value={loginTenantId} onChange={(e) => setLoginTenantId(e.target.value)} required placeholder="Broker UUID"
-                  className="w-full bg-card border border-border rounded-lg text-sm px-3.5 py-2.5 text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:ring-2 focus:ring-primary/30 transition" />
-              </div>
+              {resolvedTenant ? (
+                <p className="text-xs text-muted-foreground">Signing in to <BrandName className="font-semibold text-foreground" /></p>
+              ) : (
+                <div>
+                  <label htmlFor="admin-tenant-id" className="text-xs text-muted-foreground font-medium block mb-1.5">Broker ID</label>
+                  <input id="admin-tenant-id" value={loginTenantId} onChange={(e) => setLoginTenantId(e.target.value.trim())} required placeholder="Broker UUID"
+                    className="w-full bg-card border border-border rounded-lg text-sm px-3.5 py-2.5 text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:ring-2 focus:ring-primary/30 transition" />
+                </div>
+              )}
               <div>
                 <label className="text-xs text-muted-foreground font-medium block mb-1.5">Email</label>
                 <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required
@@ -345,11 +338,9 @@ export default function AdminPage() {
       <div className="w-[220px] surface-sidebar flex flex-col shrink-0 no-select">
         <div className="px-5 py-5 sidebar-border border-b">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center shadow-lg shadow-blue-500/20">
-              <span className="text-[10px] font-black text-white">TX</span>
-            </div>
+            <BrandMark size="md" />
             <div>
-              <span className="text-sm font-bold block leading-tight">TradeXLabel</span>
+              <BrandName className="text-sm font-bold block leading-tight truncate" />
               <span className="text-[9px] sidebar-muted">Broker Admin</span>
             </div>
           </div>
@@ -409,27 +400,9 @@ export default function AdminPage() {
                 <StatCard label="Blocked Clients" value={String(blockedClients)} icon="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" color="red" />
               </div>
 
-              {/* Revenue chart + Recent activity */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                {/* Revenue Bar Chart */}
-                <div className="bg-card rounded-xl border border-border p-5">
-                  <h3 className="text-sm font-semibold text-foreground mb-4">Monthly Revenue</h3>
-                  <div className="flex items-end gap-3 h-40">
-                    {revenueData.map((d) => (
-                      <div key={d.month} className="flex-1 flex flex-col items-center gap-2">
-                        <div className="w-full relative flex items-end justify-center" style={{ height: '120px' }}>
-                          <div
-                            className="w-full max-w-[40px] rounded-t-md bg-gradient-to-t from-blue-600 to-blue-400 transition-all"
-                            style={{ height: `${(d.value / maxRevenue) * 100}%` }}
-                          />
-                        </div>
-                        <span className="text-[10px] text-muted-foreground">{d.month}</span>
-                      </div>
-                    ))}
-                  </div>
-                  <p className="text-[10px] text-muted-foreground mt-3 text-center">Monthly Revenue</p>
-                </div>
-
+              {/* Recent activity. The "Monthly Revenue" bar chart next to it showed
+                  hard-coded figures and was removed (16 Dec 2026). */}
+              <div className="grid grid-cols-1 gap-5">
                 {/* Recent Activity */}
                 <div className="bg-card rounded-xl border border-border p-5">
                   <h3 className="text-sm font-semibold text-foreground mb-4">Recent Activity</h3>

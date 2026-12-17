@@ -1,4 +1,5 @@
 'use client';
+import { BrandName } from '@/components/brand/brand-mark';
 import { useEffect, useState, useRef, Component, type ReactNode } from 'react';
 import { useResolvedTenant } from '@/hooks/use-resolved-tenant';
 import { crmApi, adminApi } from '@/lib/api';
@@ -111,7 +112,7 @@ function LoginPanel({ onLogin }: { onLogin: (token: string, tenantId: string, ad
               </div>
             ))}
           </div>
-          <div className="relative z-10 text-blue-200 text-xs">© 2026 TradeXLabel</div>
+          <div className="relative z-10 text-blue-200 text-xs">© 2026 <BrandName /></div>
         </div>
 
         {/* Login form */}

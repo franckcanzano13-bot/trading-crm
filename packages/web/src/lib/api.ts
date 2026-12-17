@@ -149,6 +149,8 @@ export const authApi = {
 
   me: (token: string, tenantId: string) =>
     apiFetch('/api/v1/auth/me', { token, tenantId }),
+  logoutEverywhere: (token: string) =>
+    apiFetch('/api/v1/auth/logout-everywhere', { method: 'POST', body: '{}', token }),
 
   refresh: (token: string) =>
     apiFetch('/api/v1/auth/refresh', { method: 'POST', token }),

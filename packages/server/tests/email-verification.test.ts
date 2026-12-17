@@ -39,9 +39,11 @@ describe('Phase 1.2 — email verification', () => {
     // Probe route standing in for POST /orders
     app.post('/probe/trade', { preHandler: [tenantResolver, requireAuth, ev.requireVerifiedEmail] }, async () => ({ ok: true }));
 
-    const t = await prisma.tenant.create({ data: { name: 'Verify', domain: `v-${stamp}.test`, slug: `v-${stamp}`, execution_mode: 'B_BOOK' } });
+    // Verification is opt-in since 17 Dec 2026: this broker turns it on; the
+    // other one keeps the default (off).
+    const t = await prisma.tenant.create({ data: { name: 'Verify', domain: `v-${stamp}.test`, slug: `v-${stamp}`, execution_mode: 'B_BOOK', config: JSON.stringify({ require_email_verification: true }) } });
     tenantId = t.id;
-    const o = await prisma.tenant.create({ data: { name: 'OptOut', domain: `vo-${stamp}.test`, slug: `vo-${stamp}`, execution_mode: 'B_BOOK', config: JSON.stringify({ require_email_verification: false }) } });
+    const o = await prisma.tenant.create({ data: { name: 'Default', domain: `vo-${stamp}.test`, slug: `vo-${stamp}`, execution_mode: 'B_BOOK' } });
     optOutTenantId = o.id;
     adminToken = app.jwt.sign({ sub: 'admin-v', email: 'admin@v.test', role: 'admin', tenantId });
   });
@@ -117,10 +119,12 @@ describe('Phase 1.2 — email verification', () => {
     expect(resend.json().data.already_verified).toBe(true);
   });
 
-  it('opt-out tenant: unverified user passes the gate', async () => {
+  it('default broker (no setting): no confirmation email, the new client trades at once', async () => {
     const reg = await app.inject({ method: 'POST', url: '/api/v1/auth/register', headers: { 'x-tenant-id': optOutTenantId }, payload: { email: `opt-${stamp}@verify.test`, password: 'Password123', accept_terms: true, name: 'Opt Out' } });
     expect(reg.statusCode).toBe(201);
     expect(reg.json().data.email_verification_required).toBe(false);
+    const user = await prisma.user.findFirst({ where: { tenant_id: optOutTenantId, email: `opt-${stamp}@verify.test` } });
+    expect(await prisma.authToken.count({ where: { subject_type: 'USER', subject_id: user!.id, purpose: 'EMAIL_VERIFY' } })).toBe(0);
     const probe = await app.inject({ method: 'POST', url: '/probe/trade', headers: { 'x-tenant-id': optOutTenantId, authorization: `Bearer ${reg.json().data.token}` }, payload: {} });
     expect(probe.statusCode).toBe(200);
   });

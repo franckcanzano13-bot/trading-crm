@@ -34,7 +34,7 @@ export function TopBar({
         <button onClick={() => setMobileMenu(true)} className="lg:hidden w-8 h-8 flex items-center justify-center rounded-lg hover:bg-secondary/30">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 12h18M3 6h18M3 18h18" /></svg>
         </button>
-        <h2 className="text-sm font-bold capitalize">{tr(TAB_TITLES[tab] ?? tab)}</h2>
+        <h2 className="text-sm font-bold">{tr(TAB_TITLES[tab] ?? tab)}</h2>
       </div>
       <div className="flex items-center gap-3">
         {/* Notification bell */}

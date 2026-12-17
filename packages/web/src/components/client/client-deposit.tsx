@@ -129,7 +129,7 @@ export function ClientDeposit() {
       {/* Balance Overview Card */}
       {account && (
         <div className="relative overflow-hidden rounded-2xl card-modern">
-          <div className={`absolute inset-0 ${tab === 'deposit' ? 'gradient-buy' : 'gradient-sell'} opacity-[0.07]`} />
+          <div className={`absolute inset-0 ${tab === 'deposit' ? 'gradient-buy' : 'gradient-sell'} opacity-[0.07] dark:hidden`} />
           <div className="relative border border-border rounded-2xl p-6">
             <div className="flex items-center justify-between">
               <div>
@@ -248,7 +248,7 @@ export function ClientDeposit() {
         {/* Payment Method Section */}
         <div className="bg-card border border-border rounded-2xl card-modern p-5 space-y-4">
           <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-            {tab === 'deposit' ? 'Payment Method' : 'Withdrawal Method'}
+            {tab === 'deposit' ? tr('Payment Method') : tr('Withdrawal Method')}
           </label>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

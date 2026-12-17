@@ -35,8 +35,9 @@ const config: Config = {
           DEFAULT: 'hsl(var(--card))',
           foreground: 'hsl(var(--card-foreground))',
         },
-        buy: '#22c55e',
-        sell: '#ef4444',
+        // 17 Dec 2026: theme-driven, so dark mode can use softer tones.
+        buy: 'rgb(var(--buy-rgb) / <alpha-value>)',
+        sell: 'rgb(var(--sell-rgb) / <alpha-value>)',
       },
       borderRadius: {
         lg: 'var(--radius)',

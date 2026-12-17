@@ -1,4 +1,5 @@
 'use client';
+import { STATUS_CONFIG } from './helpers';
 import { tr } from '@/lib/tr';
 import type { Lang } from '@/lib/i18n';
 import { fmt, AVATAR_COLORS } from './helpers';
@@ -42,7 +43,7 @@ export function DashboardTab({ dashboard, T }: {
               const pct = (stage.count / max) * 100;
               return (
                 <div key={stage.stage} className="flex items-center gap-3">
-                  <span className="text-[10px] font-medium w-20 text-muted-foreground">{stage.stage}</span>
+                  <span className="text-[10px] font-medium w-20 text-muted-foreground">{STATUS_CONFIG[stage.stage]?.label ?? stage.stage}</span>
                   <div className="flex-1 h-7 bg-secondary/10 rounded-lg overflow-hidden">
                     <div className="h-full rounded-lg flex items-center px-3 transition-all duration-500" style={{ width: `${Math.max(pct, 8)}%`, backgroundColor: stage.color }}>
                       <span className="text-[10px] font-bold text-white">{stage.count}</span>

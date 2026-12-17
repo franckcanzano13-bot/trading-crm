@@ -28,6 +28,8 @@
 
     --color-buy: #22c55e;
     --color-sell: #ef4444;
+    --buy-rgb: 34 197 94;
+    --sell-rgb: 239 68 68;
 
     --chart-bg: #ffffff;
     --chart-text: #6b7280;
@@ -48,48 +50,53 @@
   }
 
   /* ── Dark Theme (Bicolor: deeper sidebar + lighter content) ── */
+  /* Dark mode — "premium" palette (17 Dec 2026): deep near-black canvas,
+     slightly lighter panels, hairline borders, one accent. --primary is the
+     default accent; a broker's brand colour replaces it at run time. */
   .dark {
-    --background: 222 47% 6%;
-    --foreground: 210 40% 98%;
-    --card: 222 40% 9%;
-    --card-foreground: 210 40% 98%;
-    --popover: 222 40% 9%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 217 91% 60%;
+    --background: 222 24% 7%;
+    --foreground: 220 14% 96%;
+    --card: 222 26% 11%;
+    --card-foreground: 220 14% 96%;
+    --popover: 222 26% 11%;
+    --popover-foreground: 220 14% 96%;
+    --primary: 247 89% 69%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 220 30% 13%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 220 30% 13%;
-    --muted-foreground: 215 20% 50%;
-    --accent: 220 33% 16%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 84% 60%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 220 25% 14%;
-    --input: 220 30% 15%;
-    --ring: 217 91% 60%;
-    --radius: 0.75rem;
+    --secondary: 222 24% 15%;
+    --secondary-foreground: 220 14% 96%;
+    --muted: 222 24% 15%;
+    --muted-foreground: 224 13% 60%;
+    --accent: 222 24% 16%;
+    --accent-foreground: 220 14% 96%;
+    --destructive: 0 91% 71%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 224 20% 17%;
+    --input: 222 24% 15%;
+    --ring: 247 89% 69%;
+    --radius: 0.875rem;
 
-    --color-buy: #22c55e;
-    --color-sell: #ef4444;
+    --color-buy: #34d399;
+    --color-sell: #f87171;
+    --buy-rgb: 52 211 153;
+    --sell-rgb: 248 113 113;
 
-    --chart-bg: #0c1220;
-    --chart-text: #6b7280;
-    --chart-grid: #151e2e;
-    --chart-border: #1e293b;
-    --chart-crosshair: #3b82f6;
+    --chart-bg: #0e1117;
+    --chart-text: #8b93a7;
+    --chart-grid: #161b26;
+    --chart-border: #232836;
+    --chart-crosshair: #7c6cf6;
 
-    /* Bicolor surfaces — deeper sidebar in dark mode */
-    --surface-sidebar: 224 55% 4%;
-    --surface-sidebar-fg: 210 40% 90%;
-    --surface-sidebar-muted: 215 20% 45%;
-    --surface-sidebar-border: 220 30% 10%;
-    --surface-sidebar-hover: 220 33% 10%;
-    --surface-sidebar-active: 217 91% 60%;
+    --surface-sidebar: 222 30% 5%;
+    --surface-sidebar-fg: 220 14% 92%;
+    --surface-sidebar-muted: 224 13% 58%;
+    --surface-sidebar-border: 224 20% 12%;
+    --surface-sidebar-hover: 222 24% 10%;
+    --surface-sidebar-active: 247 89% 69%;
 
-    --surface-header: 222 40% 9%;
-    --surface-topbar: 222 45% 7%;
+    --surface-header: 222 26% 9%;
+    --surface-topbar: 222 26% 8%;
   }
+
 }
 
 @layer base {
@@ -169,10 +176,12 @@
   box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08), 0 4px 10px rgba(0, 0, 0, 0.04);
 }
 .dark .card-modern {
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3), 0 0 1px rgba(255, 255, 255, 0.05) inset;
+  border: 1px solid hsl(var(--border)) !important;
+  box-shadow: none;
 }
 .dark .card-modern:hover {
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4), 0 0 1px rgba(255, 255, 255, 0.08) inset;
+  border-color: hsl(224 20% 24%) !important;
+  box-shadow: none;
 }
 
 /* Soft button with press feedback */
@@ -208,6 +217,21 @@
 /* Hero gradient for welcome banners */
 .gradient-hero {
   background: linear-gradient(135deg, hsl(var(--primary)), hsl(217 80% 65%), hsl(270 60% 60%));
+}
+.dark .gradient-hero {
+  background: hsl(var(--card));
+  border: 1px solid hsl(var(--border));
+}
+
+/* Premium panel: flat card with a hairline border (dark) or a soft shadow (light). */
+.panel {
+  background: hsl(var(--card));
+  border: 1px solid hsl(var(--border));
+  border-radius: calc(var(--radius) + 4px);
+}
+.tabular {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
 }
 
 /* Smooth theme transitions */

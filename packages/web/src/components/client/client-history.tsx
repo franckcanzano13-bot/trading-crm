@@ -75,7 +75,7 @@ export function ClientHistory() {
             {loading ? '---' : totalPnlFmt.text}
           </div>
           <p className="text-xs text-muted-foreground mt-1.5">
-            {trades.length} closed trade{trades.length !== 1 ? 's' : ''}
+            {tr(trades.length === 1 ? '{n} closed trade' : '{n} closed trades', { n: trades.length })}
           </p>
         </div>
 
@@ -93,7 +93,7 @@ export function ClientHistory() {
             {loading ? '---' : formatCurrency(totalDeposits)}
           </div>
           <p className="text-xs text-muted-foreground mt-1.5">
-            {deposits.length} deposit{deposits.length !== 1 ? 's' : ''}
+            {tr(deposits.length === 1 ? '{n} deposit' : '{n} deposits', { n: deposits.length })}
           </p>
         </div>
 
@@ -107,11 +107,11 @@ export function ClientHistory() {
             </div>
             <span className="text-sm text-muted-foreground">{tr('Total Withdrawals')}</span>
           </div>
-          <div className="text-2xl font-bold price-value text-sell">
+          <div className="text-2xl font-bold price-value">
             {loading ? '---' : formatCurrency(totalWithdrawals)}
           </div>
           <p className="text-xs text-muted-foreground mt-1.5">
-            {withdrawals.length} withdrawal{withdrawals.length !== 1 ? 's' : ''}
+            {tr(withdrawals.length === 1 ? '{n} withdrawal' : '{n} withdrawals', { n: withdrawals.length })}
           </p>
         </div>
       </div>

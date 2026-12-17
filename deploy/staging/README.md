@@ -43,9 +43,9 @@ The API resolves the tenant from `X-Forwarded-Host`.
 ```bash
 sudo mkdir -p /opt/tradexlabel && sudo chown deploy:deploy /opt/tradexlabel
 # from the repo, on your machine:
-scp -r deploy/staging/docker-compose.yml deploy/staging/deploy.sh deploy/staging/backup.sh deploy/staging/.env.example deploy/staging/monitoring \
+scp -r deploy/staging/docker-compose.yml deploy/staging/deploy.sh deploy/staging/backup.sh deploy/staging/restore-drill.sh deploy/staging/.env.example deploy/staging/monitoring \
     scripts/smoke-api.mjs deploy@<host>:/opt/tradexlabel/
-ssh deploy@<host> 'cd /opt/tradexlabel && cp .env.example .env && chmod 600 .env && chmod +x deploy.sh'
+ssh deploy@<host> 'cd /opt/tradexlabel && cp .env.example .env && chmod 600 .env && chmod +x deploy.sh restore-drill.sh'
 ```
 
 Edit `/opt/tradexlabel/.env`: domain, ACME email, and one `openssl rand -hex 32` per secret. `ENCRYPTION_KEY` must be 64 hex characters.
@@ -88,12 +88,13 @@ Copy the two tenant ids the seed prints into `/opt/tradexlabel/.env` (`SMOKE_TEN
 | Redeploy current main | `bash deploy.sh` |
 | Roll back | `IMAGE_TAG=<12-char sha from GHCR> bash deploy.sh` |
 | Logs | `docker compose logs -f api position-monitor web` |
-| Database backup | automatic: the `backup` sidecar writes `db-<date>.dump.gz` to `$BACKUP_DIR` daily (see section 9); on demand: `docker compose exec backup sh -c 'pg_dump -Fc $PGDATABASE | gzip > /backups/manual-$(date +%F-%H%M).dump.gz'` |
-| Restore | `gunzip -c backup.sql.gz \| docker compose exec -T postgres psql -U tradexlabel tradexlabel` |
+| Database backup | automatic: the `backup` sidecar writes `db-<date>.dump` (pg_dump custom format) to `$BACKUP_DIR` daily and copies it off-host (section 9); on demand: `docker compose exec backup sh -c 'pg_dump -Fc -f /backups/manual-$(date +%F-%H%M).dump $PGDATABASE'` |
+| Restore | full procedure in `docs/runbooks/restore-database.md` (dumps are restored with `pg_restore`, not `psql`) |
+| Restore drill | `BACKUP_DIR=/var/backups/tradexlabel ./restore-drill.sh` (throwaway container, never the live DB) |
 | Metrics | `curl -H "Authorization: Bearer $METRICS_AUTH_TOKEN" https://api.<domain>/metrics` |
 | API docs | `https://api.<domain>/api/docs` (EXPOSE_API_DOCS=1 on staging only) |
 
-Backups are manual on staging. Production uses a managed Postgres with point-in-time recovery (roadmap Phase 1.6).
+Backups are automatic (section 9). A managed Postgres with point-in-time recovery would add a second line of defence for production.
 
 ## 7. Monitoring (Phase 1.7)
 
@@ -116,9 +117,32 @@ Grafana → Explore → Loki, e.g. `{service="api", level_name="error"}` or
 
 ## 9. Backups (Phase 1.6)
 
-The `backup` sidecar (postgres:16-alpine + `backup.sh`) runs `pg_dump -Fc`
-every 24 h into `BACKUP_DIR` on the host (default `/var/backups/tradexlabel`)
-and prunes dumps older than `BACKUP_KEEP_DAYS`. A local copy is not a backup:
-set `RCLONE_REMOTE` (and bake rclone into the image, or run rclone from a host
-cron) to push each dump to object storage with versioning. Restore and the
-quarterly drill: `docs/runbooks/restore-database.md`.
+The `backup` sidecar (postgres:16-alpine + `backup.sh`) runs every 24 h:
+
+1. `pg_dump -Fc` into `BACKUP_DIR` on the host (default `/var/backups/tradexlabel`), file `db-<date>.dump`;
+2. checks the dump is readable (`pg_restore --list`);
+3. copies it off-host with rclone when `RCLONE_REMOTE` is set (rclone is installed in the container at start);
+4. prunes local dumps older than `BACKUP_KEEP_DAYS`.
+
+Every failure (dump, readability, rclone install or copy) is logged **and**
+posted to `ALERT_WEBHOOK_URL`. `$BACKUP_DIR/.last-success` holds the time of
+the last complete run.
+
+**A local copy is not a backup.** Set up the off-host copy once:
+
+```bash
+mkdir -p /opt/tradexlabel/rclone
+docker run --rm -it -v /opt/tradexlabel/rclone:/config/rclone rclone/rclone config
+# 1. a remote for the bucket (S3, Backblaze B2, Scaleway, OVH...), e.g. "offsite"
+# 2. a "crypt" remote over it, e.g. "offsite-crypt" -> offsite:tradexlabel-backups
+#    (dumps contain client personal data and balances: encrypt them)
+```
+
+Then `RCLONE_REMOTE=offsite-crypt:daily` in `.env` and `docker compose up -d backup`.
+Turn on versioning or an object lock on the bucket, and a lifecycle rule
+(e.g. 90 days) for off-host retention. Keep a copy of `rclone.conf` (it holds
+the encryption password) outside the server: without it the off-host dumps
+cannot be read.
+
+Restore and the quarterly drill: `docs/runbooks/restore-database.md` and
+`./restore-drill.sh`.

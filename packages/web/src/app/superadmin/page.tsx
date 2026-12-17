@@ -556,18 +556,25 @@ export default function SuperAdminPage() {
                   <h3 className="text-sm font-semibold text-foreground">Broker Details</h3>
                   <div>
                     <label className="text-xs text-muted-foreground font-medium block mb-1.5">Broker Name</label>
-                    <input value={newTenant.name} onChange={(e) => setNewTenant({ ...newTenant, name: e.target.value })} required placeholder="e.g. AlphaFX"
+                    <input value={newTenant.name} onChange={(e) => {
+                      const name = e.target.value;
+                      // Fill the slug from the name until the slug is edited by hand.
+                      const auto = (s: string) => s.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+                      setNewTenant({ ...newTenant, name, slug: newTenant.slug === '' || newTenant.slug === auto(newTenant.name) ? auto(name) : newTenant.slug });
+                    }} required placeholder="e.g. AlphaFX"
                       className="w-full bg-background border border-border rounded-lg text-sm px-3.5 py-2.5 text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:ring-2 focus:ring-primary/30 transition" />
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="text-xs text-muted-foreground font-medium block mb-1.5">Slug</label>
-                      <input value={newTenant.slug} onChange={(e) => setNewTenant({ ...newTenant, slug: e.target.value })} required placeholder="alphafx"
+                      <label className="text-xs text-muted-foreground font-medium block mb-1.5">Slug <span className="opacity-60">(a-z, 0-9, _ or -)</span></label>
+                      <input value={newTenant.slug} onChange={(e) => setNewTenant({ ...newTenant, slug: e.target.value.toLowerCase() })} required placeholder="alphafx"
+                        pattern="[a-z0-9][a-z0-9_\-]{1,49}" title="2 to 50 characters: lowercase letters, digits, _ or -"
                         className="w-full bg-background border border-border rounded-lg text-sm px-3.5 py-2.5 text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:ring-2 focus:ring-primary/30 transition" />
                     </div>
                     <div>
-                      <label className="text-xs text-muted-foreground font-medium block mb-1.5">Domain</label>
+                      <label className="text-xs text-muted-foreground font-medium block mb-1.5">Domain <span className="opacity-60">(e.g. alphafx.com)</span></label>
                       <input value={newTenant.domain} onChange={(e) => setNewTenant({ ...newTenant, domain: e.target.value })} required placeholder="alphafx.com"
+                        title="The broker's host name, e.g. alphafx.com (https:// is removed automatically)"
                         className="w-full bg-background border border-border rounded-lg text-sm px-3.5 py-2.5 text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:ring-2 focus:ring-primary/30 transition" />
                     </div>
                   </div>
@@ -609,8 +616,9 @@ export default function SuperAdminPage() {
                       className="w-full bg-background border border-border rounded-lg text-sm px-3.5 py-2.5 text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:ring-2 focus:ring-primary/30 transition" />
                   </div>
                   <div>
-                    <label className="text-xs text-muted-foreground font-medium block mb-1.5">Admin Password</label>
-                    <input type="password" value={newTenant.admin_password} onChange={(e) => setNewTenant({ ...newTenant, admin_password: e.target.value })} required
+                    <label className="text-xs text-muted-foreground font-medium block mb-1.5">Admin Password <span className="opacity-60">(min. 8 characters)</span></label>
+                    <input type="password" value={newTenant.admin_password} onChange={(e) => setNewTenant({ ...newTenant, admin_password: e.target.value })} required minLength={8}
+                      title="At least 8 characters"
                       className="w-full bg-background border border-border rounded-lg text-sm px-3.5 py-2.5 text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:ring-2 focus:ring-primary/30 transition" />
                   </div>
                 </div>

@@ -2,6 +2,8 @@ import { FastifyInstance } from 'fastify';
 import { WebSocket } from 'ws';
 import { priceEngine } from '../../modules/pricing/price-engine';
 import { getAllPrices } from '../../modules/pricing/price-store';
+import { brokerQuote } from '../../modules/pricing/broker-quote';
+import { prisma } from '../database/prisma';
 import { logger } from '../utils/index';
 import type { PriceTick } from '@tradexlabel/shared';
 
@@ -14,6 +16,47 @@ interface WsClient {
 }
 
 const clients = new Set<WsClient>();
+
+/**
+ * Price stream per broker (16 Dec 2026). /ws/prices used to be public and
+ * sent the raw market quote to everyone, while orders executed at the
+ * broker's quote (spread markup). Now a client must authenticate first, only
+ * receives its broker's ACTIVE instruments, and receives the broker quote:
+ * exactly the price it trades at. Instrument settings are cached per broker
+ * for QUOTE_CACHE_MS, so a spread change reaches the stream within that delay.
+ */
+const QUOTE_CACHE_MS = 30_000;
+type TenantQuotes = Map<string, { pip_size: number; spread_markup: number }>;
+const tenantQuoteCache = new Map<string, { at: number; quotes: TenantQuotes; loading?: Promise<TenantQuotes> }>();
+
+async function quotesForTenant(tenantId: string): Promise<TenantQuotes> {
+  const hit = tenantQuoteCache.get(tenantId);
+  if (hit && Date.now() - hit.at < QUOTE_CACHE_MS) return hit.quotes;
+  if (hit?.loading) return hit.loading;
+  const loading = prisma.instrument
+    .findMany({ where: { tenant_id: tenantId, is_active: true }, select: { symbol: true, pip_size: true, spread_markup: true } })
+    .then((rows) => {
+      const quotes: TenantQuotes = new Map(rows.map((r) => [r.symbol, { pip_size: r.pip_size, spread_markup: r.spread_markup }]));
+      tenantQuoteCache.set(tenantId, { at: Date.now(), quotes });
+      return quotes;
+    })
+    .catch((err) => {
+      logger.error({ err, tenantId }, '[ws] could not load broker instruments');
+      return hit?.quotes ?? new Map();
+    });
+  tenantQuoteCache.set(tenantId, { at: hit?.at ?? 0, quotes: hit?.quotes ?? new Map(), loading });
+  return loading;
+}
+
+/** Cached quotes, refreshed in the background when old; never blocks a tick. */
+function cachedQuotes(tenantId: string): TenantQuotes | undefined {
+  const hit = tenantQuoteCache.get(tenantId);
+  if (!hit || Date.now() - hit.at >= QUOTE_CACHE_MS) void quotesForTenant(tenantId);
+  return hit?.quotes;
+}
+
+/** For tests. */
+export function _resetQuoteCache() { tenantQuoteCache.clear(); }
 
 // Sprint 2.7: heartbeat — every 30s, ping all sockets.
 // If we don't get a pong before the next round, the socket is dead → terminate.
@@ -46,42 +89,50 @@ export function setupWebSocketServer(fastify: FastifyInstance) {
   startHeartbeat();
 
   fastify.get('/ws/prices', { websocket: true }, (socket, _request) => {
-    const client: WsClient = {
-      socket,
-      subscriptions: new Set(['*']), // Subscribe to all by default
-    };
-    clients.add(client);
+    // Not added to `clients` (no ticks) until authenticated.
+    const client: WsClient = { socket, subscriptions: new Set(['*']) };
     trackHeartbeat(client);
+    let authTimer: NodeJS.Timeout | null = setTimeout(() => {
+      if (!client.tenantId) { try { socket.close(1008, 'auth_timeout'); } catch {} }
+    }, 5000);
 
-    logger.info({ clientCount: clients.size }, 'WebSocket client connected');
+    socket.on('message', async (data: Buffer) => {
+      let msg: { type?: string; token?: string; symbols?: unknown };
+      try { msg = JSON.parse(data.toString()); } catch { return; }
 
-    // Send initial prices
-    const allPrices = getAllPrices();
-    socket.send(JSON.stringify({ type: 'snapshot', data: allPrices }));
-
-    socket.on('message', (data: Buffer) => {
-      try {
-        const msg = JSON.parse(data.toString());
-        if (msg.type === 'subscribe' && Array.isArray(msg.symbols)) {
-          client.subscriptions = new Set(msg.symbols);
-        } else if (msg.type === 'unsubscribe' && Array.isArray(msg.symbols)) {
-          for (const s of msg.symbols) {
-            client.subscriptions.delete(s);
-          }
+      if (msg.type === 'auth' && typeof msg.token === 'string') {
+        try {
+          const decoded = await fastify.jwt.verify(msg.token) as { sub: string; role?: string; tenantId?: string };
+          // Clients of a broker only: prices are licensed for display to our
+          // brokers' users, not for an anonymous public feed.
+          if (decoded.role !== 'trader' || !decoded.tenantId) throw new Error('not a trader');
+          client.userId = decoded.sub;
+          client.tenantId = decoded.tenantId;
+          if (authTimer) { clearTimeout(authTimer); authTimer = null; }
+          const quotes = await quotesForTenant(decoded.tenantId);
+          clients.add(client);
+          const snapshot = getAllPrices()
+            .filter((p) => quotes.has(p.symbol))
+            .map((p) => brokerQuote(p, quotes.get(p.symbol)!));
+          socket.send(JSON.stringify({ type: 'auth_ok' }));
+          socket.send(JSON.stringify({ type: 'snapshot', data: snapshot }));
+          logger.info({ clientCount: clients.size }, 'Price WebSocket client authenticated');
+        } catch {
+          socket.send(JSON.stringify({ type: 'auth_failed' }));
+          try { socket.close(1008, 'auth_failed'); } catch {}
         }
-      } catch {
-        // ignore malformed messages
+        return;
+      }
+
+      if (msg.type === 'subscribe' && Array.isArray(msg.symbols)) {
+        client.subscriptions = new Set(msg.symbols.filter((x): x is string => typeof x === 'string'));
+      } else if (msg.type === 'unsubscribe' && Array.isArray(msg.symbols)) {
+        for (const s of msg.symbols) if (typeof s === 'string') client.subscriptions.delete(s);
       }
     });
 
-    socket.on('close', () => {
-      clients.delete(client);
-      logger.info({ clientCount: clients.size }, 'WebSocket client disconnected');
-    });
-
-    socket.on('error', () => {
-      clients.delete(client);
-    });
+    socket.on('close', () => { if (authTimer) clearTimeout(authTimer); clients.delete(client); });
+    socket.on('error', () => { if (authTimer) clearTimeout(authTimer); clients.delete(client); });
   });
 
   // Account updates WebSocket
@@ -154,15 +205,20 @@ export function setupWebSocketServer(fastify: FastifyInstance) {
     socket.on('error', () => { if (authTimer) clearTimeout(authTimer); clients.delete(client); });
   });
 
-  // Listen for price ticks and broadcast
+  // Broadcast each tick as the broker quote of each client's broker. The
+  // message is built once per broker per tick.
   priceEngine.on('tick', (tick: PriceTick) => {
-    const msg = JSON.stringify({ type: 'tick', data: tick });
+    const perTenant = new Map<string, string | null>();
     for (const client of clients) {
-      if (client.socket.readyState === WebSocket.OPEN) {
-        if (client.subscriptions.has('*') || client.subscriptions.has(tick.symbol)) {
-          client.socket.send(msg);
-        }
+      if (!client.tenantId || client.socket.readyState !== WebSocket.OPEN) continue;
+      if (!client.subscriptions.has('*') && !client.subscriptions.has(tick.symbol)) continue;
+      let msg = perTenant.get(client.tenantId);
+      if (msg === undefined) {
+        const inst = cachedQuotes(client.tenantId)?.get(tick.symbol);
+        msg = inst ? JSON.stringify({ type: 'tick', data: brokerQuote(tick, inst) }) : null;
+        perTenant.set(client.tenantId, msg);
       }
+      if (msg) client.socket.send(msg);
     }
   });
 }

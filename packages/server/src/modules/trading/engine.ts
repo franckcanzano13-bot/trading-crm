@@ -3,7 +3,8 @@ import { Account, Instrument } from '@prisma/client';
 import { TenantQuery } from '../../shared/database/tenant-queries';
 import { prisma } from '../../shared/database/prisma';
 import { priceToInt, calculateMarginCents, logger } from '../../shared/utils/index';
-import { getCurrentPrice, PriceUnavailableError } from '../pricing/price-store';
+import { PriceUnavailableError } from '../pricing/price-store';
+import { getBrokerPrice } from '../pricing/broker-quote';
 import { clampLeverage } from '../../shared/compliance/leverage-caps';
 import type { CreateOrderInput } from '@tradexlabel/shared';
 
@@ -52,8 +53,9 @@ async function executeMarketOrder(params: ExecuteOrderParams) {
   // Dealer-mode: invest_amount present + B_BOOK_DEALER tenant
   const isDealerMode = executionMode === 'B_BOOK_DEALER' && order.invest_amount && order.invest_amount > 0;
 
-  // Get current market price
-  const price = getCurrentPrice(instrument.symbol);
+  // Broker quote: market price widened by the broker's spread markup (the
+  // same quote the client sees in the live stream).
+  const price = getBrokerPrice(instrument);
 
   if (isDealerMode) {
     return executeDealerMarketOrder(params, price);
@@ -65,11 +67,8 @@ async function executeMarketOrder(params: ExecuteOrderParams) {
     throw new PriceUnavailableError(instrument.symbol);
   }
 
-  // Apply broker spread markup
-  const spreadMarkup = instrument.spread_markup * instrument.pip_size;
-  const finalPrice = order.side === 'BUY'
-    ? executionPrice + spreadMarkup / 2
-    : executionPrice - spreadMarkup / 2;
+  // The spread markup is already in the broker quote.
+  const finalPrice = executionPrice;
 
   // Sprint 2.5: ESMA / FCA / ASIC leverage cap by client jurisdiction × instrument
   const user = await prisma.user.findFirst({ where: { id: userId, tenant_id: tenantId }, select: { country: true } });

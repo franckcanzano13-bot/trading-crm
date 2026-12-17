@@ -78,4 +78,20 @@ describe('Trading is suspended without a live price', () => {
     const still = await prisma.trade.findUnique({ where: { id: tradeId } });
     expect(still!.status).toBe('OPEN');
   });
+
+  it('open and close happen at the broker quote (spread markup on both sides)', async () => {
+    const sym = `ZM${String(stamp).slice(-6)}`;
+    await prisma.instrument.create({ data: { tenant_id: tenantId, symbol: sym, display_name: sym, type: 'FOREX', pip_size: 0.0001, lot_size: 100000, spread_markup: 10, is_active: true } });
+    updatePrice({ symbol: sym, bid: 1.1, ask: 1.1002, timestamp: Date.now() });
+    const r = await call('/api/v1/orders', 'POST', { symbol: sym, side: 'BUY', type: 'MARKET', volume: 0.01 });
+    expect(r.statusCode).toBeLessThan(300);
+    const opened = await prisma.trade.findFirst({ where: { tenant_id: tenantId, instrument: { symbol: sym } } });
+    expect(Number(opened!.open_price) / 100000).toBeCloseTo(1.1007, 5); // ask + 5 pips
+    updatePrice({ symbol: sym, bid: 1.101, ask: 1.1012, timestamp: Date.now() });
+    const c = await call(`/api/v1/positions/${opened!.id}/close`, 'POST');
+    expect(c.statusCode).toBeLessThan(300);
+    const closed = await prisma.trade.findUnique({ where: { id: opened!.id } });
+    expect(Number(closed!.close_price) / 100000).toBeCloseTo(1.1005, 5); // bid - 5 pips
+  });
 });
+

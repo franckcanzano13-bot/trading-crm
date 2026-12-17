@@ -1,5 +1,5 @@
 'use client';
-import { tr } from '@/lib/crm-tr';
+import { tr } from '@/lib/tr';
 import { crmApi } from '@/lib/api';
 import type { CrmTask } from './types';
 import { PRIORITY_CONFIG, fmtDate } from './helpers';

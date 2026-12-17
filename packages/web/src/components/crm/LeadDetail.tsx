@@ -1,5 +1,5 @@
 'use client';
-import { tr } from '@/lib/crm-tr';
+import { tr } from '@/lib/tr';
 import { useEffect, useMemo, useState } from 'react';
 import { crmApi } from '@/lib/api';
 import type { Lead, Agent } from './types';
@@ -479,8 +479,8 @@ export function LeadDetail({ lead, agents, token, tenantId, onClose, onRefresh, 
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">{tr('Symbol')}</th>
                         <th className="text-left px-3 py-2 font-semibold text-muted-foreground">{tr('Side')}</th>
                         <th className="text-right px-3 py-2 font-semibold text-muted-foreground">{tr('Volume')}</th>
-                        <th className="text-right px-3 py-2 font-semibold text-muted-foreground">{tr('Open')}</th>
-                        <th className="text-right px-3 py-2 font-semibold text-muted-foreground">{tr('Close')}</th>
+                        <th className="text-right px-3 py-2 font-semibold text-muted-foreground">{tr('Open Price')}</th>
+                        <th className="text-right px-3 py-2 font-semibold text-muted-foreground">{tr('Close Price')}</th>
                         <th className="text-right px-3 py-2 font-semibold text-muted-foreground">P&L</th>
                         <th className="text-right px-3 py-2 font-semibold text-muted-foreground">{tr('Date')}</th>
                       </tr>

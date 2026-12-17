@@ -1,4 +1,6 @@
 'use client';
+import { tr } from '@/lib/tr';
+import { LanguageSwitch } from '@/stores/language-store';
 import { isClientPageAvailable } from '@/lib/client-features';
 import { BrandMark, BrandName } from '@/components/brand/brand-mark';
 import { useAuthStore } from '@/stores/auth-store';
@@ -6,21 +8,21 @@ import { useNavigationStore } from '@/stores/navigation-store';
 import { useThemeStore } from '@/stores/theme-store';
 
 const NAV_ITEMS = [
-  { key: 'watchlist', label: 'Watchlist', icon: 'star', page: null },
-  { key: 'portfolio', label: 'Portfolio', icon: 'briefcase', page: 'dashboard' as const },
-  { key: 'history', label: 'History', icon: 'clock', page: 'history' as const },
+  { key: 'watchlist', get label() { return tr('Watchlist'); }, icon: 'star', page: null },
+  { key: 'portfolio', get label() { return tr('Portfolio'); }, icon: 'briefcase', page: 'dashboard' as const },
+  { key: 'history', get label() { return tr('History'); }, icon: 'clock', page: 'history' as const },
 ] as const;
 
 const DISCOVER_ITEMS = [
-  { key: 'markets', label: 'Trade Markets', icon: 'trending', page: 'trade' as const },
-  { key: 'copy', label: 'Copy People', icon: 'users', page: 'copy' as const },
+  { key: 'markets', get label() { return tr('Trade Markets'); }, icon: 'trending', page: 'trade' as const },
+  { key: 'copy', get label() { return tr('Copy People'); }, icon: 'users', page: 'copy' as const },
 ] as const;
 
 const MORE_ITEMS = [
-  { key: 'alerts', label: 'Alerts', icon: 'bell', page: 'alerts' as const },
-  { key: 'feed', label: 'News Feed', icon: 'rss', page: 'feed' as const },
-  { key: 'settings', label: 'Settings', icon: 'settings', page: 'profile' as const },
-  { key: 'help', label: 'Help', icon: 'help', page: 'help' as const },
+  { key: 'alerts', get label() { return tr('Alerts'); }, icon: 'bell', page: 'alerts' as const },
+  { key: 'feed', get label() { return tr('News Feed'); }, icon: 'rss', page: 'feed' as const },
+  { key: 'settings', get label() { return tr('Settings'); }, icon: 'settings', page: 'profile' as const },
+  { key: 'help', get label() { return tr('Help'); }, icon: 'help', page: 'help' as const },
 ] as const;
 
 export function TradingSidebar() {
@@ -40,7 +42,7 @@ export function TradingSidebar() {
           <BrandMark size="md" />
           <div className="min-w-0 text-left">
             <BrandName className="text-sm font-bold block leading-tight truncate" />
-            <span className="text-[9px] sidebar-muted leading-none">Trading Platform</span>
+            <span className="text-[9px] sidebar-muted leading-none">{tr('Trading Platform')}</span>
           </div>
         </button>
       </div>
@@ -55,7 +57,7 @@ export function TradingSidebar() {
             <div className="text-xs font-semibold truncate">{user?.name || 'Trader'}</div>
             <div className="text-[10px] sidebar-muted truncate">{user?.email}</div>
           </div>
-          <div className="w-2 h-2 rounded-full bg-green-500 shadow-sm shadow-green-500/50" title="Online" />
+          <div className="w-2 h-2 rounded-full bg-green-500 shadow-sm shadow-green-500/50" title={tr('Online')} />
         </div>
       </div>
 
@@ -106,19 +108,20 @@ export function TradingSidebar() {
 
       {/* Bottom: theme + logout */}
       <div className="px-3 py-3 sidebar-border border-t space-y-1">
+        <div className="px-3 py-1"><LanguageSwitch /></div>
         <button
           onClick={toggleTheme}
           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[11px] sidebar-muted sidebar-hover transition-colors"
         >
           <SidebarIcon name={theme === 'dark' ? 'sun' : 'moon'} />
-          {theme === 'dark' ? 'Light Mode' : 'Dark Mode'}
+          {theme === 'dark' ? tr('Light Mode') : tr('Dark Mode')}
         </button>
         <button
           onClick={logout}
           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[11px] text-red-400/80 hover:text-red-400 hover:bg-red-500/10 transition-colors"
         >
           <SidebarIcon name="logout" />
-          Sign Out
+          {tr('Sign Out')}
         </button>
       </div>
     </div>

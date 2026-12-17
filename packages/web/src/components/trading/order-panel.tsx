@@ -1,4 +1,5 @@
 'use client';
+import { tr, trServer } from '@/lib/tr';
 import { useState, useMemo } from 'react';
 import { useTradingStore } from '@/stores/trading-store';
 import { useAuthStore } from '@/stores/auth-store';
@@ -8,11 +9,6 @@ import { formatPrice } from '@/lib/utils';
 const QUICK_VOLUMES = [0.01, 0.05, 0.1, 0.5, 1.0, 5.0];
 const QUICK_AMOUNTS = [50, 100, 250, 500, 1000, 5000];
 
-function getSentiment(symbol: string): number {
-  let seed = 0;
-  for (let i = 0; i < symbol.length; i++) seed += symbol.charCodeAt(i) * (i + 1);
-  return 30 + (seed % 40);
-}
 
 interface OrderPanelProps {
   onClose?: () => void;
@@ -149,7 +145,7 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
       );
       setTimeout(() => setSuccess(''), 3000);
     } catch (err: any) {
-      setError(err.message);
+      setError(trServer(err.message));
       setTimeout(() => setError(''), 5000);
     } finally {
       setLoading(false);
@@ -187,7 +183,7 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
                 side === 'SELL' ? 'bg-sell text-white' : 'text-muted-foreground hover:text-foreground'
               }`}
             >
-              Sell
+              {tr('Sell')}
             </button>
             <button
               onClick={() => setSide('BUY')}
@@ -195,7 +191,7 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
                 side === 'BUY' ? 'bg-buy text-white' : 'text-muted-foreground hover:text-foreground'
               }`}
             >
-              Buy
+              {tr('Buy')}
             </button>
           </div>
 
@@ -229,7 +225,7 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
                     +
                   </button>
                 </div>
-                <span className="text-[10px] text-muted-foreground mt-1 block">Investment Amount</span>
+                <span className="text-[10px] text-muted-foreground mt-1 block">{tr('Investment Amount')}</span>
               </div>
 
               {/* Quick amounts */}
@@ -251,8 +247,8 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
 
               {/* Trade info */}
               <div className="space-y-2 py-2 border-y border-border/30">
-                <InfoRow label="Investment" value={`$${amt.toLocaleString()}`} />
-                <InfoRow label="Instrument" value={displaySymbol} />
+                <InfoRow label={tr('Investment')} value={`$${amt.toLocaleString()}`} />
+                <InfoRow label={tr('Instrument')} value={displaySymbol} />
               </div>
             </>
           ) : (
@@ -282,7 +278,7 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
                     +
                   </button>
                 </div>
-                <span className="text-[10px] text-muted-foreground mt-1 block">Lots</span>
+                <span className="text-[10px] text-muted-foreground mt-1 block">{tr('Lots')}</span>
               </div>
 
               {/* Quick volumes */}
@@ -304,9 +300,9 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
 
               {/* Trade info */}
               <div className="space-y-2 py-2 border-y border-border/30">
-                <InfoRow label="Required Margin" value={`$${marginEstimate.toFixed(2)}`} />
-                <InfoRow label="Pip Value" value={`$${pipValue.toFixed(2)}`} />
-                <InfoRow label="Leverage" value={leverage > 0 ? `1:${leverage}` : '—'} />
+                <InfoRow label={tr('Required Margin')} value={`$${marginEstimate.toFixed(2)}`} />
+                <InfoRow label={tr('Pip Value')} value={`$${pipValue.toFixed(2)}`} />
+                <InfoRow label={tr('Leverage')} value={leverage > 0 ? `1:${leverage}` : '—'} />
               </div>
             </>
           )}
@@ -326,7 +322,7 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
                   : 'bg-sell/10 text-sell border-sell/30 hover:bg-sell/20'
               }`}
             >
-              Stop Loss
+              {tr('Stop Loss')}
             </button>
             <button
               onClick={() => {
@@ -341,7 +337,7 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
                   : 'bg-buy/10 text-buy border-buy/30 hover:bg-buy/20'
               }`}
             >
-              Take Profit
+              {tr('Take Profit')}
             </button>
           </div>
 
@@ -352,10 +348,10 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
               <div className="flex justify-center">
                 <div className="inline-flex bg-secondary/20 rounded-lg p-0.5 text-[10px]">
                   <button onClick={() => setSlMode('amount')} className={`px-3 py-1 rounded-md font-semibold transition-all ${slMode === 'amount' ? 'bg-sell/20 text-sell' : 'text-muted-foreground'}`}>
-                    $ Amount
+                    {tr('$ Amount')}
                   </button>
                   <button onClick={() => setSlMode('price')} className={`px-3 py-1 rounded-md font-semibold transition-all ${slMode === 'price' ? 'bg-sell/20 text-sell' : 'text-muted-foreground'}`}>
-                    Price
+                    {tr('Price')}
                   </button>
                 </div>
               </div>
@@ -418,10 +414,10 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
               <div className="flex justify-center">
                 <div className="inline-flex bg-secondary/20 rounded-lg p-0.5 text-[10px]">
                   <button onClick={() => setTpMode('amount')} className={`px-3 py-1 rounded-md font-semibold transition-all ${tpMode === 'amount' ? 'bg-buy/20 text-buy' : 'text-muted-foreground'}`}>
-                    $ Amount
+                    {tr('$ Amount')}
                   </button>
                   <button onClick={() => setTpMode('price')} className={`px-3 py-1 rounded-md font-semibold transition-all ${tpMode === 'price' ? 'bg-buy/20 text-buy' : 'text-muted-foreground'}`}>
-                    Price
+                    {tr('Price')}
                   </button>
                 </div>
               </div>
@@ -477,9 +473,6 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
             </div>
           )}
 
-          {/* Sentiment */}
-          <SentimentBar symbol={selectedSymbol} />
-
           {/* Feedback */}
           {success && (
             <div className="text-[11px] text-buy bg-buy/10 rounded-xl px-3 py-2 text-center font-medium">
@@ -505,9 +498,9 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
               : 'bg-sell hover:bg-sell/90'
           }`}
         >
-          {loading ? 'Executing...' : isDealerManaged
-            ? `${side === 'BUY' ? 'Buy' : 'Sell'} $${amt} ${displaySymbol}`
-            : `${side === 'BUY' ? 'Buy' : 'Sell'} ${displaySymbol}`
+          {loading ? tr('Executing...') : isDealerManaged
+            ? `${side === 'BUY' ? tr('Buy') : tr('Sell')} $${amt} ${displaySymbol}`
+            : `${side === 'BUY' ? tr('Buy') : tr('Sell')} ${displaySymbol}`
           }
         </button>
       </div>
@@ -544,21 +537,3 @@ function ToggleSection({ label, enabled, onToggle, children }: {
   );
 }
 
-function SentimentBar({ symbol }: { symbol: string }) {
-  const buyers = useMemo(() => getSentiment(symbol), [symbol]);
-  const sellers = 100 - buyers;
-
-  return (
-    <div className="space-y-1">
-      <div className="flex justify-between text-[10px]">
-        <span className="text-sell font-medium">{sellers}% Sell</span>
-        <span className="text-[9px] text-muted-foreground uppercase tracking-wider">Sentiment</span>
-        <span className="text-buy font-medium">{buyers}% Buy</span>
-      </div>
-      <div className="flex h-1.5 rounded-full overflow-hidden gap-0.5">
-        <div className="bg-sell/70 rounded-l-full transition-all duration-500" style={{ width: `${sellers}%` }} />
-        <div className="bg-buy/70 rounded-r-full transition-all duration-500" style={{ width: `${buyers}%` }} />
-      </div>
-    </div>
-  );
-}

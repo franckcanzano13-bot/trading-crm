@@ -1,4 +1,5 @@
 'use client';
+import { tr } from '@/lib/tr';
 import { useEffect, useRef, useState } from 'react';
 import {
   createChart,
@@ -396,7 +397,7 @@ export function TradingChart({ symbol, timeframe, openPrice, stopLoss, takeProfi
     <div ref={containerRef} className="w-full h-full relative">
       {loading && (
         <div className="absolute inset-0 flex items-center justify-center z-10 bg-background/50">
-          <div className="text-xs text-muted-foreground animate-pulse">Loading chart data...</div>
+          <div className="text-xs text-muted-foreground animate-pulse">{tr('Loading chart data...')}</div>
         </div>
       )}
     </div>

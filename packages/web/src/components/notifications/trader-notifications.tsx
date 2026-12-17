@@ -6,6 +6,7 @@
  * latest token) and shows them as toasts. Rendered once by ClientLayout, so it
  * covers the dashboard and the trading terminal.
  */
+import { tr, trServer } from '@/lib/tr';
 import { useEffect, useState } from 'react';
 import { useAuthStore } from '@/stores/auth-store';
 
@@ -20,8 +21,8 @@ const STYLE: Record<string, string> = {
   WITHDRAWAL: 'border-border bg-card',
 };
 const TITLE: Record<string, string> = {
-  MARGIN_CALL: 'Margin call', STOP_OUT: 'Stop-out', TRADE_CLOSED: 'Position closed',
-  ORDER_FILLED: 'Order filled', DEPOSIT: 'Deposit', WITHDRAWAL: 'Withdrawal',
+  get MARGIN_CALL() { return tr('Margin call'); }, get STOP_OUT() { return tr('Stop-out'); }, get TRADE_CLOSED() { return tr('Position closed'); },
+  get ORDER_FILLED() { return tr('Order filled'); }, get DEPOSIT() { return tr('Deposit'); }, get WITHDRAWAL() { return tr('Withdrawal'); },
 };
 // Warnings stay until dismissed; the rest fade after 8 s.
 const STICKY = new Set(['MARGIN_CALL', 'STOP_OUT']);
@@ -55,7 +56,7 @@ export function TraderNotifications() {
         try {
           const msg = JSON.parse(event.data) as { type: string; data?: { type?: string; message?: string } };
           if (msg.type !== 'notification' || !msg.data?.message) return;
-          const toast: Toast = { id: ++seq, type: msg.data.type || 'INFO', message: msg.data.message };
+          const toast: Toast = { id: ++seq, type: msg.data.type || 'INFO', message: trServer(msg.data.message) };
           setToasts((t) => [...t.slice(-4), toast]);
           if (!STICKY.has(toast.type)) dismissLater(toast.id);
         } catch { /* ignore */ }
@@ -77,7 +78,7 @@ export function TraderNotifications() {
               <div className="font-semibold text-foreground">{TITLE[t.type] || 'Notification'}</div>
               <div className="text-muted-foreground mt-0.5 break-words">{t.message}</div>
             </div>
-            <button type="button" aria-label="Dismiss" onClick={() => setToasts((all) => all.filter((x) => x.id !== t.id))}
+            <button type="button" aria-label={tr('Dismiss')} onClick={() => setToasts((all) => all.filter((x) => x.id !== t.id))}
               className="text-muted-foreground hover:text-foreground text-lg leading-none">×</button>
           </div>
         </div>

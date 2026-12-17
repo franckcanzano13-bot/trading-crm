@@ -1,5 +1,5 @@
 'use client';
-import { tr } from '@/lib/crm-tr';
+import { tr } from '@/lib/tr';
 import type { Lang } from '@/lib/i18n';
 import { fmt, AVATAR_COLORS } from './helpers';
 

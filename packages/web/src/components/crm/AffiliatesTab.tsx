@@ -1,5 +1,5 @@
 'use client';
-import { tr } from '@/lib/crm-tr';
+import { tr } from '@/lib/tr';
 import type { Affiliate } from './types';
 import { fmt, avatarColor, PlusIcon } from './helpers';
 

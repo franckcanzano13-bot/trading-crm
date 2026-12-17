@@ -1,4 +1,5 @@
 'use client';
+import { tr } from '@/lib/tr';
 import { useEffect, useState } from 'react';
 import { useAuthStore } from '@/stores/auth-store';
 import { useNavigationStore } from '@/stores/navigation-store';
@@ -31,19 +32,19 @@ export function ClientDashboard() {
         <div className="relative z-10">
           <p className="text-white/70 text-sm">Good {new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 18 ? 'afternoon' : 'evening'},</p>
           <h1 className="text-2xl font-bold mt-1">{user?.name || 'Trader'}</h1>
-          <p className="text-white/60 text-sm mt-2 max-w-md">Check your positions, fund your account or open a new trade.</p>
+          <p className="text-white/60 text-sm mt-2 max-w-md">{tr('Check your positions, fund your account or open a new trade.')}</p>
           <div className="flex gap-3 mt-6">
             <button
               onClick={() => setPage('trade')}
               className="px-6 py-2.5 bg-white text-gray-900 rounded-full text-sm font-semibold hover:bg-white/90 transition-all btn-soft shadow-lg"
             >
-              Start Trading
+              {tr('Start Trading')}
             </button>
             <button
               onClick={() => setPage('deposit')}
               className="px-6 py-2.5 bg-white/20 text-white rounded-full text-sm font-semibold hover:bg-white/30 transition-all btn-soft backdrop-blur-sm"
             >
-              Deposit Funds
+              {tr('Deposit Funds')}
             </button>
           </div>
         </div>
@@ -61,7 +62,7 @@ export function ClientDashboard() {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
               </svg>
             </div>
-            <span className="text-sm text-muted-foreground">Balance</span>
+            <span className="text-sm text-muted-foreground">{tr('Balance')}</span>
           </div>
           <div className="text-2xl font-bold price-value">{account ? formatCurrency(account.balance) : '$0.00'}</div>
         </div>
@@ -73,7 +74,7 @@ export function ClientDashboard() {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
               </svg>
             </div>
-            <span className="text-sm text-muted-foreground">Equity</span>
+            <span className="text-sm text-muted-foreground">{tr('Equity')}</span>
           </div>
           <div className="text-2xl font-bold price-value text-buy">{account ? formatCurrency(account.equity) : '$0.00'}</div>
         </div>
@@ -85,7 +86,7 @@ export function ClientDashboard() {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
               </svg>
             </div>
-            <span className="text-sm text-muted-foreground">Total P&L</span>
+            <span className="text-sm text-muted-foreground">{tr('Total P&L')}</span>
           </div>
           <div className={`text-2xl font-bold price-value ${totalPnl >= 0 ? 'text-buy' : 'text-sell'}`}>{formatPnl(totalPnl).text}</div>
         </div>
@@ -97,7 +98,7 @@ export function ClientDashboard() {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" />
               </svg>
             </div>
-            <span className="text-sm text-muted-foreground">Win Rate</span>
+            <span className="text-sm text-muted-foreground">{tr('Win Rate')}</span>
           </div>
           <div className="text-2xl font-bold price-value">{winRate}%</div>
           <div className="mt-2 h-1.5 rounded-full bg-secondary overflow-hidden">
@@ -121,8 +122,8 @@ export function ClientDashboard() {
             </svg>
           </div>
           <div className="text-left">
-            <div className="text-sm font-semibold">Withdraw</div>
-            <div className="text-[11px] text-muted-foreground">Cash out</div>
+            <div className="text-sm font-semibold">{tr('Withdraw')}</div>
+            <div className="text-[11px] text-muted-foreground">{tr('Cash out')}</div>
           </div>
         </button>
 
@@ -136,8 +137,8 @@ export function ClientDashboard() {
             </svg>
           </div>
           <div className="text-left">
-            <div className="text-sm font-semibold">Statements</div>
-            <div className="text-[11px] text-muted-foreground">View history</div>
+            <div className="text-sm font-semibold">{tr('Statements')}</div>
+            <div className="text-[11px] text-muted-foreground">{tr('View history')}</div>
           </div>
         </button>
       </div>
@@ -147,9 +148,9 @@ export function ClientDashboard() {
         {/* Recent trades */}
         <div className="bg-card rounded-2xl card-modern overflow-hidden">
           <div className="flex items-center justify-between px-6 py-4">
-            <h3 className="text-base font-semibold">Recent Trades</h3>
+            <h3 className="text-base font-semibold">{tr('Recent Trades')}</h3>
             <button onClick={() => setPage('history')} className="text-xs text-primary font-medium hover:underline">
-              View all
+              {tr('View all')}
             </button>
           </div>
           <div className="px-2 pb-2">
@@ -181,9 +182,9 @@ export function ClientDashboard() {
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
                   </svg>
                 </div>
-                <p className="text-sm text-muted-foreground">No trades yet</p>
+                <p className="text-sm text-muted-foreground">{tr('No trades yet')}</p>
                 <button onClick={() => setPage('trade')} className="mt-3 text-sm text-primary font-medium hover:underline">
-                  Start trading
+                  {tr('Start trading')}
                 </button>
               </div>
             )}
@@ -193,9 +194,9 @@ export function ClientDashboard() {
         {/* Recent transactions */}
         <div className="bg-card rounded-2xl card-modern overflow-hidden">
           <div className="flex items-center justify-between px-6 py-4">
-            <h3 className="text-base font-semibold">Recent Transactions</h3>
+            <h3 className="text-base font-semibold">{tr('Recent Transactions')}</h3>
             <button onClick={() => setPage('history')} className="text-xs text-primary font-medium hover:underline">
-              View all
+              {tr('View all')}
             </button>
           </div>
           <div className="px-2 pb-2">
@@ -234,9 +235,9 @@ export function ClientDashboard() {
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8V7m0 10v1" />
                   </svg>
                 </div>
-                <p className="text-sm text-muted-foreground">No transactions yet</p>
+                <p className="text-sm text-muted-foreground">{tr('No transactions yet')}</p>
                 <button onClick={() => setPage('deposit')} className="mt-3 text-sm text-primary font-medium hover:underline">
-                  Make a deposit
+                  {tr('Make a deposit')}
                 </button>
               </div>
             )}

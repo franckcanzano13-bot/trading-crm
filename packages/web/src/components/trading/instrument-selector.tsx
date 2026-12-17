@@ -1,4 +1,5 @@
 'use client';
+import { tr } from '@/lib/tr';
 import { useState, useMemo } from 'react';
 import { useTradingStore } from '@/stores/trading-store';
 import { formatPrice } from '@/lib/utils';
@@ -50,6 +51,7 @@ const CATEGORY_LABELS: Record<string, string> = {
   CRYPTO: 'Crypto',
   INDICES: 'Indices',
   COMMODITIES: 'Commod.',
+  COMMODITY: 'Metals',
 };
 
 export function InstrumentSelector() {
@@ -91,7 +93,7 @@ export function InstrumentSelector() {
           </svg>
           <input
             type="text"
-            placeholder="Search..."
+            placeholder={tr('Search...')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full bg-secondary/30 rounded-lg text-xs pl-8 pr-3 py-1.5 text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-1 focus:ring-primary/30"
@@ -101,23 +103,23 @@ export function InstrumentSelector() {
 
       {/* Category filters */}
       <div className="flex gap-1 px-3 pb-2 flex-wrap">
-        <FilterPill active={!activeCategory} onClick={() => setActiveCategory(null)}>All</FilterPill>
+        <FilterPill active={!activeCategory} onClick={() => setActiveCategory(null)}>{tr('All')}</FilterPill>
         {Object.keys(categories).map((cat) => (
           <FilterPill
             key={cat}
             active={activeCategory === cat}
             onClick={() => setActiveCategory(activeCategory === cat ? null : cat)}
           >
-            {CATEGORY_LABELS[cat] || cat}
+            {tr(CATEGORY_LABELS[cat] || cat)}
           </FilterPill>
         ))}
       </div>
 
       {/* Column headers */}
       <div className="flex items-center px-3 py-1 text-[9px] text-muted-foreground uppercase tracking-wider border-b border-border/50">
-        <span className="flex-1">Instrument</span>
-        <span className="w-12 text-center">Chart</span>
-        <span className="w-16 text-right">Price</span>
+        <span className="flex-1">{tr('Instrument')}</span>
+        <span className="w-12 text-center">{tr('Chart')}</span>
+        <span className="w-16 text-right">{tr('Price')}</span>
       </div>
 
       {/* Instrument list */}
@@ -170,7 +172,7 @@ export function InstrumentSelector() {
           );
         })}
         {filtered.length === 0 && search && (
-          <div className="text-xs text-muted-foreground text-center py-6">No results</div>
+          <div className="text-xs text-muted-foreground text-center py-6">{tr('No results')}</div>
         )}
       </div>
 

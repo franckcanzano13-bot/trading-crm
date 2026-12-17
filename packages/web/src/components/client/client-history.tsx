@@ -1,4 +1,5 @@
 'use client';
+import { tr } from '@/lib/tr';
 import { useEffect, useState, useMemo } from 'react';
 import { useAuthStore } from '@/stores/auth-store';
 import { accountApi, tradingApi } from '@/lib/api';
@@ -50,9 +51,9 @@ export function ClientHistory() {
     <div className="p-8 max-w-6xl mx-auto space-y-8">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">History</h1>
+        <h1 className="text-2xl font-bold tracking-tight">{tr('History')}</h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Review your past trades and account transactions
+          {tr('Review your past trades and account transactions')}
         </p>
       </div>
 
@@ -68,7 +69,7 @@ export function ClientHistory() {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
               </svg>
             </div>
-            <span className="text-sm text-muted-foreground">Total P&L</span>
+            <span className="text-sm text-muted-foreground">{tr('Total P&L')}</span>
           </div>
           <div className={`text-2xl font-bold price-value ${totalPnlFmt.color}`}>
             {loading ? '---' : totalPnlFmt.text}
@@ -86,7 +87,7 @@ export function ClientHistory() {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 6v12m0-12l-4 4m4-4l4 4" />
               </svg>
             </div>
-            <span className="text-sm text-muted-foreground">Total Deposits</span>
+            <span className="text-sm text-muted-foreground">{tr('Total Deposits')}</span>
           </div>
           <div className="text-2xl font-bold price-value text-buy">
             {loading ? '---' : formatCurrency(totalDeposits)}
@@ -104,7 +105,7 @@ export function ClientHistory() {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 18V6m0 12l-4-4m4 4l4-4" />
               </svg>
             </div>
-            <span className="text-sm text-muted-foreground">Total Withdrawals</span>
+            <span className="text-sm text-muted-foreground">{tr('Total Withdrawals')}</span>
           </div>
           <div className="text-2xl font-bold price-value text-sell">
             {loading ? '---' : formatCurrency(totalWithdrawals)}
@@ -127,7 +128,7 @@ export function ClientHistory() {
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
             </svg>
-            Trade History
+            {tr('Trade History')}
             <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-primary/10 text-primary font-semibold tabular-nums">
               {trades.length}
             </span>
@@ -146,7 +147,7 @@ export function ClientHistory() {
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8V7m0 10v1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
-            Transactions
+            {tr('Transactions')}
             <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-primary/10 text-primary font-semibold tabular-nums">
               {transactions.length}
             </span>
@@ -164,7 +165,7 @@ export function ClientHistory() {
             <div className="bg-card rounded-2xl card-modern p-10">
               <div className="flex flex-col items-center gap-3">
                 <div className="w-8 h-8 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
-                <p className="text-sm text-muted-foreground">Loading trades...</p>
+                <p className="text-sm text-muted-foreground">{tr('Loading trades...')}</p>
               </div>
             </div>
           ) : trades.length === 0 ? (
@@ -176,9 +177,9 @@ export function ClientHistory() {
                   </svg>
                 </div>
                 <div className="text-center">
-                  <p className="text-sm font-medium text-muted-foreground">No trades yet</p>
+                  <p className="text-sm font-medium text-muted-foreground">{tr('No trades yet')}</p>
                   <p className="text-xs text-muted-foreground/70 mt-1">
-                    Your closed trades will appear here once you start trading.
+                    {tr('Your closed trades will appear here once you start trading.')}
                   </p>
                 </div>
               </div>
@@ -189,14 +190,14 @@ export function ClientHistory() {
                 <table className="w-full text-xs">
                   <thead>
                     <tr className="bg-secondary/30 text-muted-foreground border-b border-border/50">
-                      <th className="text-left font-medium px-5 py-3">Symbol</th>
-                      <th className="text-left font-medium px-3 py-3">Side</th>
-                      <th className="text-right font-medium px-3 py-3">Volume</th>
-                      <th className="text-right font-medium px-3 py-3">Open Price</th>
-                      <th className="text-right font-medium px-3 py-3">Close Price</th>
+                      <th className="text-left font-medium px-5 py-3">{tr('Symbol')}</th>
+                      <th className="text-left font-medium px-3 py-3">{tr('Side')}</th>
+                      <th className="text-right font-medium px-3 py-3">{tr('Volume')}</th>
+                      <th className="text-right font-medium px-3 py-3">{tr('Open Price')}</th>
+                      <th className="text-right font-medium px-3 py-3">{tr('Close Price')}</th>
                       <th className="text-right font-medium px-3 py-3">P&L</th>
-                      <th className="text-center font-medium px-3 py-3">Status</th>
-                      <th className="text-right font-medium px-5 py-3">Date</th>
+                      <th className="text-center font-medium px-3 py-3">{tr('Status')}</th>
+                      <th className="text-right font-medium px-5 py-3">{tr('Date')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border/30">
@@ -281,7 +282,7 @@ export function ClientHistory() {
             <div className="bg-card rounded-2xl card-modern p-10">
               <div className="flex flex-col items-center gap-3">
                 <div className="w-8 h-8 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
-                <p className="text-sm text-muted-foreground">Loading transactions...</p>
+                <p className="text-sm text-muted-foreground">{tr('Loading transactions...')}</p>
               </div>
             </div>
           ) : transactions.length === 0 ? (
@@ -293,9 +294,9 @@ export function ClientHistory() {
                   </svg>
                 </div>
                 <div className="text-center">
-                  <p className="text-sm font-medium text-muted-foreground">No transactions yet</p>
+                  <p className="text-sm font-medium text-muted-foreground">{tr('No transactions yet')}</p>
                   <p className="text-xs text-muted-foreground/70 mt-1">
-                    Deposits and withdrawals will be listed here.
+                    {tr('Deposits and withdrawals will be listed here.')}
                   </p>
                 </div>
               </div>
@@ -306,10 +307,10 @@ export function ClientHistory() {
                 <table className="w-full text-xs">
                   <thead>
                     <tr className="bg-secondary/30 text-muted-foreground border-b border-border/50">
-                      <th className="text-left font-medium px-5 py-3">Type</th>
-                      <th className="text-left font-medium px-3 py-3">Description</th>
-                      <th className="text-right font-medium px-3 py-3">Amount</th>
-                      <th className="text-right font-medium px-5 py-3">Date</th>
+                      <th className="text-left font-medium px-5 py-3">{tr('Type')}</th>
+                      <th className="text-left font-medium px-3 py-3">{tr('Description')}</th>
+                      <th className="text-right font-medium px-3 py-3">{tr('Amount')}</th>
+                      <th className="text-right font-medium px-5 py-3">{tr('Date')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border/30">

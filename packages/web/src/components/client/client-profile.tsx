@@ -1,4 +1,5 @@
 'use client';
+import { tr } from '@/lib/tr';
 import { useEffect, useState } from 'react';
 import { authApi } from '@/lib/api';
 import { useBrandStore } from '@/stores/brand-store';
@@ -64,8 +65,8 @@ export function ClientProfile() {
     <div className="p-8 max-w-3xl mx-auto space-y-6 pb-16">
       {/* Page Header */}
       <div>
-        <h1 className="text-2xl font-bold text-foreground">Account Settings</h1>
-        <p className="text-sm text-muted-foreground mt-1">Manage your profile, preferences, and security settings</p>
+        <h1 className="text-2xl font-bold text-foreground">{tr('Account Settings')}</h1>
+        <p className="text-sm text-muted-foreground mt-1">{tr('Manage your profile, preferences, and security settings')}</p>
       </div>
 
       {/* Profile Card */}
@@ -83,7 +84,7 @@ export function ClientProfile() {
                   <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
                     <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
                   </svg>
-                  Email verified
+                  {tr('Email verified')}
                 </span>
               )}
             </div>
@@ -112,18 +113,18 @@ export function ClientProfile() {
               <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
             </svg>
           }
-          title="Personal Information"
-          description="Your account details and contact information"
+          title={tr('Personal Information')}
+          description={tr('Your account details and contact information')}
         />
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <InfoField label="Full Name" value={user?.name || ''} placeholder="Not provided" />
-          <InfoField label="Email Address" value={user?.email || ''} placeholder="Not provided" />
-          <InfoField label="Phone Number" value={me?.user?.phone || ''} placeholder="Not set" />
-          <InfoField label="Country" value={me?.user?.country || ''} placeholder="Not set" />
+          <InfoField label={tr('Full Name')} value={user?.name || ''} placeholder={tr('Not provided')} />
+          <InfoField label={tr('Email Address')} value={user?.email || ''} placeholder={tr('Not provided')} />
+          <InfoField label={tr('Phone Number')} value={me?.user?.phone || ''} placeholder={tr('Not set')} />
+          <InfoField label={tr('Country')} value={me?.user?.country || ''} placeholder={tr('Not set')} />
         </div>
         <div className="mt-4 pt-4 border-t border-border/50">
           <p className="text-xs text-muted-foreground">
-            To change these details, contact {brand.name}{brand.supportEmail ? <> at <a className="text-primary hover:underline" href={`mailto:${brand.supportEmail}`}>{brand.supportEmail}</a></> : ' support'}.
+            To change these details, contact {brand.name}{brand.supportEmail ? <> {tr('at')} <a className="text-primary hover:underline" href={`mailto:${brand.supportEmail}`}>{brand.supportEmail}</a></> : ' support'}.
           </p>
         </div>
       </div>
@@ -136,13 +137,13 @@ export function ClientProfile() {
               <path strokeLinecap="round" strokeLinejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" />
             </svg>
           }
-          title="Appearance"
-          description="Customize the look and feel of your trading platform"
+          title={tr('Appearance')}
+          description={tr('Customize the look and feel of your trading platform')}
         />
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <span className="text-sm text-foreground font-medium">Theme</span>
-            <span className="text-xs text-muted-foreground">Switch between light and dark mode</span>
+            <span className="text-sm text-foreground font-medium">{tr('Theme')}</span>
+            <span className="text-xs text-muted-foreground">{tr('Switch between light and dark mode')}</span>
           </div>
           <div className="flex bg-secondary/60 rounded-xl p-1 gap-1">
             <button
@@ -156,7 +157,7 @@ export function ClientProfile() {
               <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
               </svg>
-              Light
+              {tr('Light')}
             </button>
             <button
               onClick={() => { if (theme !== 'dark') toggleTheme(); }}
@@ -169,7 +170,7 @@ export function ClientProfile() {
               <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" />
               </svg>
-              Dark
+              {tr('Dark')}
             </button>
           </div>
         </div>
@@ -183,8 +184,8 @@ export function ClientProfile() {
               <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
             </svg>
           }
-          title="Security"
-          description="Protect your account with enhanced security measures"
+          title={tr('Security')}
+          description={tr('Protect your account with enhanced security measures')}
         />
         <div className="space-y-1">
           {/* Change Password */}
@@ -196,13 +197,13 @@ export function ClientProfile() {
                 </svg>
               </div>
               <div>
-                <div className="text-sm font-medium text-foreground">Change Password</div>
-                <div className="text-[11px] text-muted-foreground leading-tight mt-0.5">We email you a link to set a new password</div>
+                <div className="text-sm font-medium text-foreground">{tr('Change Password')}</div>
+                <div className="text-[11px] text-muted-foreground leading-tight mt-0.5">{tr('We email you a link to set a new password')}</div>
               </div>
             </div>
             <a href={`/forgot-password?type=user${tenantId ? `&tenant=${encodeURIComponent(tenantId)}` : ''}`}
               className="text-xs font-semibold px-4 py-2 rounded-xl bg-secondary hover:bg-accent text-foreground transition-colors btn-soft">
-              Change
+              {tr('Change')}
             </a>
           </div>
 
@@ -215,13 +216,13 @@ export function ClientProfile() {
                 </svg>
               </div>
               <div>
-                <div className="text-sm font-medium text-foreground">Sign out everywhere</div>
-                <div className="text-[11px] text-muted-foreground leading-tight mt-0.5">Ends your sessions on every device, this one included</div>
+                <div className="text-sm font-medium text-foreground">{tr('Sign out everywhere')}</div>
+                <div className="text-[11px] text-muted-foreground leading-tight mt-0.5">{tr('Ends your sessions on every device, this one included')}</div>
               </div>
             </div>
             <button type="button" onClick={signOutEverywhere} disabled={signingOut}
               className="text-xs font-semibold px-4 py-2 rounded-xl bg-secondary hover:bg-accent text-foreground transition-colors btn-soft disabled:opacity-50">
-              Sign out
+              {tr('Sign out')}
             </button>
           </div>
         </div>
@@ -236,15 +237,15 @@ export function ClientProfile() {
             </svg>
           </div>
           <div>
-            <h3 className="text-sm font-semibold text-sell">Danger Zone</h3>
-            <p className="text-xs text-muted-foreground">Irreversible actions on your account</p>
+            <h3 className="text-sm font-semibold text-sell">{tr('Danger Zone')}</h3>
+            <p className="text-xs text-muted-foreground">{tr('Irreversible actions on your account')}</p>
           </div>
         </div>
         <div className="flex items-center justify-between py-3 px-3 -mx-3 rounded-xl">
           <div>
-            <div className="text-sm font-medium text-foreground">Close Account</div>
+            <div className="text-sm font-medium text-foreground">{tr('Close Account')}</div>
             <div className="text-[11px] text-muted-foreground leading-tight mt-0.5">
-              Your account is held by {brand.name}. To close it, withdraw your funds and contact {brand.supportEmail || 'their support'}.
+              {tr('Your account is held by {broker}. To close it, withdraw your funds and contact {contact}.', { broker: brand.name, contact: brand.supportEmail || tr('their support') })}
             </div>
           </div>
         </div>

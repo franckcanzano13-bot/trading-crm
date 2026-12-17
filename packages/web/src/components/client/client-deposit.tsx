@@ -1,4 +1,5 @@
 'use client';
+import { tr, trServer } from '@/lib/tr';
 import { useBrandStore } from '@/stores/brand-store';
 import { useEffect, useState } from 'react';
 import { useAuthStore } from '@/stores/auth-store';
@@ -15,8 +16,8 @@ const QUICK_AMOUNTS = [100, 250, 500, 1000, 2500, 5000];
 const PAYMENT_METHODS = [
   {
     id: 'card',
-    name: 'Card',
-    description: 'Card payment to the broker',
+    get name() { return tr('Card'); },
+    get description() { return tr('Card payment to the broker'); },
     icon: (
       <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25v10.5A2.25 2.25 0 004.5 19.5z" />
@@ -25,8 +26,8 @@ const PAYMENT_METHODS = [
   },
   {
     id: 'bank',
-    name: 'Bank Transfer',
-    description: 'SWIFT / SEPA',
+    get name() { return tr('Bank Transfer'); },
+    get description() { return tr('SWIFT / SEPA'); },
     icon: (
       <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M12 21v-8.25M15.75 21v-8.25M8.25 21v-8.25M3 9l9-6 9 6m-1.5 12V10.332A48.36 48.36 0 0012 9.75c-2.551 0-5.056.2-7.5.582V21M3 21h18M12 6.75h.008v.008H12V6.75z" />
@@ -35,8 +36,8 @@ const PAYMENT_METHODS = [
   },
   {
     id: 'crypto',
-    name: 'Crypto (USDT)',
-    description: 'TRC-20 / ERC-20',
+    get name() { return tr('Crypto (USDT)'); },
+    get description() { return tr('TRC-20 / ERC-20'); },
     icon: (
       <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M20.893 13.393l-1.135-1.135a2.252 2.252 0 01-.421-.585l-1.08-2.16a.414.414 0 00-.663-.107.827.827 0 01-.812.21l-1.273-.363a.89.89 0 00-.738 1.595l.587.39c.59.395.674 1.23.172 1.732l-.2.2c-.211.212-.33.498-.33.796v.41c0 .409-.11.809-.32 1.158l-1.315 2.191a2.11 2.11 0 01-1.81 1.025 1.055 1.055 0 01-1.055-1.055v-1.172c0-.92-.56-1.747-1.414-2.089l-.655-.261a2.25 2.25 0 01-1.383-2.46l.007-.042a2.25 2.25 0 01.29-.787l.09-.15a2.25 2.25 0 012.37-1.048l1.178.236a1.125 1.125 0 001.302-.795l.208-.73a1.125 1.125 0 00-.578-1.315l-.665-.332-.091.091a2.25 2.25 0 01-1.591.659h-.18c-.249 0-.487.1-.662.274a.931.931 0 01-1.458-1.137l1.411-2.353a2.25 2.25 0 00.286-.76M11.25 2.25L12 2.25" />
@@ -46,8 +47,8 @@ const PAYMENT_METHODS = [
   },
   {
     id: 'ewallet',
-    name: 'Other',
-    description: 'Any other method agreed with the broker',
+    get name() { return tr('Other'); },
+    get description() { return tr('Any other method agreed with the broker'); },
     icon: (
       <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M21 12a2.25 2.25 0 00-2.25-2.25H15a3 3 0 11-6 0H5.25A2.25 2.25 0 003 12m18 0v6a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 18v-6m18 0V9M3 12V9m18 0a2.25 2.25 0 00-2.25-2.25H5.25A2.25 2.25 0 003 9m18 0V6a2.25 2.25 0 00-2.25-2.25H5.25A2.25 2.25 0 003 6v3" />
@@ -96,20 +97,20 @@ export function ClientDeposit() {
     try {
       if (tab === 'withdraw') {
         await withdrawalApi.request(token!, tenantId!, { amount: numericAmount, method });
-        setSuccess(`Withdrawal of $${numericAmount.toLocaleString()} requested via ${selectedMethod?.name}. Your broker will review it within 1-3 business days.`);
+        setSuccess(tr('Withdrawal of ${amount} requested via {method}. Your broker will review it within 1-3 business days.', { amount: numericAmount.toLocaleString(), method: selectedMethod?.name ?? '' }));
         loadRequests();
         accountApi.getAccount(token!, tenantId!).then(setAccount).catch(() => {});
       } else {
         // Phase 2.5a: declare the deposit; the broker credits the account once the money has arrived.
         await depositApi.declare(token!, tenantId!, { amount: numericAmount, method, reference });
-        setSuccess(`Deposit of $${numericAmount.toLocaleString()} via ${selectedMethod?.name} declared. Send the funds with the reference shown by your broker; the balance is credited once received.`);
+        setSuccess(tr('Deposit of ${amount} via {method} declared. Send the funds with the reference shown by your broker; the balance is credited once received.', { amount: numericAmount.toLocaleString(), method: selectedMethod?.name ?? '' }));
         setReference('');
         loadRequests();
       }
       setAmount('');
       setTimeout(() => setSuccess(''), 8000);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Request failed');
+      setError(err instanceof Error ? trServer(err.message) : tr('Request failed'));
     } finally {
       setLoading(false);
     }
@@ -119,9 +120,9 @@ export function ClientDeposit() {
     <div className="p-6 md:p-8 max-w-2xl mx-auto space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Manage Funds</h1>
+        <h1 className="text-2xl font-bold tracking-tight">{tr('Manage Funds')}</h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Deposit or withdraw from your trading account securely.
+          {tr('Deposit or withdraw from your trading account securely.')}
         </p>
       </div>
 
@@ -133,14 +134,14 @@ export function ClientDeposit() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                  Available Balance
+                  {tr('Available Balance')}
                 </p>
                 <p className="text-3xl font-bold price-value mt-1.5 tracking-tight">
                   {formatCurrency(account.balance)}
                 </p>
               </div>
               <div className="text-right">
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Equity</p>
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">{tr('Equity')}</p>
                 <p className="text-xl font-semibold price-value mt-1.5">{formatCurrency(account.equity)}</p>
               </div>
             </div>
@@ -148,7 +149,7 @@ export function ClientDeposit() {
             {account.marginUsed > 0 && (
               <div className="mt-4">
                 <div className="flex justify-between text-[10px] text-muted-foreground mb-1">
-                  <span>Free Margin</span>
+                  <span>{tr('Free Margin')}</span>
                   <span>{formatCurrency(account.balance - (account.marginUsed || 0))}</span>
                 </div>
                 <div className="h-1.5 bg-secondary/80 rounded-full overflow-hidden">
@@ -179,7 +180,7 @@ export function ClientDeposit() {
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m0 0l-6-6m6 6l6-6" />
             </svg>
-            Deposit
+            {tr('Deposit')}
           </span>
         </button>
         <button
@@ -194,7 +195,7 @@ export function ClientDeposit() {
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 20V4m0 0l-6 6m6-6l6 6" />
             </svg>
-            Withdraw
+            {tr('Withdraw')}
           </span>
         </button>
       </div>
@@ -203,7 +204,7 @@ export function ClientDeposit() {
         {/* Amount Section */}
         <div className="bg-card border border-border rounded-2xl card-modern p-5 space-y-4">
           <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-            Amount (USD)
+            {tr('Amount (USD)')}
           </label>
 
           {/* Amount Input */}
@@ -297,11 +298,11 @@ export function ClientDeposit() {
         {numericAmount > 0 && (
           <div className="bg-card border border-border rounded-2xl card-modern p-4">
             <div className="flex items-center justify-between text-sm">
-              <span className="text-muted-foreground">Amount</span>
+              <span className="text-muted-foreground">{tr('Amount')}</span>
               <span className="font-semibold">${numericAmount.toLocaleString()}</span>
             </div>
             <div className="flex items-center justify-between text-sm mt-2">
-              <span className="text-muted-foreground">Method</span>
+              <span className="text-muted-foreground">{tr('Method')}</span>
               <span className="font-medium">{selectedMethod?.name}</span>
             </div>
             <div className="border-t border-border mt-3 pt-3 flex items-center justify-between">
@@ -313,8 +314,8 @@ export function ClientDeposit() {
 
         {tab === 'deposit' && (
           <div className="bg-card border border-border rounded-2xl card-modern p-5 space-y-2">
-            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Payment reference (optional)</label>
-            <input value={reference} onChange={(e) => setReference(e.target.value)} placeholder="Bank transfer id, transaction hash…"
+            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">{tr('Payment reference (optional)')}</label>
+            <input value={reference} onChange={(e) => setReference(e.target.value)} placeholder={tr('Bank transfer id, transaction hash…')}
               className="w-full bg-secondary/30 border border-border rounded-xl text-sm px-4 py-3 text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:ring-2 focus:ring-primary/40" />
           </div>
         )}
@@ -330,7 +331,7 @@ export function ClientDeposit() {
               </svg>
             </div>
             <div>
-              <p className="text-sm font-semibold text-buy">Request Submitted</p>
+              <p className="text-sm font-semibold text-buy">{tr('Request Submitted')}</p>
               <p className="text-xs text-buy/80 mt-0.5 leading-relaxed">{success}</p>
             </div>
           </div>
@@ -352,7 +353,7 @@ export function ClientDeposit() {
                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
               </svg>
-              Processing...
+              {tr('Processing...')}
             </span>
           ) : (
             <span className="flex items-center justify-center gap-2">
@@ -361,14 +362,14 @@ export function ClientDeposit() {
                   <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m0 0l-6-6m6 6l6-6" />
                   </svg>
-                  Deposit {numericAmount > 0 ? `$${numericAmount.toLocaleString()}` : ''}
+                  {tr('Deposit')} {numericAmount > 0 ? `$${numericAmount.toLocaleString()}` : ''}
                 </>
               ) : (
                 <>
                   <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M12 20V4m0 0l-6 6m6-6l6 6" />
                   </svg>
-                  Withdraw {numericAmount > 0 ? `$${numericAmount.toLocaleString()}` : ''}
+                  {tr('Withdraw')} {numericAmount > 0 ? `$${numericAmount.toLocaleString()}` : ''}
                 </>
               )}
             </span>
@@ -383,8 +384,8 @@ export function ClientDeposit() {
           </svg>
           <p className="text-xs text-muted-foreground leading-relaxed">
             {tab === 'deposit'
-              ? `Pay ${brand.name} using the payment details they gave you${brand.supportEmail ? ` (ask ${brand.supportEmail} if you do not have them)` : ''}, then declare the payment here with its reference. Your balance is credited once ${brand.name} confirms it received the funds.`
-              : `Withdrawal requests are reviewed by ${brand.name}, who sends the payment. Minimum withdrawal: $50.`}
+              ? tr('Pay {broker} using the payment details they gave you{ask}, then declare the payment here with its reference. Your balance is credited once {broker} confirms it received the funds.', { broker: brand.name, ask: brand.supportEmail ? tr(' (ask {email} if you do not have them)', { email: brand.supportEmail }) : '' })
+              : tr('Withdrawal requests are reviewed by {broker}, who sends the payment. Minimum withdrawal: $50.', { broker: brand.name })}
           </p>
         </div>
       </form>
@@ -392,7 +393,7 @@ export function ClientDeposit() {
       {/* Phase 2.5a: deposit declarations and their status */}
       {deposits.length > 0 && (
         <div className="bg-card border border-border rounded-2xl card-modern overflow-hidden">
-          <div className="px-5 py-3 border-b border-border text-xs font-semibold text-muted-foreground uppercase tracking-wider">Deposit declarations</div>
+          <div className="px-5 py-3 border-b border-border text-xs font-semibold text-muted-foreground uppercase tracking-wider">{tr('Deposit declarations')}</div>
           <table className="w-full text-sm">
             <tbody>
               {deposits.map((d: any) => (
@@ -412,7 +413,7 @@ export function ClientDeposit() {
                   <td className="px-5 py-3 text-right">
                     {d.status === 'PENDING' && (
                       <button type="button" className="text-xs text-muted-foreground hover:text-sell transition-colors"
-                        onClick={() => depositApi.cancel(token!, tenantId!, d.id).then(loadRequests).catch(() => {})}>Cancel</button>
+                        onClick={() => depositApi.cancel(token!, tenantId!, d.id).then(loadRequests).catch(() => {})}>{tr('Cancel')}</button>
                     )}
                   </td>
                 </tr>
@@ -425,7 +426,7 @@ export function ClientDeposit() {
       {/* Phase 1.5: withdrawal requests and their status */}
       {requests.length > 0 && (
         <div className="bg-card border border-border rounded-2xl card-modern overflow-hidden">
-          <div className="px-5 py-3 border-b border-border text-xs font-semibold text-muted-foreground uppercase tracking-wider">Withdrawal requests</div>
+          <div className="px-5 py-3 border-b border-border text-xs font-semibold text-muted-foreground uppercase tracking-wider">{tr('Withdrawal requests')}</div>
           <table className="w-full text-sm">
             <tbody>
               {requests.map((r: any) => (
@@ -445,7 +446,7 @@ export function ClientDeposit() {
                     {r.status === 'PENDING' && (
                       <button type="button" className="text-xs text-muted-foreground hover:text-sell transition-colors"
                         onClick={() => withdrawalApi.cancel(token!, tenantId!, r.id).then(loadRequests).catch(() => {})}>
-                        Cancel
+                        {tr('Cancel')}
                       </button>
                     )}
                   </td>

@@ -1,41 +1,42 @@
 'use client';
+import { tr } from '@/lib/tr';
 import type { JSX } from 'react';
 import { useState, useRef, useEffect } from 'react';
 import { useTradingStore, ChartType, IndicatorType } from '@/stores/trading-store';
 
 const CHART_TYPES: { value: ChartType; label: string; icon: JSX.Element }[] = [
   {
-    value: 'candles', label: 'Candles',
+    value: 'candles', get label() { return tr('Candles'); },
     icon: <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}><rect x="5" y="6" width="4" height="12" rx="0.5" /><line x1="7" y1="3" x2="7" y2="6" /><line x1="7" y1="18" x2="7" y2="21" /><rect x="15" y="8" width="4" height="8" rx="0.5" /><line x1="17" y1="4" x2="17" y2="8" /><line x1="17" y1="16" x2="17" y2="20" /></svg>,
   },
   {
-    value: 'bars', label: 'Bars',
+    value: 'bars', get label() { return tr('Bars'); },
     icon: <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}><line x1="6" y1="4" x2="6" y2="20" /><line x1="3" y1="8" x2="6" y2="8" /><line x1="6" y1="16" x2="9" y2="16" /><line x1="14" y1="6" x2="14" y2="18" /><line x1="11" y1="10" x2="14" y2="10" /><line x1="14" y1="14" x2="17" y2="14" /><line x1="20" y1="5" x2="20" y2="19" /><line x1="17" y1="9" x2="20" y2="9" /><line x1="20" y1="15" x2="23" y2="15" /></svg>,
   },
   {
-    value: 'line', label: 'Line',
+    value: 'line', get label() { return tr('Line'); },
     icon: <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}><polyline points="3,17 8,11 12,14 16,8 21,12" /></svg>,
   },
   {
-    value: 'area', label: 'Area',
+    value: 'area', get label() { return tr('Area'); },
     icon: <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}><path d="M3 17 L8 11 L12 14 L16 8 L21 12 L21 20 L3 20 Z" fill="currentColor" opacity="0.15" /><polyline points="3,17 8,11 12,14 16,8 21,12" /></svg>,
   },
 ];
 
 const INDICATORS: { value: IndicatorType; label: string; category: string }[] = [
-  { value: 'sma', label: 'SMA (Simple Moving Average)', category: 'Trend' },
-  { value: 'ema', label: 'EMA (Exponential Moving Average)', category: 'Trend' },
-  { value: 'bollinger', label: 'Bollinger Bands', category: 'Trend' },
-  { value: 'ichimoku', label: 'Ichimoku Cloud', category: 'Trend' },
-  { value: 'parabolic_sar', label: 'Parabolic SAR', category: 'Trend' },
-  { value: 'macd', label: 'MACD', category: 'Oscillator' },
-  { value: 'rsi', label: 'RSI (Relative Strength Index)', category: 'Oscillator' },
-  { value: 'stochastic', label: 'Stochastic Oscillator', category: 'Oscillator' },
-  { value: 'cci', label: 'CCI (Commodity Channel Index)', category: 'Oscillator' },
-  { value: 'williams', label: 'Williams %R', category: 'Oscillator' },
-  { value: 'atr', label: 'ATR (Average True Range)', category: 'Volatility' },
-  { value: 'adx', label: 'ADX (Average Directional Index)', category: 'Volatility' },
-  { value: 'volume', label: 'Volume', category: 'Other' },
+  { value: 'sma', get label() { return tr('SMA (Simple Moving Average)'); }, category: 'Trend' },
+  { value: 'ema', get label() { return tr('EMA (Exponential Moving Average)'); }, category: 'Trend' },
+  { value: 'bollinger', get label() { return tr('Bollinger Bands'); }, category: 'Trend' },
+  { value: 'ichimoku', get label() { return tr('Ichimoku Cloud'); }, category: 'Trend' },
+  { value: 'parabolic_sar', get label() { return tr('Parabolic SAR'); }, category: 'Trend' },
+  { value: 'macd', get label() { return tr('MACD'); }, category: 'Oscillator' },
+  { value: 'rsi', get label() { return tr('RSI (Relative Strength Index)'); }, category: 'Oscillator' },
+  { value: 'stochastic', get label() { return tr('Stochastic Oscillator'); }, category: 'Oscillator' },
+  { value: 'cci', get label() { return tr('CCI (Commodity Channel Index)'); }, category: 'Oscillator' },
+  { value: 'williams', get label() { return tr('Williams %R'); }, category: 'Oscillator' },
+  { value: 'atr', get label() { return tr('ATR (Average True Range)'); }, category: 'Volatility' },
+  { value: 'adx', get label() { return tr('ADX (Average Directional Index)'); }, category: 'Volatility' },
+  { value: 'volume', get label() { return tr('Volume'); }, category: 'Other' },
 ];
 
 const DRAWING_TOOLS = [
@@ -47,12 +48,12 @@ const DRAWING_TOOLS = [
 ];
 
 const LAYOUTS = [
-  { id: 'single', label: 'Single', icon: '[ ]', cols: 1, rows: 1 },
-  { id: 'split-v', label: 'Split Vertical', icon: '[ | ]', cols: 2, rows: 1 },
-  { id: 'split-h', label: 'Split Horizontal', icon: '[-]', cols: 1, rows: 2 },
-  { id: 'triple-v', label: '3 Vertical', icon: '[ | | ]', cols: 3, rows: 1 },
-  { id: 'triple-h', label: '3 Horizontal', icon: '[---]', cols: 1, rows: 3 },
-  { id: 'quad', label: 'Quad', icon: '[++]', cols: 2, rows: 2 },
+  { id: 'single', get label() { return tr('Single'); }, icon: '[ ]', cols: 1, rows: 1 },
+  { id: 'split-v', get label() { return tr('Split Vertical'); }, icon: '[ | ]', cols: 2, rows: 1 },
+  { id: 'split-h', get label() { return tr('Split Horizontal'); }, icon: '[-]', cols: 1, rows: 2 },
+  { id: 'triple-v', get label() { return tr('3 Vertical'); }, icon: '[ | | ]', cols: 3, rows: 1 },
+  { id: 'triple-h', get label() { return tr('3 Horizontal'); }, icon: '[---]', cols: 1, rows: 3 },
+  { id: 'quad', get label() { return tr('Quad'); }, icon: '[++]', cols: 2, rows: 2 },
 ];
 
 function useDropdown() {
@@ -137,7 +138,7 @@ export function ChartToolbar() {
             <circle cx="15" cy="9" r="1.5" fill="currentColor" />
             <circle cx="19" cy="13" r="1.5" fill="currentColor" />
           </svg>
-          <span>Indicators</span>
+          <span>{tr('Indicators')}</span>
           {activeIndicators.length > 0 && (
             <span className="bg-primary text-white text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
               {activeIndicators.length}
@@ -159,7 +160,7 @@ export function ChartToolbar() {
               if (items.length === 0) return null;
               return (
                 <div key={cat}>
-                  <div className="px-3 py-1.5 text-[9px] font-bold text-muted-foreground uppercase tracking-wider">{cat}</div>
+                  <div className="px-3 py-1.5 text-[9px] font-bold text-muted-foreground uppercase tracking-wider">{tr(cat)}</div>
                   {items.map((ind) => {
                     const active = activeIndicators.includes(ind.value);
                     return (
@@ -195,7 +196,7 @@ export function ChartToolbar() {
           <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
             <path d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
           </svg>
-          <span>Tools</span>
+          <span>{tr('Tools')}</span>
           <ChevronDown />
         </button>
         {toolsDD.open && (
@@ -234,7 +235,7 @@ export function ChartToolbar() {
             <rect x="3" y="14" width="7" height="7" rx="1" />
             <rect x="14" y="14" width="7" height="7" rx="1" />
           </svg>
-          <span>Multiscreen</span>
+          <span>{tr('Multiscreen')}</span>
           <ChevronDown />
         </button>
         {layoutDD.open && (
@@ -263,7 +264,7 @@ export function ChartToolbar() {
         <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
           <path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
         </svg>
-        <span>Cleaning</span>
+        <span>{tr('Cleaning')}</span>
       </button>
 
       <Divider />
@@ -278,7 +279,7 @@ export function ChartToolbar() {
         <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
           <path d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122" />
         </svg>
-        <span>1-Click</span>
+        <span>{tr('1-Click')}</span>
         <div className={`w-7 h-3.5 rounded-full transition-colors flex items-center px-0.5 ${
           oneClickTrading ? 'bg-buy' : 'bg-secondary/50'
         }`}>

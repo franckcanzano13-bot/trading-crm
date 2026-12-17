@@ -1,247 +1,154 @@
 'use client';
+/**
+ * Client dashboard — "premium dark" layout (17 Dec 2026): greeting and the
+ * two main actions, one balance panel with the account figures, then open
+ * positions and recent transactions. Flat panels, hairline borders, tabular
+ * numbers; colours come from the theme (broker accent, buy / sell).
+ */
 import { tr } from '@/lib/tr';
 import { useEffect, useState } from 'react';
 import { useAuthStore } from '@/stores/auth-store';
 import { useNavigationStore } from '@/stores/navigation-store';
 import { accountApi, tradingApi } from '@/lib/api';
-import { formatCurrency, formatPnl } from '@/lib/utils';
+import { formatCurrency } from '@/lib/utils';
+
+const TX_LABELS: Record<string, string> = {
+  DEPOSIT: 'Deposit',
+  WITHDRAWAL: 'Withdrawal',
+  TRADE_PROFIT: 'Trade profit',
+  TRADE_LOSS: 'Trade loss',
+  COMMISSION: 'Commission',
+  SWAP: 'Swap',
+  ADJUSTMENT: 'Adjustment',
+};
+const CREDITS = new Set(['DEPOSIT', 'TRADE_PROFIT']);
+
+function greeting() {
+  const h = new Date().getHours();
+  return h < 12 ? tr('Good morning') : h < 18 ? tr('Good afternoon') : tr('Good evening');
+}
+
+function Figure({ label, value, tone }: { label: string; value: string; tone?: 'buy' | 'sell' }) {
+  return (
+    <div className="min-w-0">
+      <div className="text-xs text-muted-foreground">{label}</div>
+      <div className={`mt-1 text-base font-semibold tabular truncate ${tone === 'buy' ? 'text-buy' : tone === 'sell' ? 'text-sell' : ''}`}>{value}</div>
+    </div>
+  );
+}
+
+function EmptyRow({ text, action, onAction }: { text: string; action: string; onAction: () => void }) {
+  return (
+    <div className="px-5 py-10 text-center">
+      <p className="text-sm text-muted-foreground">{text}</p>
+      <button onClick={onAction} className="mt-3 text-sm font-medium text-primary hover:underline">{action}</button>
+    </div>
+  );
+}
 
 export function ClientDashboard() {
   const { token, tenantId, user } = useAuthStore();
   const setPage = useNavigationStore((s) => s.setPage);
   const [account, setAccount] = useState<any>(null);
+  const [positions, setPositions] = useState<any[]>([]);
   const [trades, setTrades] = useState<any[]>([]);
   const [transactions, setTransactions] = useState<any[]>([]);
 
   useEffect(() => {
     if (!token || !tenantId) return;
     accountApi.getAccount(token, tenantId).then(setAccount).catch(() => {});
-    tradingApi.getTradeHistory(token, tenantId).then(setTrades).catch(() => {});
-    accountApi.getTransactions(token, tenantId).then(setTransactions).catch(() => {});
+    tradingApi.getPositions(token, tenantId).then((p) => setPositions(p || [])).catch(() => {});
+    tradingApi.getTradeHistory(token, tenantId).then((t) => setTrades(t || [])).catch(() => {});
+    accountApi.getTransactions(token, tenantId).then((t) => setTransactions(t || [])).catch(() => {});
   }, [token, tenantId]);
 
-  const totalPnl = trades.reduce((sum: number, t: any) => sum + (parseFloat(t.pnl) || 0), 0);
-  const winTrades = trades.filter((t: any) => parseFloat(t.pnl) > 0).length;
-  const winRate = trades.length > 0 ? ((winTrades / trades.length) * 100).toFixed(1) : '0.0';
+  const balance = Number(account?.balance ?? 0);
+  const equity = Number(account?.equity ?? balance);
+  const marginUsed = Number(account?.margin_used ?? 0);
+  const freeMargin = equity - marginUsed;
+  const wins = trades.filter((t: any) => Number(t.pnl) > 0).length;
+  const winRate = trades.length > 0 ? `${((wins / trades.length) * 100).toFixed(0)} %` : '—';
 
   return (
-    <div className="p-8 max-w-6xl mx-auto space-y-8">
-      {/* Welcome Hero Banner */}
-      <div className="gradient-hero rounded-3xl p-8 text-white relative overflow-hidden">
-        <div className="absolute inset-0 bg-black/10" />
-        <div className="relative z-10">
-          <p className="text-white/70 text-sm">Good {new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 18 ? 'afternoon' : 'evening'},</p>
-          <h1 className="text-2xl font-bold mt-1">{user?.name || 'Trader'}</h1>
-          <p className="text-white/60 text-sm mt-2 max-w-md">{tr('Check your positions, fund your account or open a new trade.')}</p>
-          <div className="flex gap-3 mt-6">
-            <button
-              onClick={() => setPage('trade')}
-              className="px-6 py-2.5 bg-white text-gray-900 rounded-full text-sm font-semibold hover:bg-white/90 transition-all btn-soft shadow-lg"
-            >
-              {tr('Start Trading')}
-            </button>
-            <button
-              onClick={() => setPage('deposit')}
-              className="px-6 py-2.5 bg-white/20 text-white rounded-full text-sm font-semibold hover:bg-white/30 transition-all btn-soft backdrop-blur-sm"
-            >
-              {tr('Deposit Funds')}
-            </button>
-          </div>
+    <div className="px-8 py-8 max-w-6xl mx-auto space-y-6">
+      {/* Greeting + main actions */}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-sm text-muted-foreground">{greeting()}</p>
+          <h1 className="text-2xl font-semibold tracking-tight mt-0.5">{user?.name || tr('Trader')}</h1>
         </div>
-        {/* Decorative circles */}
-        <div className="absolute -right-10 -top-10 w-40 h-40 rounded-full bg-white/10" />
-        <div className="absolute right-20 -bottom-8 w-24 h-24 rounded-full bg-white/5" />
-      </div>
-
-      {/* Portfolio Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
-        <div className="bg-card rounded-2xl card-modern p-5">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center">
-              <svg className="w-5 h-5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
-              </svg>
-            </div>
-            <span className="text-sm text-muted-foreground">{tr('Balance')}</span>
-          </div>
-          <div className="text-2xl font-bold price-value">{account ? formatCurrency(account.balance) : '$0.00'}</div>
-        </div>
-
-        <div className="bg-card rounded-2xl card-modern p-5">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="w-10 h-10 rounded-2xl bg-buy/10 flex items-center justify-center">
-              <svg className="w-5 h-5 text-buy" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
-              </svg>
-            </div>
-            <span className="text-sm text-muted-foreground">{tr('Equity')}</span>
-          </div>
-          <div className="text-2xl font-bold price-value text-buy">{account ? formatCurrency(account.equity) : '$0.00'}</div>
-        </div>
-
-        <div className="bg-card rounded-2xl card-modern p-5">
-          <div className="flex items-center gap-3 mb-3">
-            <div className={`w-10 h-10 rounded-2xl ${totalPnl >= 0 ? 'bg-buy/10' : 'bg-sell/10'} flex items-center justify-center`}>
-              <svg className={`w-5 h-5 ${totalPnl >= 0 ? 'text-buy' : 'text-sell'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-              </svg>
-            </div>
-            <span className="text-sm text-muted-foreground">{tr('Total P&L')}</span>
-          </div>
-          <div className={`text-2xl font-bold price-value ${totalPnl >= 0 ? 'text-buy' : 'text-sell'}`}>{formatPnl(totalPnl).text}</div>
-        </div>
-
-        <div className="bg-card rounded-2xl card-modern p-5">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center">
-              <svg className="w-5 h-5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" />
-              </svg>
-            </div>
-            <span className="text-sm text-muted-foreground">{tr('Win Rate')}</span>
-          </div>
-          <div className="text-2xl font-bold price-value">{winRate}%</div>
-          <div className="mt-2 h-1.5 rounded-full bg-secondary overflow-hidden">
-            <div className="h-full rounded-full gradient-buy transition-all" style={{ width: `${winRate}%` }} />
-          </div>
+        <div className="flex gap-2">
+          <button onClick={() => setPage('deposit')}
+            className="px-5 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 transition-opacity">
+            {tr('Deposit Funds')}
+          </button>
+          <button onClick={() => setPage('trade')}
+            className="px-5 py-2.5 rounded-xl border border-border bg-card text-sm font-semibold hover:bg-secondary transition-colors">
+            {tr('Start Trading')}
+          </button>
         </div>
       </div>
 
-      {/* Quick Actions — pill-style */}
-      <div className="flex flex-wrap gap-3">
-
-
-
-        <button
-          onClick={() => setPage('deposit')}
-          className="flex items-center gap-2.5 px-5 py-3 bg-card rounded-2xl card-modern hover:shadow-lg transition-all btn-soft"
-        >
-          <div className="w-8 h-8 rounded-xl bg-sell/10 flex items-center justify-center">
-            <svg className="w-4 h-4 text-sell" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-            </svg>
-          </div>
-          <div className="text-left">
-            <div className="text-sm font-semibold">{tr('Withdraw')}</div>
-            <div className="text-[11px] text-muted-foreground">{tr('Cash out')}</div>
-          </div>
-        </button>
-
-        <button
-          onClick={() => setPage('history')}
-          className="flex items-center gap-2.5 px-5 py-3 bg-card rounded-2xl card-modern hover:shadow-lg transition-all btn-soft"
-        >
-          <div className="w-8 h-8 rounded-xl bg-secondary flex items-center justify-center">
-            <svg className="w-4 h-4 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-            </svg>
-          </div>
-          <div className="text-left">
-            <div className="text-sm font-semibold">{tr('Statements')}</div>
-            <div className="text-[11px] text-muted-foreground">{tr('View history')}</div>
-          </div>
-        </button>
+      {/* Balance panel */}
+      <div className="panel p-6">
+        <div className="text-sm text-muted-foreground">{tr('Total balance')}</div>
+        <div className="mt-1 text-4xl font-semibold tracking-tight tabular">{formatCurrency(balance)}</div>
+        <div className="mt-6 pt-5 border-t border-border grid grid-cols-2 md:grid-cols-4 gap-5">
+          <Figure label={tr('Equity')} value={formatCurrency(equity)} />
+          <Figure label={tr('Free Margin')} value={formatCurrency(freeMargin)} tone={freeMargin < 0 ? 'sell' : undefined} />
+          <Figure label={tr('Used Margin')} value={formatCurrency(marginUsed)} />
+          <Figure label={tr('Win Rate')} value={winRate} />
+        </div>
       </div>
 
-      {/* Recent Activity */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Recent trades */}
-        <div className="bg-card rounded-2xl card-modern overflow-hidden">
-          <div className="flex items-center justify-between px-6 py-4">
-            <h3 className="text-base font-semibold">{tr('Recent Trades')}</h3>
-            <button onClick={() => setPage('history')} className="text-xs text-primary font-medium hover:underline">
-              {tr('View all')}
-            </button>
+        {/* Open positions */}
+        <div className="panel overflow-hidden">
+          <div className="flex items-center justify-between px-5 py-4 border-b border-border">
+            <h3 className="text-sm font-semibold">{tr('Open positions')}<span className="ml-2 text-muted-foreground font-normal">{positions.length}</span></h3>
+            <button onClick={() => setPage('trade')} className="text-xs font-medium text-primary hover:underline">{tr('Open the terminal')}</button>
           </div>
-          <div className="px-2 pb-2">
-            {trades.slice(0, 5).map((t: any) => {
-              const pnl = formatPnl(t.pnl);
-              return (
-                <div key={t.id} className="flex items-center justify-between px-4 py-3 rounded-xl hover:bg-secondary/40 transition-colors">
-                  <div className="flex items-center gap-3">
-                    <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${
-                      t.side === 'BUY' ? 'bg-buy/10' : 'bg-sell/10'
-                    }`}>
-                      <svg className={`w-4 h-4 ${t.side === 'BUY' ? 'text-buy' : 'text-sell'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={t.side === 'BUY' ? 'M5 10l7-7m0 0l7 7m-7-7v18' : 'M19 14l-7 7m0 0l-7-7m7 7V3'} />
-                      </svg>
-                    </div>
-                    <div>
-                      <div className="text-sm font-semibold">{t.symbol}</div>
-                      <div className="text-[11px] text-muted-foreground">{t.side} {t.volume} lot</div>
-                    </div>
-                  </div>
-                  <span className={`text-sm font-bold font-mono ${pnl.color}`}>{pnl.text}</span>
+          {positions.slice(0, 6).map((p: any) => (
+            <div key={p.id} className="flex items-center justify-between px-5 py-3 border-b border-border last:border-0">
+              <div className="flex items-center gap-3 min-w-0">
+                <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-md ${p.side === 'BUY' ? 'bg-buy/10 text-buy' : 'bg-sell/10 text-sell'}`}>
+                  {p.side === 'BUY' ? tr('BUY') : tr('SELL')}
+                </span>
+                <div className="min-w-0">
+                  <div className="text-sm font-medium truncate">{p.symbol || p.instrument?.symbol}</div>
+                  <div className="text-xs text-muted-foreground tabular">{p.volume} lot</div>
                 </div>
-              );
-            })}
-            {trades.length === 0 && (
-              <div className="text-center py-10">
-                <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-secondary/50 flex items-center justify-center">
-                  <svg className="w-8 h-8 text-muted-foreground/30" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
-                  </svg>
-                </div>
-                <p className="text-sm text-muted-foreground">{tr('No trades yet')}</p>
-                <button onClick={() => setPage('trade')} className="mt-3 text-sm text-primary font-medium hover:underline">
-                  {tr('Start trading')}
-                </button>
               </div>
-            )}
-          </div>
+              <div className="text-right">
+                <div className="text-xs text-muted-foreground">{tr('Open Price')}</div>
+                <div className="text-sm tabular">{(Number(p.open_price) / 100000).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 5 })}</div>
+              </div>
+            </div>
+          ))}
+          {positions.length === 0 && <EmptyRow text={tr('No open positions')} action={tr('Start trading')} onAction={() => setPage('trade')} />}
         </div>
 
         {/* Recent transactions */}
-        <div className="bg-card rounded-2xl card-modern overflow-hidden">
-          <div className="flex items-center justify-between px-6 py-4">
-            <h3 className="text-base font-semibold">{tr('Recent Transactions')}</h3>
-            <button onClick={() => setPage('history')} className="text-xs text-primary font-medium hover:underline">
-              {tr('View all')}
-            </button>
+        <div className="panel overflow-hidden">
+          <div className="flex items-center justify-between px-5 py-4 border-b border-border">
+            <h3 className="text-sm font-semibold">{tr('Recent Transactions')}</h3>
+            <button onClick={() => setPage('history')} className="text-xs font-medium text-primary hover:underline">{tr('View all')}</button>
           </div>
-          <div className="px-2 pb-2">
-            {transactions.slice(0, 5).map((tx: any) => (
-              <div key={tx.id} className="flex items-center justify-between px-4 py-3 rounded-xl hover:bg-secondary/40 transition-colors">
-                <div className="flex items-center gap-3">
-                  <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${
-                    tx.type === 'DEPOSIT' ? 'bg-buy/10' : 'bg-sell/10'
-                  }`}>
-                    {tx.type === 'DEPOSIT' ? (
-                      <svg className="w-4 h-4 text-buy" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v12m0-12l-4 4m4-4l4 4" />
-                      </svg>
-                    ) : (
-                      <svg className="w-4 h-4 text-sell" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 18V6m0 12l-4-4m4 4l4-4" />
-                      </svg>
-                    )}
-                  </div>
-                  <div>
-                    <div className="text-sm font-semibold">{tx.type}</div>
-                    <div className="text-[11px] text-muted-foreground">{tx.description || 'Transaction'}</div>
-                  </div>
+          {transactions.slice(0, 6).map((tx: any) => {
+            const credit = CREDITS.has(tx.type);
+            return (
+              <div key={tx.id} className="flex items-center justify-between px-5 py-3 border-b border-border last:border-0">
+                <div className="min-w-0">
+                  <div className="text-sm font-medium">{tr(TX_LABELS[tx.type] ?? tx.type)}</div>
+                  <div className="text-xs text-muted-foreground">{tx.created_at ? new Date(tx.created_at).toLocaleDateString() : ''}</div>
                 </div>
-                <span className={`text-sm font-bold font-mono ${
-                  tx.type === 'DEPOSIT' ? 'text-buy' : 'text-sell'
-                }`}>
-                  {tx.type === 'DEPOSIT' ? '+' : '-'}{formatCurrency(tx.amount)}
+                <span className={`text-sm font-semibold tabular ${credit ? 'text-buy' : 'text-foreground'}`}>
+                  {credit ? '+' : '−'}{formatCurrency(tx.amount)}
                 </span>
               </div>
-            ))}
-            {transactions.length === 0 && (
-              <div className="text-center py-10">
-                <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-secondary/50 flex items-center justify-center">
-                  <svg className="w-8 h-8 text-muted-foreground/30" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8V7m0 10v1" />
-                  </svg>
-                </div>
-                <p className="text-sm text-muted-foreground">{tr('No transactions yet')}</p>
-                <button onClick={() => setPage('deposit')} className="mt-3 text-sm text-primary font-medium hover:underline">
-                  {tr('Make a deposit')}
-                </button>
-              </div>
-            )}
-          </div>
+            );
+          })}
+          {transactions.length === 0 && <EmptyRow text={tr('No transactions yet')} action={tr('Make a deposit')} onAction={() => setPage('deposit')} />}
         </div>
       </div>
     </div>

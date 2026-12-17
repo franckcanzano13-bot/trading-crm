@@ -31,7 +31,7 @@ function InfoField({ label, value, placeholder }: { label: string; value: string
   );
 }
 
-const KYC_LABELS: Record<string, string> = { NONE: 'not started', PENDING: 'under review', APPROVED: 'approved', REJECTED: 'rejected' };
+const KYC_LABELS: Record<string, string> = { NONE: 'KYC: not started', PENDING: 'KYC: under review', APPROVED: 'KYC: approved', REJECTED: 'KYC: rejected' };
 
 interface MeResponse {
   email_verified: boolean;
@@ -73,12 +73,12 @@ export function ClientProfile() {
       <div className="bg-card border border-border rounded-2xl card-modern p-6 relative overflow-hidden">
         <div className="absolute top-0 right-0 w-48 h-48 bg-primary/5 rounded-full -translate-y-1/2 translate-x-1/4" />
         <div className="relative flex items-center gap-5">
-          <div className="w-[72px] h-[72px] rounded-2xl gradient-primary flex items-center justify-center shadow-lg shadow-primary/20 shrink-0">
+          <div className="w-[72px] h-[72px] rounded-2xl gradient-primary dark:bg-none dark:bg-primary/15 dark:shadow-none flex items-center justify-center shadow-lg shadow-primary/20 shrink-0">
             <span className="text-2xl font-bold text-white no-select">{initial}</span>
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2.5 flex-wrap">
-              <h2 className="text-lg font-bold text-foreground truncate">{user?.name || 'Trader'}</h2>
+              <h2 className="text-lg font-bold text-foreground truncate">{user?.name || tr('Trader')}</h2>
               {me?.email_verified && (
                 <span className="inline-flex items-center gap-1 text-[10px] px-2.5 py-0.5 rounded-full bg-buy/10 text-buy font-semibold">
                   <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
@@ -92,12 +92,12 @@ export function ClientProfile() {
             <div className="flex items-center gap-2 mt-2.5">
               {me?.user?.kyc_status && (
                 <span className="text-[10px] px-2.5 py-1 rounded-lg bg-primary/10 text-primary font-semibold">
-                  KYC: {KYC_LABELS[me.user.kyc_status] || me.user.kyc_status}
+                  {tr(KYC_LABELS[me.user.kyc_status] || me.user.kyc_status)}
                 </span>
               )}
               {me?.user?.created_at && (
                 <span className="text-[10px] px-2.5 py-1 rounded-lg bg-secondary text-muted-foreground font-medium">
-                  Member since {new Date(me.user.created_at).getFullYear()}
+                  {tr('Member since {year}', { year: new Date(me.user.created_at).getFullYear() })}
                 </span>
               )}
             </div>
@@ -124,7 +124,7 @@ export function ClientProfile() {
         </div>
         <div className="mt-4 pt-4 border-t border-border/50">
           <p className="text-xs text-muted-foreground">
-            To change these details, contact {brand.name}{brand.supportEmail ? <> {tr('at')} <a className="text-primary hover:underline" href={`mailto:${brand.supportEmail}`}>{brand.supportEmail}</a></> : ' support'}.
+            {tr('To change these details, contact {broker}', { broker: brand.name })}{brand.supportEmail ? <> {tr('at')} <a className="text-primary hover:underline" href={`mailto:${brand.supportEmail}`}>{brand.supportEmail}</a></> : ` ${tr('support')}`}.
           </p>
         </div>
       </div>

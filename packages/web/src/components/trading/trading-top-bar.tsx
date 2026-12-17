@@ -72,10 +72,10 @@ export function TradingTopBar() {
       {/* Account stats */}
       {account && (
         <div className="flex items-center gap-5 text-[11px]">
-          <StatItem label="Available" value={formatCurrency(String(free))} highlight />
-          <StatItem label="Balance" value={formatCurrency(account.balance)} />
-          <StatItem label="Equity" value={formatCurrency(account.equity)} />
-          <StatItem label="Margin" value={formatCurrency(account.margin_used)} warning={Number(account.margin_used) > 0} />
+          <StatItem label={tr('Available')} value={formatCurrency(String(free))} highlight />
+          <StatItem label={tr('Balance')} value={formatCurrency(account.balance)} />
+          <StatItem label={tr('Equity')} value={formatCurrency(account.equity)} />
+          <StatItem label={tr('Margin')} value={formatCurrency(account.margin_used)} warning={Number(account.margin_used) > 0} />
         </div>
       )}
 

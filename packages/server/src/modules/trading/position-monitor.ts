@@ -1,4 +1,6 @@
 import { prisma } from '../../shared/database/prisma';
+import { notifyMarginCall, notifyStopOut, notifyOrderFilled, notifyTradeClosed } from '../notifications/service';
+import { sendTenantEmail } from '../notifications/mailer';
 import { getTradingSettings } from '../../shared/trading-settings';
 import { getCurrentPrice } from '../pricing/price-store';
 import { logger, priceToInt, calculateMarginCents, calculatePnlCents } from '../../shared/utils/index';
@@ -314,6 +316,29 @@ function computeAccountState(trades: Array<any>) {
  * no positions left. Prevents the 1-trade-per-second cap that exposed clients
  * during crashes (10 positions × 1s = 10s of further losses).
  */
+// Margin-call warnings: once per account per hour while the level stays low.
+const MARGIN_CALL_REPEAT_MS = 60 * 60_000;
+const lastMarginCallAt = new Map<string, number>();
+
+async function warnMarginCall(account: { id: string; tenant_id: string; user_id: string }, marginLevel: number) {
+  const last = lastMarginCallAt.get(account.id) ?? 0;
+  if (Date.now() - last < MARGIN_CALL_REPEAT_MS) return;
+  lastMarginCallAt.set(account.id, Date.now());
+  notifyMarginCall(account.user_id, marginLevel);
+  await emailClient(account.tenant_id, account.user_id, 'Margin call',
+    `<p>Your margin level is ${marginLevel.toFixed(1)}%. Add funds or reduce your positions to avoid an automatic stop-out.</p>`);
+}
+
+/** Best-effort email through the broker's SMTP (skipped if none). */
+async function emailClient(tenantId: string, userId: string, subject: string, bodyHtml: string) {
+  try {
+    const user = await prisma.user.findFirst({ where: { id: userId, tenant_id: tenantId }, select: { email: true, name: true } });
+    if (user) await sendTenantEmail(tenantId, { to: user.email, toName: user.name, subject, bodyHtml });
+  } catch (err) {
+    logger.warn({ err, userId }, '[PositionMonitor] notification email failed');
+  }
+}
+
 /** Exported for tests. */
 export async function checkMarginCalls() {
   // tenant-scope: background worker scans every tenant; each row carries tenant_id downstream
@@ -331,7 +356,8 @@ export async function checkMarginCalls() {
 
   for (const account of accounts) {
     if (account.trades.length === 0) continue;
-    const stopOutLevel = (await getTradingSettings(account.tenant_id)).stop_out_level;
+    const { stop_out_level: stopOutLevel, margin_call_level: marginCallLevel } = await getTradingSettings(account.tenant_id);
+    const liquidated: string[] = [];
 
     let liveTrades = account.trades.slice();
     let liveBalance = BigInt(account.balance);
@@ -349,7 +375,12 @@ export async function checkMarginCalls() {
       const equity = liveBalance + totalUnrealizedPnlCents;
       const marginLevel = Number(equity * BigInt(100)) / Number(liveMarginUsed);
 
-      if (marginLevel >= stopOutLevel) break; // recovered
+      if (marginLevel >= stopOutLevel) {
+        // Above stop-out but below the broker's margin-call level: warn the
+        // client (at most once per account per MARGIN_CALL_REPEAT_MS).
+        if (iterations === 1 && marginLevel < marginCallLevel) await warnMarginCall(account, marginLevel);
+        break; // recovered
+      }
 
       if (ranked.length === 0) break; // no priceable trades, abort
 
@@ -387,8 +418,16 @@ export async function checkMarginCalls() {
         }
       }
 
+      if (closeResult?.closed) liquidated.push(worst.trade.id);
       // Drop the just-closed trade from the working set
       liveTrades = liveTrades.filter(t => t.id !== worst.trade.id);
+    }
+
+    if (liquidated.length > 0) {
+      notifyStopOut(account.user_id, liquidated);
+      void emailClient(account.tenant_id, account.user_id, 'Stop-out: positions closed',
+        `<p>Your margin level fell below ${stopOutLevel}%. ${liquidated.length} position(s) were closed automatically to protect your account.</p>`);
+      lastMarginCallAt.delete(account.id);
     }
 
     if (iterations >= MAX_LIQUIDATIONS_PER_TICK) {
@@ -627,6 +666,10 @@ async function closeTradeAtPrice(
         pnl_cents: pnlCents.toString(),
       },
     });
+    // Liquidations are reported once per account by the stop-out notification.
+    if (reason !== 'LIQUIDATED' && trade.user_id) {
+      notifyTradeClosed(trade.user_id, { symbol: trade.instrument?.symbol || '', side: trade.side, volume: trade.volume, reason, pnlCents });
+    }
   }
 
   return result;
@@ -732,6 +775,7 @@ async function fillPendingOrder(order: any, price: { bid: number; ask: number })
       side: order.side,
       executionPrice,
     }, `[PositionMonitor] Pending ${order.type} order filled`);
+    notifyOrderFilled(order.user_id, order.instrument.symbol, order.side, order.volume);
 
     // Sprint 5.4: cancel OCO sibling(s) on successful fill.
     if (order.oco_group_id) {

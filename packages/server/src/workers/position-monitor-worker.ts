@@ -14,6 +14,8 @@
  *
  * BullMQ-based job queueing is a follow-up — see ADR-007 (TBD).
  */
+import { startNotificationBus } from '../modules/notifications/bus';
+import { config } from '../config';
 import 'dotenv/config';
 import { logger } from '../shared/utils/index';
 import { prisma } from '../shared/database/prisma';
@@ -37,6 +39,8 @@ async function main() {
   // Position monitor needs live prices to decide SL/TP and liquidation
   priceEngine.start();
   logger.info('[Worker] Price engine started');
+  // Notifications (fills, SL/TP, margin call, stop-out) go to the API's sockets via Redis.
+  await startNotificationBus(config.REDIS_URL);
 
   startPositionMonitor();
   logger.info('[Worker] Position monitor running. Press Ctrl+C to stop.');

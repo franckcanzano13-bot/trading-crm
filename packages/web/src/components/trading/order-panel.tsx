@@ -49,7 +49,13 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
   // (account leverage capped by country × instrument). No fallback guess.
   const leverage = instrument?.leverage ?? 0;
   const marginEstimate = leverage > 0 ? vol * lotSize * ((bid + ask) / 2) / leverage : 0;
-  const pipValue = vol * lotSize * (instrument?.pip_size || 0.0001);
+  const pipValueQuote = vol * lotSize * (instrument?.pip_size || 0.0001);
+  const base = selectedSymbol.slice(0, 3);
+  const quote = selectedSymbol.slice(-3);
+  const mid = (bid + ask) / 2;
+  const pipValueUsd = quote === 'USD' ? pipValueQuote : base === 'USD' && mid > 0 ? pipValueQuote / mid : null;
+  const fmtSmall = (v: number) => v.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: v !== 0 && Math.abs(v) < 0.01 ? 4 : 2 });
+  const pipValueText = pipValueUsd !== null ? `$${fmtSmall(pipValueUsd)}` : `${fmtSmall(pipValueQuote)} ${quote}`;
   const amt = parseFloat(investAmount) || 0;
 
   // Convert between amount ($) and price for SL/TP
@@ -157,12 +163,8 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
       {/* Header with close */}
       <div className="flex items-center justify-between px-4 py-3 border-b border-border/50">
         <div>
-          <span className="text-sm font-bold">{displaySymbol}</span>
-          {price && (
-            <span className="text-[10px] text-muted-foreground ml-2">
-              {formatPrice(bid, decimals)} / {formatPrice(ask, decimals)}
-            </span>
-          )}
+          <span className="text-sm font-semibold">{displaySymbol}</span>
+          {instrument?.display_name && <span className="text-xs text-muted-foreground ml-2">{instrument.display_name}</span>}
         </div>
         {onClose && (
           <button onClick={onClose} className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-secondary/50 text-muted-foreground hover:text-foreground transition-colors">
@@ -176,22 +178,26 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
       <div className="flex-1 overflow-y-auto">
         <div className="px-4 py-4 space-y-5">
           {/* Buy / Sell toggle */}
-          <div className="flex bg-secondary/20 rounded-xl p-1">
+          <div className="grid grid-cols-2 gap-2">
             <button
               onClick={() => setSide('SELL')}
-              className={`flex-1 py-2 rounded-lg text-sm font-semibold transition-all ${
-                side === 'SELL' ? 'bg-sell text-white' : 'text-muted-foreground hover:text-foreground'
+              aria-pressed={side === 'SELL'}
+              className={`rounded-xl border px-3 py-2.5 text-left transition-colors ${
+                side === 'SELL' ? 'border-sell bg-sell/15' : 'border-border hover:border-sell/50'
               }`}
             >
-              {tr('Sell')}
+              <div className={`text-xs font-semibold ${side === 'SELL' ? 'text-sell' : 'text-muted-foreground'}`}>{tr('Sell')}</div>
+              <div className="text-base font-semibold tabular text-sell">{price ? formatPrice(bid, decimals) : '—'}</div>
             </button>
             <button
               onClick={() => setSide('BUY')}
-              className={`flex-1 py-2 rounded-lg text-sm font-semibold transition-all ${
-                side === 'BUY' ? 'bg-buy text-white' : 'text-muted-foreground hover:text-foreground'
+              aria-pressed={side === 'BUY'}
+              className={`rounded-xl border px-3 py-2.5 text-right transition-colors ${
+                side === 'BUY' ? 'border-buy bg-buy/15' : 'border-border hover:border-buy/50'
               }`}
             >
-              {tr('Buy')}
+              <div className={`text-xs font-semibold ${side === 'BUY' ? 'text-buy' : 'text-muted-foreground'}`}>{tr('Buy')}</div>
+              <div className="text-base font-semibold tabular text-buy">{price ? formatPrice(ask, decimals) : '—'}</div>
             </button>
           </div>
 
@@ -301,7 +307,7 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
               {/* Trade info */}
               <div className="space-y-2 py-2 border-y border-border/30">
                 <InfoRow label={tr('Required Margin')} value={`$${marginEstimate.toFixed(2)}`} />
-                <InfoRow label={tr('Pip Value')} value={`$${pipValue.toFixed(2)}`} />
+                <InfoRow label={tr('Pip Value')} value={pipValueText} />
                 <InfoRow label={tr('Leverage')} value={leverage > 0 ? `1:${leverage}` : '—'} />
               </div>
             </>

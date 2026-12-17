@@ -236,6 +236,9 @@ export const CLIENT_FR: Record<string, string> = {
 
   // ─── Trading terminal ───
   'Search instruments...': 'Rechercher un instrument…',
+  'Live prices': 'Prix en direct',
+  'Entry': 'Entrée',
+  'P&L': 'Gain / perte',
   'Available': 'Disponible',
   'Margin': 'Marge',
   'Connected': 'Connecté',

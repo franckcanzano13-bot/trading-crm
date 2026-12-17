@@ -223,7 +223,7 @@ export function ChartToolbar() {
 
       {/* Multi-screen Layout */}
       <div ref={layoutDD.ref} className="relative">
-        <button
+        <button title={tr('Multiscreen')} aria-label={tr('Multiscreen')}
           onClick={() => layoutDD.setOpen(!layoutDD.open)}
           className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors ${
             layoutDD.open ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:text-foreground hover:bg-secondary/30'
@@ -235,7 +235,7 @@ export function ChartToolbar() {
             <rect x="3" y="14" width="7" height="7" rx="1" />
             <rect x="14" y="14" width="7" height="7" rx="1" />
           </svg>
-          <span>{tr('Multiscreen')}</span>
+          <span className="hidden 2xl:inline">{tr('Multiscreen')}</span>
           <ChevronDown />
         </button>
         {layoutDD.open && (
@@ -257,14 +257,14 @@ export function ChartToolbar() {
       <Divider />
 
       {/* Cleaning */}
-      <button
+      <button title={tr('Cleaning')} aria-label={tr('Cleaning')}
         onClick={() => { clearIndicators(); }}
         className="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium text-muted-foreground hover:text-foreground hover:bg-secondary/30 transition-colors"
       >
         <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
           <path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
         </svg>
-        <span>{tr('Cleaning')}</span>
+        <span className="hidden 2xl:inline">{tr('Cleaning')}</span>
       </button>
 
       <Divider />

@@ -363,7 +363,7 @@ export function TradingChart({ symbol, timeframe, openPrice, stopLoss, takeProfi
         lineWidth: 1,
         lineStyle: 2, // dashed
         axisLabelVisible: true,
-        title: `Open ${tradeSide || ''}`,
+        title: `${tr('Entry')} ${tradeSide === 'BUY' ? tr('BUY') : tradeSide === 'SELL' ? tr('SELL') : ''}`.trim(),
       });
       priceLinesRef.current.push(openLine);
     }

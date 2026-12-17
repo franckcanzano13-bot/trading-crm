@@ -2,7 +2,7 @@ import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../../shared/database/prisma';
 import { tenantResolver } from '../../shared/middleware/tenant-resolver';
-import { requireAdmin } from '../../shared/middleware/auth';
+import { requireAdmin, requireBrokerAdmin } from '../../shared/middleware/auth';
 import { encrypt } from '../../shared/crypto';
 import { getTransporter, wrapEmailHtml } from '../notifications/mailer';
 
@@ -16,8 +16,34 @@ function replaceVariables(template: string, vars: Record<string, string>): strin
 // Phase 1.1: SMTP transporter + branded wrapper moved to notifications/mailer.ts
 // so password reset and other transactional emails share them.
 
+const httpsUrlOrEmpty = z.string().max(500).refine(
+  (v) => v === '' || /^https:\/\/[^\s"'<>]+$/i.test(v),
+  { message: 'Must be an https:// URL' },
+);
+
+/** Fields a broker admin may set. Anything else in the body is rejected. */
+export const BrokerConfigUpdateSchema = z.object({
+  company_name: z.string().trim().max(100).optional(),
+  logo_url: httpsUrlOrEmpty.optional(),
+  website: httpsUrlOrEmpty.optional(),
+  support_email: z.union([z.literal(''), z.string().trim().email().max(200)]).optional(),
+  support_phone: z.string().trim().max(40).regex(/^[+0-9 ().-]*$/, 'Digits, spaces and + ( ) . - only').optional(),
+  address: z.string().trim().max(300).optional(),
+  primary_color: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Colour must be #RRGGBB').optional(),
+  smtp_host: z.string().trim().max(200).optional(),
+  smtp_port: z.number().int().min(1).max(65535).optional(),
+  smtp_user: z.string().max(200).optional(),
+  smtp_pass: z.string().max(500).optional(),
+  smtp_from_name: z.string().max(100).optional(),
+  smtp_from_email: z.union([z.literal(''), z.string().trim().email().max(200)]).optional(),
+  smtp_secure: z.boolean().optional(),
+  ip_whitelist: z.string().max(2000).optional(),
+  sip_domain: z.string().trim().max(200).optional(),
+}).strict();
+
 export async function emailRoutes(fastify: FastifyInstance) {
   const auth = [tenantResolver, requireAdmin];
+  const adminOnly = [tenantResolver, requireBrokerAdmin];
 
   // ═══════════════════════════════════════
   // BROKER CONFIG
@@ -35,18 +61,17 @@ export async function emailRoutes(fastify: FastifyInstance) {
     reply.send({ data: { ...safe, smtp_pass: smtp_pass ? '***' : '' } });
   });
 
-  fastify.patch('/api/v1/crm/broker-config', { preHandler: auth }, async (request, reply) => {
+  // White-label (16 Dec 2026): the branding saved here is shown to every
+  // client of the broker, so it is validated and broker-admin only. The route
+  // used to write the whole request body into the row (any staff member could
+  // change the IP whitelist, or even tenant_id).
+  fastify.patch('/api/v1/crm/broker-config', { preHandler: adminOnly }, async (request, reply) => {
     const tenantId = request.tenantId!;
-    const body = (request.body ?? {}) as Record<string, unknown> & {
-      smtp_host?: string;
-      smtp_user?: string;
-      smtp_pass?: string;
-    };
-    // Only admin can update SMTP settings
-    const ud = request.userData || ({} as { sub?: string; role?: string });
-    if (ud.role !== 'admin' && (body.smtp_host || body.smtp_user || body.smtp_pass)) {
-      return reply.status(403).send({ error: 'Only admin can configure SMTP', code: 'FORBIDDEN' });
+    const parsed = BrokerConfigUpdateSchema.safeParse(request.body ?? {});
+    if (!parsed.success) {
+      return reply.status(400).send({ error: 'Validation failed', code: 'VALIDATION_ERROR', details: parsed.error.flatten() });
     }
+    const body = parsed.data;
     let config = await prisma.brokerConfig.findUnique({ where: { tenant_id: tenantId } });
     if (!config) {
       config = await prisma.brokerConfig.create({ data: { tenant_id: tenantId } });
@@ -55,6 +80,8 @@ export async function emailRoutes(fastify: FastifyInstance) {
     // If client sends an already-encrypted blob (rare), encrypt() is idempotent
     // only on plaintext, so we skip if it's already in v1 format.
     const dataToWrite = { ...body };
+    // '***' is the masked value this route returns: never store it.
+    if (dataToWrite.smtp_pass === '***') delete dataToWrite.smtp_pass;
     if (typeof dataToWrite.smtp_pass === 'string' && dataToWrite.smtp_pass !== '' && !dataToWrite.smtp_pass.startsWith('v1:')) {
       dataToWrite.smtp_pass = encrypt(dataToWrite.smtp_pass);
     }

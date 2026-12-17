@@ -206,7 +206,7 @@ export default function DealerPage() {
             </p>
           </div>
           <div className="relative z-10">
-            <p className="text-[10px] text-red-300/30">TradeXLabel Dealer Desk v1.0 — CONFIDENTIAL</p>
+            <p className="text-[10px] text-red-300/30">Dealer desk — confidential</p>
           </div>
         </div>
 

@@ -1,4 +1,5 @@
 'use client';
+import { useBrandStore } from '@/stores/brand-store';
 
 const FAQ_ITEMS = [
   {
@@ -35,14 +36,14 @@ const FAQ_ITEMS = [
   },
 ];
 
-const CONTACT_OPTIONS = [
-  { label: 'Live Chat', description: 'Get instant help from our support team', icon: 'chat', available: true },
-  { label: 'Email Support', description: 'support@tradexlabel.com', icon: 'email', available: true },
-  { label: 'Phone', description: '+1 (800) 123-4567', icon: 'phone', available: true },
-  { label: 'Knowledge Base', description: 'Browse articles and tutorials', icon: 'book', available: true },
-];
-
 export function ClientHelp() {
+  const brand = useBrandStore();
+  const contacts = [
+    brand.supportEmail && { label: 'Email Support', description: brand.supportEmail, icon: 'email', href: `mailto:${brand.supportEmail}`, external: false },
+    brand.supportPhone && { label: 'Phone', description: brand.supportPhone, icon: 'phone', href: `tel:${brand.supportPhone.replace(/[^+0-9]/g, '')}`, external: false },
+    brand.website && { label: 'Website', description: brand.website.replace(/^https:\/\//, ''), icon: 'book', href: brand.website, external: true },
+  ].filter(Boolean) as Array<{ label: string; description: string; icon: string; href: string; external: boolean }>;
+
   return (
     <div className="p-8 max-w-4xl mx-auto space-y-8">
       {/* Header */}
@@ -63,33 +64,35 @@ export function ClientHelp() {
         />
       </div>
 
-      {/* Contact Options */}
+      {/* Contact Options — White-label (16 Dec 2026): the broker's own support
+          contacts from its configuration. The old hard-coded TradeXLabel email,
+          fake phone number, dead "Live Chat" and "Knowledge Base" are gone. */}
       <div>
         <h2 className="text-lg font-semibold text-foreground mb-4">Contact Support</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {CONTACT_OPTIONS.map((option) => (
-            <button
-              key={option.label}
-              className="bg-card border border-border rounded-2xl p-5 text-left hover:border-primary/40 hover:shadow-md transition-all group"
-            >
-              <div className="flex items-start gap-4">
-                <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0 group-hover:bg-primary/20 transition-colors">
-                  <ContactIcon name={option.icon} />
+        {contacts.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Contact {brand.name} support through the channel they gave you when you opened your account.</p>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {contacts.map((option) => (
+              <a
+                key={option.label}
+                href={option.href}
+                {...(option.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                className="bg-card border border-border rounded-2xl p-5 text-left hover:border-primary/40 hover:shadow-md transition-all group"
+              >
+                <div className="flex items-start gap-4">
+                  <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0 group-hover:bg-primary/20 transition-colors">
+                    <ContactIcon name={option.icon} />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-sm font-semibold text-foreground">{option.label}</div>
+                    <div className="text-xs text-muted-foreground mt-0.5 break-all">{option.description}</div>
+                  </div>
                 </div>
-                <div>
-                  <div className="text-sm font-semibold text-foreground">{option.label}</div>
-                  <div className="text-xs text-muted-foreground mt-0.5">{option.description}</div>
-                  {option.available && (
-                    <span className="inline-flex items-center gap-1 mt-2 text-[10px] font-medium text-green-500">
-                      <span className="w-1.5 h-1.5 rounded-full bg-green-500" />
-                      Available now
-                    </span>
-                  )}
-                </div>
-              </div>
-            </button>
-          ))}
-        </div>
+              </a>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* FAQ */}

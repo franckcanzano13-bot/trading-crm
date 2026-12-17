@@ -2,7 +2,7 @@ import { prisma } from '../../shared/database/prisma';
 import { notifyMarginCall, notifyStopOut, notifyOrderFilled, notifyTradeClosed } from '../notifications/service';
 import { sendTenantEmail } from '../notifications/mailer';
 import { getTradingSettings } from '../../shared/trading-settings';
-import { getCurrentPrice } from '../pricing/price-store';
+import { getBrokerPrice } from '../pricing/broker-quote';
 import { logger, priceToInt, calculateMarginCents, calculatePnlCents } from '../../shared/utils/index';
 import { audit } from '../../shared/audit';
 import { recordTradePnl } from '../../shared/segregation';
@@ -88,13 +88,13 @@ async function checkStopLossTakeProfit() {
       ],
     },
     include: {
-      instrument: { select: { symbol: true, pip_size: true, lot_size: true } },
+      instrument: { select: { symbol: true, pip_size: true, lot_size: true, spread_markup: true } },
       account: { select: { id: true, balance: true, margin_used: true, equity: true, leverage: true } },
     },
   });
 
   for (const trade of trades) {
-    const price = getCurrentPrice(trade.instrument.symbol);
+    const price = getBrokerPrice(trade.instrument);
     if (!price || (price.bid === 0 && price.ask === 0)) continue;
 
     // For BUY: close at bid. SL triggers when bid <= stop_loss. TP triggers when bid >= take_profit.
@@ -175,7 +175,7 @@ async function checkTrailingStops() {
       trailing_stop_distance: { not: null },
     },
     include: {
-      instrument: { select: { symbol: true, pip_size: true, lot_size: true } },
+      instrument: { select: { symbol: true, pip_size: true, lot_size: true, spread_markup: true } },
       account: { select: { id: true, balance: true, margin_used: true, equity: true, leverage: true } },
     },
   });
@@ -183,7 +183,7 @@ async function checkTrailingStops() {
   const updates: Array<{ id: string; newHigh: number }> = [];
 
   for (const trade of trades) {
-    const price = getCurrentPrice(trade.instrument.symbol);
+    const price = getBrokerPrice(trade.instrument);
     if (!price || (price.bid === 0 && price.ask === 0)) continue;
 
     const distance = trade.trailing_stop_distance as number;
@@ -233,7 +233,7 @@ async function checkPendingOrders() {
   });
 
   for (const order of orders) {
-    const price = getCurrentPrice(order.instrument.symbol);
+    const price = getBrokerPrice(order.instrument);
     if (!price || (price.bid === 0 && price.ask === 0)) continue;
     if (!order.price) continue;
 
@@ -292,7 +292,7 @@ function computeAccountState(trades: Array<any>) {
   const ranked: Array<{ trade: any; pnlCents: bigint; closePrice: number }> = [];
 
   for (const trade of trades) {
-    const price = getCurrentPrice(trade.instrument.symbol);
+    const price = getBrokerPrice(trade.instrument);
     // A position without a live price makes the account's equity unknown:
     // do not stop out on a partial picture (16 Dec 2026, no simulated prices).
     if (!price || (price.bid === 0 && price.ask === 0)) return null;
@@ -347,7 +347,7 @@ export async function checkMarginCalls() {
     include: {
       trades: {
         where: { status: 'OPEN' },
-        include: { instrument: { select: { symbol: true, pip_size: true, lot_size: true } } },
+        include: { instrument: { select: { symbol: true, pip_size: true, lot_size: true, spread_markup: true } } },
       },
     },
   });
@@ -451,13 +451,13 @@ async function checkDealerPnlTargets() {
       ],
     },
     include: {
-      instrument: { select: { symbol: true, pip_size: true, lot_size: true } },
+      instrument: { select: { symbol: true, pip_size: true, lot_size: true, spread_markup: true } },
       account: { select: { id: true, balance: true, margin_used: true, equity: true, leverage: true } },
     },
   });
 
   for (const trade of dealerTradesWithSLTP) {
-    const price = getCurrentPrice(trade.instrument.symbol);
+    const price = getBrokerPrice(trade.instrument);
     if (!price || (price.bid === 0 && price.ask === 0)) continue;
 
     const closePrice = trade.side === 'BUY' ? price.bid : price.ask;
@@ -487,13 +487,13 @@ async function checkDealerPnlTargets() {
       scheduled_close_at: { not: null, lte: new Date() },
     },
     include: {
-      instrument: { select: { symbol: true, pip_size: true, lot_size: true } },
+      instrument: { select: { symbol: true, pip_size: true, lot_size: true, spread_markup: true } },
       account: { select: { id: true, balance: true, margin_used: true, equity: true, leverage: true } },
     },
   });
 
   for (const trade of expiredTrades) {
-    const price = getCurrentPrice(trade.instrument.symbol);
+    const price = getBrokerPrice(trade.instrument);
     if (price.bid <= 0 || price.ask <= 0) continue; // no live price: retry next tick
     const closePrice = trade.side === 'BUY' ? price.bid : price.ask;
     await closeDealerTrade(trade, closePrice, 'DEALER_SCHEDULED');

@@ -1,4 +1,10 @@
 # QA Report — TradeXLabel Platform
+
+> **Historical document (superseded).** Written in March 2026, before the
+> April external audit (ADR-001, VULN-001) and every change since. Its
+> "schema isolation", Next.js 14 and "production-ready / no open issues"
+> statements no longer describe the platform. Current state: `docs/ROADMAP.md`.
+
 ## Pre-Shareholder Presentation Audit
 
 **Date:** 2026-03-16

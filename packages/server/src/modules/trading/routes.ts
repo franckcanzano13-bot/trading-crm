@@ -133,8 +133,8 @@ export async function tradingRoutes(fastify: FastifyInstance) {
     }
 
     // Live price only: no close on a stale or missing quote.
-    const { getCurrentPrice } = await import('../pricing/price-store');
-    const currentPrice = getCurrentPrice(trade.symbol);
+    const { getBrokerPrice } = await import('../pricing/broker-quote');
+    const currentPrice = getBrokerPrice(trade);
     if (currentPrice.bid <= 0 || currentPrice.ask <= 0) {
       return reply.status(503).send({ error: `No live price for ${trade.symbol}: trading is suspended until the market data feed recovers`, code: 'PRICE_UNAVAILABLE' });
     }
@@ -247,8 +247,8 @@ export async function tradingRoutes(fastify: FastifyInstance) {
     }
 
     // Validate SL/TP direction
-    const { getCurrentPrice } = await import('../pricing/price-store');
-    const currentPrice = getCurrentPrice(trade.symbol);
+    const { getBrokerPrice } = await import('../pricing/broker-quote');
+    const currentPrice = getBrokerPrice(trade);
     if (currentPrice.bid <= 0 || currentPrice.ask <= 0) {
       return reply.status(503).send({ error: `No live price for ${trade.symbol}: trading is suspended until the market data feed recovers`, code: 'PRICE_UNAVAILABLE' });
     }

@@ -1,5 +1,11 @@
 # QA REPORT — ROUND 2 (Enterprise Audit)
 
+> **Historical document (superseded).** Written in March 2026, before the
+> April external audit (ADR-001, VULN-001) and every change since. Its
+> "schema isolation", Next.js 14 and "production-ready / no open issues"
+> statements no longer describe the platform. Current state: `docs/ROADMAP.md`.
+
+
 **Platform**: TradeXLabel Trading Platform
 **Date**: 2026-03-17
 **Auditor**: CTO AI (Claude Opus 4.6)

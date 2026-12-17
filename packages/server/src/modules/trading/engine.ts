@@ -5,6 +5,7 @@ import { prisma } from '../../shared/database/prisma';
 import { priceToInt, calculateMarginCents, logger } from '../../shared/utils/index';
 import { getCurrentPrice, PriceUnavailableError } from '../pricing/price-store';
 import { clampLeverage } from '../../shared/compliance/leverage-caps';
+import { getTradingSettings } from '../../shared/trading-settings';
 import type { CreateOrderInput } from '@tradexlabel/shared';
 
 export interface ExecuteOrderParams {
@@ -24,8 +25,29 @@ export interface ExecuteOrderParams {
  * Executes market orders at current price + spread.
  * Creates pending orders for limit/stop types.
  */
+/** A broker limit refused the order (volume or number of positions). */
+export class TradingLimitError extends Error {
+  constructor(readonly code: 'VOLUME_LIMIT' | 'POSITION_LIMIT', message: string) {
+    super(message);
+    this.name = 'TradingLimitError';
+  }
+}
+
 export async function executeOrder(params: ExecuteOrderParams) {
-  const { tenantQuery, userId, instrument, order } = params;
+  const { tenantQuery, tenantId, userId, instrument, order } = params;
+
+  // Broker limits (tenant.config.trading), 16 Dec 2026: stored, never enforced before.
+  const settings = await getTradingSettings(tenantId);
+  if (order.volume > settings.max_volume_per_trade) {
+    throw new TradingLimitError('VOLUME_LIMIT', `Maximum ${settings.max_volume_per_trade} lots per order`);
+  }
+  const [openTrades, pendingOrders] = await Promise.all([
+    prisma.trade.count({ where: { tenant_id: tenantId, user_id: userId, status: 'OPEN' } }),
+    prisma.order.count({ where: { tenant_id: tenantId, user_id: userId, status: 'PENDING' } }),
+  ]);
+  if (openTrades + pendingOrders >= settings.max_positions) {
+    throw new TradingLimitError('POSITION_LIMIT', `Maximum ${settings.max_positions} open positions and pending orders`);
+  }
 
   if (order.type === 'MARKET') {
     return executeMarketOrder(params);
@@ -73,11 +95,14 @@ async function executeMarketOrder(params: ExecuteOrderParams) {
 
   // Sprint 2.5: ESMA / FCA / ASIC leverage cap by client jurisdiction × instrument
   const user = await prisma.user.findFirst({ where: { id: userId, tenant_id: tenantId }, select: { country: true } });
+  // Account leverage, within the broker's maximum, then capped by the
+  // client's country × instrument.
+  const brokerMaxLeverage = (await getTradingSettings(tenantId)).max_leverage;
   const leverageCheck = clampLeverage(
     user?.country || '',
     instrument.symbol,
     instrument.type,
-    account.leverage,
+    Math.min(account.leverage, brokerMaxLeverage),
   );
   if (leverageCheck.capped) {
     logger.warn({

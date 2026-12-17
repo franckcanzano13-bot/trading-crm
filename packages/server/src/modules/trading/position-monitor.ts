@@ -1,4 +1,5 @@
 import { prisma } from '../../shared/database/prisma';
+import { getTradingSettings } from '../../shared/trading-settings';
 import { getCurrentPrice } from '../pricing/price-store';
 import { logger, priceToInt, calculateMarginCents, calculatePnlCents } from '../../shared/utils/index';
 import { audit } from '../../shared/audit';
@@ -17,7 +18,7 @@ import { recordTradePnl } from '../../shared/segregation';
 // Auditor flagged 1s as too slow for crypto volatility.
 // Configurable via env to allow tuning under load.
 const MONITOR_INTERVAL_MS = Number(process.env.MONITOR_INTERVAL_MS) || 250;
-const STOP_OUT_LEVEL = 50; // 50% margin level = liquidation
+// Stop-out level is per broker (tenant.config.trading.stop_out_level, default 50 %).
 
 let intervalHandle: NodeJS.Timeout | null = null;
 
@@ -309,11 +310,12 @@ function computeAccountState(trades: Array<any>) {
 
 /**
  * EXEC-003: Cascade liquidation. Close worst-first trades repeatedly within
- * a single tick until margin level recovers above STOP_OUT_LEVEL or there are
+ * a single tick until margin level recovers above the broker's stop-out level or there are
  * no positions left. Prevents the 1-trade-per-second cap that exposed clients
  * during crashes (10 positions × 1s = 10s of further losses).
  */
-async function checkMarginCalls() {
+/** Exported for tests. */
+export async function checkMarginCalls() {
   // tenant-scope: background worker scans every tenant; each row carries tenant_id downstream
   const accounts = await prisma.account.findMany({
     where: { margin_used: { gt: 0 } },
@@ -329,6 +331,7 @@ async function checkMarginCalls() {
 
   for (const account of accounts) {
     if (account.trades.length === 0) continue;
+    const stopOutLevel = (await getTradingSettings(account.tenant_id)).stop_out_level;
 
     let liveTrades = account.trades.slice();
     let liveBalance = BigInt(account.balance);
@@ -346,7 +349,7 @@ async function checkMarginCalls() {
       const equity = liveBalance + totalUnrealizedPnlCents;
       const marginLevel = Number(equity * BigInt(100)) / Number(liveMarginUsed);
 
-      if (marginLevel >= STOP_OUT_LEVEL) break; // recovered
+      if (marginLevel >= stopOutLevel) break; // recovered
 
       if (ranked.length === 0) break; // no priceable trades, abort
 

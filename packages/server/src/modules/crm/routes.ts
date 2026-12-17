@@ -1,4 +1,5 @@
 import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
+import { getTradingSettings } from '../../shared/trading-settings';
 import { z } from 'zod';
 import pino from 'pino';
 import { prisma } from '../../shared/database/prisma';
@@ -373,6 +374,7 @@ export async function crmRoutes(fastify: FastifyInstance) {
     const temporaryPassword = password ? undefined : generateTemporaryPassword();
     // Sprint 8.3: use the same bcrypt as auth/routes.ts.
     const hash = await bcrypt.hash(password || temporaryPassword!, BCRYPT_SALT_ROUNDS);
+    const tradingSettings = await getTradingSettings(tenantId);
     const depositCents = deposit_amount ? Math.round(deposit_amount * 100) : 0;
 
     // Sprint 8.4: user + account + FTD transaction + segregation ledger + lead
@@ -395,6 +397,7 @@ export async function crmRoutes(fastify: FastifyInstance) {
         email_verified_at: new Date(),
       });
       const account = await tq.createAccount(user.id, {
+        leverage: tradingSettings.default_leverage,
         currency: 'USD',
         balance: BigInt(depositCents),
         equity: BigInt(depositCents),

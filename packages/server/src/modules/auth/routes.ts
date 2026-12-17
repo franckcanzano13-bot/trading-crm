@@ -1,4 +1,5 @@
 import { FastifyInstance } from 'fastify';
+import { getTradingSettings } from '../../shared/trading-settings';
 import bcrypt from 'bcrypt';
 import { RegisterSchema, LoginSchema, BCRYPT_SALT_ROUNDS, TERMS_VERSION } from '@tradexlabel/shared';
 import { tenantResolver } from '../../shared/middleware/tenant-resolver';
@@ -43,7 +44,7 @@ export async function authRoutes(fastify: FastifyInstance) {
     const user = await tq.createUser({ email, password_hash: passwordHash, name, terms_accepted_at: new Date(), terms_version: TERMS_VERSION });
 
     // Create default trading account
-    const account = await tq.createAccount(user.id);
+    const account = await tq.createAccount(user.id, { leverage: (await getTradingSettings(request.tenantId!)).default_leverage });
 
     // Phase 1.2: confirmation email (24 h link). Trading stays locked until
     // the address is confirmed, unless the broker opted out in tenant.config.

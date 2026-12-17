@@ -12,6 +12,7 @@ import { ClientProfile } from '@/components/client/client-profile';
 import { ClientHelp } from '@/components/client/client-help';
 import { TradingTerminal } from '@/components/trading/trading-terminal';
 import { TraderNotifications } from '@/components/notifications/trader-notifications';
+import { MobileTabBar } from '@/components/mobile/mobile-tab-bar';
 
 export function ClientLayout() {
   useClientLanguage(); // 17 Dec 2026: English / French (stores/language-store)
@@ -30,9 +31,10 @@ export function ClientLayout() {
   const content = currentPage === 'trade' || (isDealerManaged && currentPage === 'dashboard')
     ? <TradingTerminal />
     : (
-      <div className="h-screen flex overflow-hidden">
-        <ClientSidebar />
-        <main className="flex-1 overflow-y-auto bg-background">
+      <div className="h-[100dvh] flex overflow-hidden">
+        {/* Phones use the bottom tab bar instead (17 Dec 2026). */}
+        <div className="hidden md:flex"><ClientSidebar /></div>
+        <main className="flex-1 overflow-y-auto bg-background pb-20 md:pb-0">
           {currentPage === 'dashboard' && <ClientDashboard />}
           {currentPage === 'deposit' && <ClientDeposit />}
           {currentPage === 'history' && <ClientHistory />}
@@ -47,6 +49,7 @@ export function ClientLayout() {
   return (
     <>
       {content}
+      <MobileTabBar />
       <TraderNotifications />
     </>
   );

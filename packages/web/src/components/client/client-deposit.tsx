@@ -1,4 +1,5 @@
 'use client';
+import { useBrandStore } from '@/stores/brand-store';
 import { useEffect, useState } from 'react';
 import { useAuthStore } from '@/stores/auth-store';
 import { accountApi, withdrawalApi, depositApi } from '@/lib/api';
@@ -6,13 +7,16 @@ import { formatCurrency } from '@/lib/utils';
 
 const QUICK_AMOUNTS = [100, 250, 500, 1000, 2500, 5000];
 
+// No payment is taken on the platform (16 Dec 2026): the client pays the
+// broker directly, declares the payment here, and the broker credits the
+// account after confirming receipt. These are only labels for that
+// declaration; the old fee / "Instant" badges promised a service that does
+// not exist.
 const PAYMENT_METHODS = [
   {
     id: 'card',
-    name: 'Credit / Debit Card',
-    description: 'Visa, Mastercard, Amex',
-    fee: '0%',
-    time: 'Instant',
+    name: 'Card',
+    description: 'Card payment to the broker',
     icon: (
       <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25v10.5A2.25 2.25 0 004.5 19.5z" />
@@ -23,8 +27,6 @@ const PAYMENT_METHODS = [
     id: 'bank',
     name: 'Bank Transfer',
     description: 'SWIFT / SEPA',
-    fee: '0%',
-    time: '1-3 days',
     icon: (
       <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M12 21v-8.25M15.75 21v-8.25M8.25 21v-8.25M3 9l9-6 9 6m-1.5 12V10.332A48.36 48.36 0 0012 9.75c-2.551 0-5.056.2-7.5.582V21M3 21h18M12 6.75h.008v.008H12V6.75z" />
@@ -35,8 +37,6 @@ const PAYMENT_METHODS = [
     id: 'crypto',
     name: 'Crypto (USDT)',
     description: 'TRC-20 / ERC-20',
-    fee: '0%',
-    time: '~15 min',
     icon: (
       <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M20.893 13.393l-1.135-1.135a2.252 2.252 0 01-.421-.585l-1.08-2.16a.414.414 0 00-.663-.107.827.827 0 01-.812.21l-1.273-.363a.89.89 0 00-.738 1.595l.587.39c.59.395.674 1.23.172 1.732l-.2.2c-.211.212-.33.498-.33.796v.41c0 .409-.11.809-.32 1.158l-1.315 2.191a2.11 2.11 0 01-1.81 1.025 1.055 1.055 0 01-1.055-1.055v-1.172c0-.92-.56-1.747-1.414-2.089l-.655-.261a2.25 2.25 0 01-1.383-2.46l.007-.042a2.25 2.25 0 01.29-.787l.09-.15a2.25 2.25 0 012.37-1.048l1.178.236a1.125 1.125 0 001.302-.795l.208-.73a1.125 1.125 0 00-.578-1.315l-.665-.332-.091.091a2.25 2.25 0 01-1.591.659h-.18c-.249 0-.487.1-.662.274a.931.931 0 01-1.458-1.137l1.411-2.353a2.25 2.25 0 00.286-.76M11.25 2.25L12 2.25" />
@@ -46,10 +46,8 @@ const PAYMENT_METHODS = [
   },
   {
     id: 'ewallet',
-    name: 'E-Wallet',
-    description: 'Skrill, Neteller, PayPal',
-    fee: '0%',
-    time: 'Instant',
+    name: 'Other',
+    description: 'Any other method agreed with the broker',
     icon: (
       <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M21 12a2.25 2.25 0 00-2.25-2.25H15a3 3 0 11-6 0H5.25A2.25 2.25 0 003 12m18 0v6a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 18v-6m18 0V9M3 12V9m18 0a2.25 2.25 0 00-2.25-2.25H5.25A2.25 2.25 0 003 9m18 0V6a2.25 2.25 0 00-2.25-2.25H5.25A2.25 2.25 0 003 6v3" />
@@ -60,6 +58,7 @@ const PAYMENT_METHODS = [
 
 export function ClientDeposit() {
   const { token, tenantId } = useAuthStore();
+  const brand = useBrandStore();
   const [tab, setTab] = useState<'deposit' | 'withdraw'>('deposit');
   const [amount, setAmount] = useState('');
   const [method, setMethod] = useState('card');
@@ -288,16 +287,6 @@ export function ClientDeposit() {
                     {pm.name}
                   </span>
                   <span className="text-[11px] text-muted-foreground mt-0.5">{pm.description}</span>
-
-                  {/* Fee & time badges */}
-                  <div className="flex items-center gap-2 mt-3">
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-buy/10 text-buy text-[10px] font-semibold">
-                      Fee: {pm.fee}
-                    </span>
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-secondary/60 text-muted-foreground text-[10px] font-medium">
-                      {pm.time}
-                    </span>
-                  </div>
                 </button>
               );
             })}
@@ -314,10 +303,6 @@ export function ClientDeposit() {
             <div className="flex items-center justify-between text-sm mt-2">
               <span className="text-muted-foreground">Method</span>
               <span className="font-medium">{selectedMethod?.name}</span>
-            </div>
-            <div className="flex items-center justify-between text-sm mt-2">
-              <span className="text-muted-foreground">Fee</span>
-              <span className="font-medium text-buy">{selectedMethod?.fee}</span>
             </div>
             <div className="border-t border-border mt-3 pt-3 flex items-center justify-between">
               <span className="text-sm font-semibold text-muted-foreground">You {tab === 'deposit' ? 'pay' : 'receive'}</span>
@@ -396,10 +381,10 @@ export function ClientDeposit() {
             <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v.01M12 12a1.5 1.5 0 00-1.138.541l-.002.003A1.5 1.5 0 0012 15h.008" />
             <circle cx="12" cy="12" r="9" />
           </svg>
-          <p className="text-[11px] text-muted-foreground/60 leading-relaxed">
+          <p className="text-xs text-muted-foreground leading-relaxed">
             {tab === 'deposit'
-              ? 'Deposits are processed instantly for cards and e-wallets. Bank transfers may take 1-3 business days. All transactions are encrypted and secure.'
-              : 'Withdrawals are processed within 1-3 business days. Minimum withdrawal: $50. Funds are returned to the original payment method.'}
+              ? `Pay ${brand.name} using the payment details they gave you${brand.supportEmail ? ` (ask ${brand.supportEmail} if you do not have them)` : ''}, then declare the payment here with its reference. Your balance is credited once ${brand.name} confirms it received the funds.`
+              : `Withdrawal requests are reviewed by ${brand.name}, who sends the payment. Minimum withdrawal: $50.`}
           </p>
         </div>
       </form>

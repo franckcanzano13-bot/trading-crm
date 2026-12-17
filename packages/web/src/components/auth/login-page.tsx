@@ -1,4 +1,5 @@
 'use client';
+import { BrandMark, BrandName } from '@/components/brand/brand-mark';
 import { useState } from 'react';
 import { useResolvedTenant } from '@/hooks/use-resolved-tenant';
 import { useAuthStore } from '@/stores/auth-store';
@@ -56,12 +57,10 @@ export function LoginPage() {
 
         <div className="relative z-10">
           <div className="flex items-center gap-3 mb-2">
-            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center shadow-lg shadow-blue-500/25">
-              <span className="text-sm font-black text-white tracking-tight">TX</span>
-            </div>
-            <span className="text-xl font-bold">TradeXLabel</span>
+            <BrandMark size="lg" />
+            <BrandName className="text-xl font-bold" />
           </div>
-          <p className="text-sm sidebar-muted mt-1">Enterprise Trading Platform</p>
+          <p className="text-sm sidebar-muted mt-1">Online trading</p>
         </div>
 
         <div className="relative z-10 space-y-8">
@@ -71,23 +70,19 @@ export function LoginPage() {
               <span className="text-blue-400">Grow faster.</span>
             </h2>
             <p className="sidebar-muted text-sm mt-3 leading-relaxed max-w-sm">
-              Trade forex, gold, silver and crypto with institutional-grade execution.
+              Trade forex, gold, silver and crypto with real-time prices.
             </p>
           </div>
 
+          {/* What is actually offered (16 Dec 2026). The old "500+ instruments,
+              0.1 ms execution, 1:500 leverage" figures were invented. */}
           <div className="flex gap-6">
-            <div>
-              <div className="text-2xl font-bold text-blue-400">500+</div>
-              <div className="text-[11px] sidebar-muted">Instruments</div>
-            </div>
-            <div>
-              <div className="text-2xl font-bold text-green-400">0.1ms</div>
-              <div className="text-[11px] sidebar-muted">Execution</div>
-            </div>
-            <div>
-              <div className="text-2xl font-bold text-amber-400">1:500</div>
-              <div className="text-[11px] sidebar-muted">Leverage</div>
-            </div>
+            {[['Forex', 'Major pairs'], ['Metals', 'Gold, silver'], ['Crypto', 'Trades 24/7']].map(([title, sub]) => (
+              <div key={title}>
+                <div className="text-2xl font-bold text-primary">{title}</div>
+                <div className="text-[11px] sidebar-muted">{sub}</div>
+              </div>
+            ))}
           </div>
         </div>
 
@@ -104,10 +99,8 @@ export function LoginPage() {
           {/* Mobile logo */}
           <div className="text-center mb-8 lg:hidden">
             <div className="inline-flex items-center gap-2.5 mb-2">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center shadow-lg">
-                <span className="text-sm font-black text-white">TX</span>
-              </div>
-              <span className="text-lg font-bold text-foreground">TradeXLabel</span>
+              <BrandMark size="md" />
+              <BrandName className="text-lg font-bold text-foreground" />
             </div>
             <p className="text-xs text-muted-foreground">
               {mode === 'login' ? 'Sign in to start trading' : 'Create your trading account'}

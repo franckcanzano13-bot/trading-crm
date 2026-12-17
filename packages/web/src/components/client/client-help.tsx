@@ -1,4 +1,5 @@
 'use client';
+import { useBrandStore } from '@/stores/brand-store';
 
 const FAQ_ITEMS = [
   {
@@ -7,15 +8,7 @@ const FAQ_ITEMS = [
   },
   {
     question: 'How do I deposit funds?',
-    answer: 'Go to the Funds page from the sidebar, choose your preferred payment method and enter the amount.',
-  },
-  {
-    question: 'What is copy trading?',
-    answer: 'Copy trading allows you to automatically replicate the trades of experienced traders. Visit the Copy Trading section to browse top performers.',
-  },
-  {
-    question: 'How do I set price alerts?',
-    answer: 'Go to Price Alerts, select an instrument, set your target price and condition (above/below), and we\'ll notify you when it triggers.',
+    answer: 'Pay your broker using the payment details they gave you, then declare the payment on the Funds page with its reference. Your balance is credited once the broker confirms it received the funds.',
   },
   {
     question: 'What leverage is available?',
@@ -27,22 +20,22 @@ const FAQ_ITEMS = [
   },
   {
     question: 'How long do withdrawals take?',
-    answer: 'Withdrawal processing times vary by method. Bank transfers take 1-3 business days, while crypto withdrawals are typically processed within 1 hour.',
+    answer: 'Request a withdrawal on the Funds page. Your broker reviews the request and sends the payment; the time depends on the broker and the payment method.',
   },
   {
     question: 'How do I change my password?',
-    answer: 'Go to Settings > Security section and click "Change Password" to update your credentials.',
+    answer: 'Go to Settings > Security and click "Change": we email you a link to set a new password.',
   },
 ];
 
-const CONTACT_OPTIONS = [
-  { label: 'Live Chat', description: 'Get instant help from our support team', icon: 'chat', available: true },
-  { label: 'Email Support', description: 'support@tradexlabel.com', icon: 'email', available: true },
-  { label: 'Phone', description: '+1 (800) 123-4567', icon: 'phone', available: true },
-  { label: 'Knowledge Base', description: 'Browse articles and tutorials', icon: 'book', available: true },
-];
-
 export function ClientHelp() {
+  const brand = useBrandStore();
+  const contacts = [
+    brand.supportEmail && { label: 'Email Support', description: brand.supportEmail, icon: 'email', href: `mailto:${brand.supportEmail}`, external: false },
+    brand.supportPhone && { label: 'Phone', description: brand.supportPhone, icon: 'phone', href: `tel:${brand.supportPhone.replace(/[^+0-9]/g, '')}`, external: false },
+    brand.website && { label: 'Website', description: brand.website.replace(/^https:\/\//, ''), icon: 'book', href: brand.website, external: true },
+  ].filter(Boolean) as Array<{ label: string; description: string; icon: string; href: string; external: boolean }>;
+
   return (
     <div className="p-8 max-w-4xl mx-auto space-y-8">
       {/* Header */}
@@ -63,33 +56,35 @@ export function ClientHelp() {
         />
       </div>
 
-      {/* Contact Options */}
+      {/* Contact Options — White-label (16 Dec 2026): the broker's own support
+          contacts from its configuration. The old hard-coded TradeXLabel email,
+          fake phone number, dead "Live Chat" and "Knowledge Base" are gone. */}
       <div>
         <h2 className="text-lg font-semibold text-foreground mb-4">Contact Support</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {CONTACT_OPTIONS.map((option) => (
-            <button
-              key={option.label}
-              className="bg-card border border-border rounded-2xl p-5 text-left hover:border-primary/40 hover:shadow-md transition-all group"
-            >
-              <div className="flex items-start gap-4">
-                <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0 group-hover:bg-primary/20 transition-colors">
-                  <ContactIcon name={option.icon} />
+        {contacts.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Contact {brand.name} support through the channel they gave you when you opened your account.</p>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {contacts.map((option) => (
+              <a
+                key={option.label}
+                href={option.href}
+                {...(option.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                className="bg-card border border-border rounded-2xl p-5 text-left hover:border-primary/40 hover:shadow-md transition-all group"
+              >
+                <div className="flex items-start gap-4">
+                  <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0 group-hover:bg-primary/20 transition-colors">
+                    <ContactIcon name={option.icon} />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-sm font-semibold text-foreground">{option.label}</div>
+                    <div className="text-xs text-muted-foreground mt-0.5 break-all">{option.description}</div>
+                  </div>
                 </div>
-                <div>
-                  <div className="text-sm font-semibold text-foreground">{option.label}</div>
-                  <div className="text-xs text-muted-foreground mt-0.5">{option.description}</div>
-                  {option.available && (
-                    <span className="inline-flex items-center gap-1 mt-2 text-[10px] font-medium text-green-500">
-                      <span className="w-1.5 h-1.5 rounded-full bg-green-500" />
-                      Available now
-                    </span>
-                  )}
-                </div>
-              </div>
-            </button>
-          ))}
-        </div>
+              </a>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* FAQ */}
@@ -115,15 +110,6 @@ export function ClientHelp() {
         </div>
       </div>
 
-      {/* Footer */}
-      <div className="bg-card border border-border rounded-2xl p-6 text-center">
-        <p className="text-sm text-muted-foreground">
-          Can&apos;t find what you&apos;re looking for?
-        </p>
-        <button className="mt-3 px-6 py-2.5 bg-primary text-primary-foreground rounded-xl text-sm font-semibold hover:opacity-90 transition-opacity">
-          Contact Support
-        </button>
-      </div>
     </div>
   );
 }

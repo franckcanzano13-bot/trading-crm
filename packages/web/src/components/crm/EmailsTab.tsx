@@ -1,4 +1,5 @@
 'use client';
+import { useState } from 'react';
 import { crmApi } from '@/lib/api';
 import { fmtDate, PlusIcon } from './helpers';
 
@@ -15,6 +16,7 @@ export function EmailsTab({
   tenantId: string;
   onShowTemplateEditor: (template: any | null) => void;
 }) {
+  const [configMsg, setConfigMsg] = useState('');
   const VARS = ['{{first_name}}', '{{last_name}}', '{{full_name}}', '{{email}}', '{{phone}}', '{{company_name}}', '{{website}}', '{{support_email}}'];
   return (
     <div className="space-y-6">
@@ -43,7 +45,6 @@ export function EmailsTab({
               <div key={f.key}>
                 <label className="text-[10px] text-muted-foreground mb-1 block">{f.label}</label>
                 <input value={brokerConfig[f.key] || ''} onChange={e => setBrokerConfig({ ...brokerConfig, [f.key]: e.target.value })}
-                  onBlur={() => crmApi.updateBrokerConfig(token, tenantId, { [Object.keys({ [brokerConfig]: 0 })[0]]: undefined, ...{ [Object.entries(brokerConfig).find(([k]) => k === 'tenant_id')?.[0] || '']: undefined }, [brokerConfig.tenant_id ? '' : 'x']: undefined }). catch(() => {})}
                   className="w-full bg-background border border-border rounded-lg px-3 py-1.5 text-[11px] focus:outline-none focus:ring-1 focus:ring-primary/30" />
               </div>
             ))}
@@ -63,8 +64,24 @@ export function EmailsTab({
                 className="w-full bg-background border border-border rounded-lg px-3 py-1.5 text-[11px] focus:outline-none focus:ring-1 focus:ring-primary/30" />
             </div>
           </div>
-          <button onClick={async () => { const { id, created_at, updated_at, ...rest } = brokerConfig; await crmApi.updateBrokerConfig(token, tenantId, rest); }}
-            className="mt-3 text-[10px] px-4 py-1.5 rounded-lg bg-primary/15 text-primary font-semibold hover:bg-primary/25">Save Config</button>
+          <div className="mt-3 flex items-center gap-3">
+            <button onClick={async () => {
+              // Only the editable fields (the server rejects anything else);
+              // the masked SMTP password '***' is left out so it is not overwritten.
+              const editable = ['company_name', 'logo_url', 'website', 'support_email', 'support_phone', 'primary_color',
+                'smtp_host', 'smtp_user', 'smtp_from_email', 'ip_whitelist', 'sip_domain'] as const;
+              const payload = Object.fromEntries(editable.map(k => [k, brokerConfig[k] ?? '']));
+              try {
+                const saved = await crmApi.updateBrokerConfig(token, tenantId, payload);
+                setBrokerConfig(saved);
+                setConfigMsg('Saved');
+              } catch (e) {
+                setConfigMsg((e as Error).message || 'Save failed');
+              }
+            }}
+              className="text-[10px] px-4 py-1.5 rounded-lg bg-primary/15 text-primary font-semibold hover:bg-primary/25">Save Config</button>
+            {configMsg && <span role="status" className="text-[10px] text-muted-foreground">{configMsg}</span>}
+          </div>
         </div>
       )}
 

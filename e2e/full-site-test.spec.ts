@@ -203,34 +203,20 @@ test.describe('Full Site E2E Test', () => {
     console.log('✓ Navigated back to client area');
   });
 
-  test('8. Social Feed page', async () => {
-    const feedBtn = page.locator('button:has-text("Social Feed")').first();
-    if (await feedBtn.isVisible()) {
-      await feedBtn.click();
-      await page.waitForTimeout(1000);
-    }
-
-    // Check feed elements (placeholder text on textarea)
-    const feedContentVisible = await page.locator('textarea[placeholder*="Share a trade idea"]').first().isVisible().catch(() => false);
-    const postsVisible = await page.locator('[class*="card"]').first().isVisible().catch(() => false);
-    console.log(`  Feed - Composer: ${feedContentVisible}, Posts: ${postsVisible}`);
-
-    await page.screenshot({ path: 'e2e/screenshots/feed.png', fullPage: false });
-    console.log('✓ Social Feed page checked');
+  test('8. Social Feed is hidden (mock page, not built)', async () => {
+    // 16 Dec 2026: social feed, copy trading and price alerts were front-end
+    // mock-ups with invented data; they must not be reachable by clients.
+    const btn = page.locator('button:has-text("Social Feed")');
+    expect(await btn.count()).toBe(0);
+    console.log('✓ Social Feed not offered');
   });
 
-  test('9. Copy Trading page', async () => {
-    const copyBtn = page.locator('button:has-text("Copy Trading")').first();
-    if (await copyBtn.isVisible()) {
-      await copyBtn.click();
-      await page.waitForTimeout(1000);
-    }
-
-    const tradersVisible = await page.locator('text=Copy Trader').first().isVisible().catch(() => false);
-    console.log(`  Copy - Traders visible: ${tradersVisible}`);
-
-    await page.screenshot({ path: 'e2e/screenshots/copy.png', fullPage: false });
-    console.log('✓ Copy Trading page checked');
+  test('9. Copy Trading is hidden (mock page, not built)', async () => {
+    // 16 Dec 2026: social feed, copy trading and price alerts were front-end
+    // mock-ups with invented data; they must not be reachable by clients.
+    const btn = page.locator('button:has-text("Copy Trading")');
+    expect(await btn.count()).toBe(0);
+    console.log('✓ Copy Trading not offered');
   });
 
   test('10. Funds / Deposit page', async () => {
@@ -252,18 +238,12 @@ test.describe('Full Site E2E Test', () => {
     console.log('✓ Funds page checked');
   });
 
-  test('11. Price Alerts page', async () => {
-    const alertsBtn = page.locator('button:has-text("Price Alerts")').first();
-    if (await alertsBtn.isVisible()) {
-      await alertsBtn.click();
-      await page.waitForTimeout(1000);
-    }
-
-    const alertsTitle = await page.locator('text=Price Alerts').first().isVisible().catch(() => false);
-    console.log(`  Alerts - Title: ${alertsTitle}`);
-
-    await page.screenshot({ path: 'e2e/screenshots/alerts.png', fullPage: false });
-    console.log('✓ Price Alerts page checked');
+  test('11. Price Alerts is hidden (mock page, not built)', async () => {
+    // 16 Dec 2026: social feed, copy trading and price alerts were front-end
+    // mock-ups with invented data; they must not be reachable by clients.
+    const btn = page.locator('button:has-text("Price Alerts")');
+    expect(await btn.count()).toBe(0);
+    console.log('✓ Price Alerts not offered');
   });
 
   test('12. History page', async () => {

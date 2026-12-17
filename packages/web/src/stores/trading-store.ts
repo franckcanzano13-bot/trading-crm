@@ -34,6 +34,7 @@ export interface Instrument {
   type: string;
   pip_size: number;
   lot_size: number;
+  leverage?: number; // effective leverage for this client (server-capped)
   base_spread: number;
   spread_markup: number;
   is_active: boolean;

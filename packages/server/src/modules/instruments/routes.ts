@@ -1,6 +1,8 @@
 import { FastifyInstance } from 'fastify';
 import { tenantResolver } from '../../shared/middleware/tenant-resolver';
 import { requireAuth } from '../../shared/middleware/auth';
+import { prisma } from '../../shared/database/prisma';
+import { clampLeverage } from '../../shared/compliance/leverage-caps';
 
 export async function instrumentRoutes(fastify: FastifyInstance) {
   // List all active instruments
@@ -8,7 +10,21 @@ export async function instrumentRoutes(fastify: FastifyInstance) {
     preHandler: [tenantResolver, requireAuth],
   }, async (request, reply) => {
     const instruments = await request.tenantQuery!.listInstruments(true);
-    return reply.send({ data: instruments });
+    // The leverage the order engine will actually apply for this client
+    // (account leverage, capped by country × instrument). The order panel used
+    // to show a hard-coded "1:100" and estimate margin with it.
+    const tenantId = request.tenantId!;
+    const userId = request.userData!.sub;
+    const [user, account] = await Promise.all([
+      prisma.user.findFirst({ where: { id: userId, tenant_id: tenantId }, select: { country: true } }),
+      prisma.account.findFirst({ where: { user_id: userId, tenant_id: tenantId }, select: { leverage: true }, orderBy: { created_at: 'asc' } }),
+    ]);
+    const accountLeverage = account?.leverage ?? 100;
+    const data = instruments.map((i) => ({
+      ...i,
+      leverage: clampLeverage(user?.country || '', i.symbol, i.type, accountLeverage).effective,
+    }));
+    return reply.send({ data });
   });
 
   // Get candles for an instrument

@@ -8,9 +8,6 @@ import { ClientDashboard } from '@/components/client/client-dashboard';
 import { ClientDeposit } from '@/components/client/client-deposit';
 import { ClientHistory } from '@/components/client/client-history';
 import { ClientProfile } from '@/components/client/client-profile';
-import { ClientFeed } from '@/components/client/client-feed';
-import { ClientCopy } from '@/components/client/client-copy';
-import { ClientAlerts } from '@/components/client/client-alerts';
 import { ClientHelp } from '@/components/client/client-help';
 import { TradingTerminal } from '@/components/trading/trading-terminal';
 
@@ -39,9 +36,6 @@ export function ClientLayout() {
         {currentPage === 'deposit' && <ClientDeposit />}
         {currentPage === 'history' && <ClientHistory />}
         {currentPage === 'profile' && <ClientProfile />}
-        {currentPage === 'feed' && <ClientFeed />}
-        {currentPage === 'copy' && <ClientCopy />}
-        {currentPage === 'alerts' && <ClientAlerts />}
         {currentPage === 'help' && <ClientHelp />}
       </main>
     </div>

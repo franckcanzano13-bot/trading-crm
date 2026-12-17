@@ -352,7 +352,7 @@ export default function AdminPage() {
     withdrawals: 'Client withdrawal requests awaiting your decision',
     deposits: 'Deposits declared by clients, to confirm once the money has arrived',
     transactions: 'Deposits and withdrawals history',
-    billing: 'Your platform plan, invoices and payment method',
+    billing: 'Your platform plan and invoices',
     team: 'Create and manage seller, retention and admin accounts',
     permissions: 'Choose which pages each team member can open',
   };
@@ -733,7 +733,7 @@ export default function AdminPage() {
                   {deposits.map((d: any) => (
                     <tr key={d.id} className="border-b border-border/50 hover:bg-secondary/10 transition-colors">
                       <td className="px-4 py-3"><div className="font-medium">{d.user?.name || '-'}</div><div className="text-[11px] text-muted-foreground">{d.user?.email}</div></td>
-                      <td className="px-4 py-3 text-right font-mono font-semibold text-green-500">{formatCurrency(Number(d.amount_cents) / 100)}{d.credited_cents && <div className="text-[11px] text-muted-foreground">credited {formatCurrency(Number(d.credited_cents) / 100)}</div>}</td>
+                      <td className="px-4 py-3 text-right font-mono font-semibold text-green-500">{formatCurrency(Number(d.amount_cents))}{d.credited_cents && <div className="text-[11px] text-muted-foreground">credited {formatCurrency(Number(d.credited_cents))}</div>}</td>
                       <td className="px-4 py-3 text-xs">{d.method}{d.reference ? <div className="text-muted-foreground font-mono">{d.reference}</div> : null}</td>
                       <td className="px-4 py-3 text-xs text-muted-foreground">{new Date(d.declared_at).toLocaleString()}</td>
                       <td className="px-4 py-3">
@@ -749,7 +749,7 @@ export default function AdminPage() {
                         {d.status === 'PENDING' && (
                           <>
                             <button className="px-3 py-1.5 rounded-lg bg-green-500/10 text-green-500 text-xs font-semibold hover:bg-green-500/20 mr-2"
-                              onClick={() => { const v = window.prompt(`Amount actually received (declared ${formatCurrency(Number(d.amount_cents) / 100)}). Leave as is to confirm the declared amount:`, String(Number(d.amount_cents) / 100)); if (v === null) return; const n = parseFloat(v); if (!(n > 0)) { alert('Invalid amount'); return; } adminApi.confirmDeposit(token, tenantId, d.id, n).then(() => { loadDeposits(); adminApi.getClients(token, tenantId).then(setClients).catch(() => {}); }).catch((e) => alert(e.message)); }}>
+                              onClick={() => { const v = window.prompt(`Amount actually received (declared ${formatCurrency(Number(d.amount_cents))}). Leave as is to confirm the declared amount:`, String(Number(d.amount_cents) / 100)); if (v === null) return; const n = parseFloat(v); if (!(n > 0)) { alert('Invalid amount'); return; } adminApi.confirmDeposit(token, tenantId, d.id, n).then(() => { loadDeposits(); adminApi.getClients(token, tenantId).then(setClients).catch(() => {}); }).catch((e) => alert(e.message)); }}>
                               Confirm
                             </button>
                             <button className="px-3 py-1.5 rounded-lg bg-red-500/10 text-red-500 text-xs font-semibold hover:bg-red-500/20"
@@ -787,7 +787,7 @@ export default function AdminPage() {
                         <div className="font-medium">{w.user?.name || '-'}</div>
                         <div className="text-[11px] text-muted-foreground">{w.user?.email}</div>
                       </td>
-                      <td className="px-4 py-3 text-right font-mono font-semibold text-amber-500">{formatCurrency(Number(w.amount_cents) / 100)}</td>
+                      <td className="px-4 py-3 text-right font-mono font-semibold text-amber-500">{formatCurrency(Number(w.amount_cents))}</td>
                       <td className="px-4 py-3 text-xs">{w.method || '-'}{w.destination ? <div className="text-muted-foreground">{w.destination}</div> : null}</td>
                       <td className="px-4 py-3 text-xs">{w.user?.kyc_status || '-'}</td>
                       <td className="px-4 py-3 text-xs text-muted-foreground">{new Date(w.requested_at).toLocaleString()}</td>
@@ -804,7 +804,7 @@ export default function AdminPage() {
                         {w.status === 'PENDING' && (
                           <>
                             <button className="px-3 py-1.5 rounded-lg bg-green-500/10 text-green-500 text-xs font-semibold hover:bg-green-500/20 mr-2"
-                              onClick={() => { if (window.confirm(`Approve withdrawal of ${formatCurrency(Number(w.amount_cents) / 100)}? The balance is debited immediately.`)) adminApi.approveWithdrawal(token, tenantId, w.id).then(() => { loadWithdrawals(); adminApi.getClients(token, tenantId).then(setClients).catch(() => {}); }).catch((e) => alert(e.message)); }}>
+                              onClick={() => { if (window.confirm(`Approve withdrawal of ${formatCurrency(Number(w.amount_cents))}? The balance is debited immediately.`)) adminApi.approveWithdrawal(token, tenantId, w.id).then(() => { loadWithdrawals(); adminApi.getClients(token, tenantId).then(setClients).catch(() => {}); }).catch((e) => alert(e.message)); }}>
                               Approve
                             </button>
                             <button className="px-3 py-1.5 rounded-lg bg-red-500/10 text-red-500 text-xs font-semibold hover:bg-red-500/20"
@@ -834,46 +834,19 @@ export default function AdminPage() {
                         <div className="text-2xl font-bold mt-1">{billing.subscription?.plan?.name || 'No plan'}</div>
                         {billing.subscription && (
                           <div className="text-sm text-muted-foreground mt-1">
-                            {formatCurrency(billing.subscription.plan.price_cents / 100)} / month ·{' '}
+                            {formatCurrency(billing.subscription.plan.price_cents)} / month ·{' '}
                             <span className={billing.subscription.status === 'PAST_DUE' ? 'text-red-500 font-semibold' : billing.subscription.status === 'TRIAL' ? 'text-amber-500' : 'text-green-500'}>{billing.subscription.status}</span>
                             {billing.subscription.trial_ends_at && ` · trial ends ${new Date(billing.subscription.trial_ends_at).toLocaleDateString()}`}
                             {billing.subscription.past_due_since && ` · payment failing since ${new Date(billing.subscription.past_due_since).toLocaleDateString()} (suspension after ${billing.grace_days} days)`}
                           </div>
                         )}
                       </div>
-                      <div className="flex gap-2">
-                        {billing.billing_enabled && billing.subscription?.managed_by_stripe && (
-                          <button className="px-4 py-2 rounded-lg bg-secondary text-sm font-semibold hover:bg-secondary/70"
-                            onClick={() => adminApi.openBillingPortal(token, tenantId).then((d: any) => { window.location.href = d.url; }).catch((e) => alert(e.message))}>
-                            Manage payment method
-                          </button>
-                        )}
-                      </div>
                     </div>
-                    {!billing.billing_enabled && (
-                      <div className="mt-4 text-xs text-muted-foreground bg-secondary/40 rounded-lg px-3 py-2">Online payment is not enabled on this platform; invoices are settled with your account manager.</div>
-                    )}
+                    {/* Platform fees are billed off-platform (decision 16 Dec 2026): no payment buttons here. */}
+                    <div className="mt-4 text-xs text-muted-foreground bg-secondary/40 rounded-lg px-3 py-2">Invoices are settled directly with your account manager, outside the platform.</div>
                   </>
                 )}
               </div>
-
-              {billing?.billing_enabled && (
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  {billing.plans.filter((p: any) => p.purchasable).map((p: any) => (
-                    <div key={p.id} className={`bg-card rounded-xl border p-5 ${billing.subscription?.plan?.id === p.id ? 'border-primary' : 'border-border'}`}>
-                      <div className="font-semibold">{p.name}</div>
-                      <div className="text-2xl font-bold mt-1">{formatCurrency(p.price_cents / 100)}<span className="text-xs text-muted-foreground font-normal"> / month</span></div>
-                      <div className="text-xs text-muted-foreground mt-2">{p.max_users} clients · {p.max_instruments} instruments</div>
-                      {p.description && <div className="text-xs text-muted-foreground mt-1">{p.description}</div>}
-                      <button className="mt-4 w-full px-3 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 disabled:opacity-40"
-                        disabled={billing.subscription?.plan?.id === p.id && billing.subscription?.status === 'ACTIVE'}
-                        onClick={() => adminApi.startCheckout(token, tenantId, p.id).then((d: any) => { window.location.href = d.url; }).catch((e) => alert(e.message))}>
-                        {billing.subscription?.plan?.id === p.id && billing.subscription?.status === 'ACTIVE' ? 'Current plan' : billing.subscription ? 'Switch to this plan' : 'Subscribe'}
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
 
               <div className="bg-card rounded-xl border border-border overflow-hidden">
                 <div className="px-4 py-3 border-b border-border text-xs font-semibold text-muted-foreground uppercase tracking-wider">Invoices</div>
@@ -882,7 +855,7 @@ export default function AdminPage() {
                     {(billing?.invoices || []).map((inv: any) => (
                       <tr key={inv.id} className="border-b border-border/50 last:border-0">
                         <td className="px-4 py-3 text-xs text-muted-foreground">{new Date(inv.period_start).toLocaleDateString()} → {new Date(inv.period_end).toLocaleDateString()}</td>
-                        <td className="px-4 py-3 font-mono font-semibold">{formatCurrency(inv.amount_cents / 100)}</td>
+                        <td className="px-4 py-3 font-mono font-semibold">{formatCurrency(inv.amount_cents)}</td>
                         <td className="px-4 py-3"><span className={`inline-flex px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${inv.status === 'PAID' ? 'bg-green-500/10 text-green-500' : inv.status === 'OVERDUE' ? 'bg-red-500/10 text-red-500' : 'bg-amber-500/10 text-amber-500'}`}>{inv.status}</span></td>
                         <td className="px-4 py-3 text-right">{inv.hosted_invoice_url && <a href={inv.hosted_invoice_url} target="_blank" rel="noreferrer" className="text-xs text-primary hover:underline">View</a>}</td>
                       </tr>

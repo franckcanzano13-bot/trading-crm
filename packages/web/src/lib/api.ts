@@ -246,10 +246,6 @@ export const adminApi = {
   // Phase 2.2 — billing
   getBilling: (token: string, tenantId: string) =>
     apiFetch('/api/v1/admin/billing', { token, tenantId }),
-  startCheckout: (token: string, tenantId: string, planId: string) =>
-    apiFetch('/api/v1/admin/billing/checkout', { method: 'POST', body: JSON.stringify({ plan_id: planId }), token, tenantId }),
-  openBillingPortal: (token: string, tenantId: string) =>
-    apiFetch('/api/v1/admin/billing/portal', { method: 'POST', body: '{}', token, tenantId }),
   // Phase 2.5a — deposit confirmations
   getDeposits: (token: string, tenantId: string, status?: string) =>
     apiFetch(`/api/v1/admin/deposits${status ? `?status=${status}` : ''}`, { token, tenantId }),

@@ -14,6 +14,7 @@ process.on('unhandledRejection', (reason) => {
 process.on('exit', (code) => {
   if (code !== 0) console.error(`[process] exiting with code ${code}`);
 });
+import { startNotificationBus } from './modules/notifications/bus';
 import Fastify from 'fastify';
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
@@ -326,6 +327,8 @@ async function start() {
 
     // Start price engine
     priceEngine.start();
+    // Trader notifications from the position monitor (worker) to these sockets.
+    await startNotificationBus(config.REDIS_URL);
 
     // Sprint 3.6: position monitor can be hosted in a separate worker process.
     // Set RUN_AS_API_ONLY=1 to skip; run dist/workers/position-monitor-worker.js

@@ -10,6 +10,7 @@ import { ClientHistory } from '@/components/client/client-history';
 import { ClientProfile } from '@/components/client/client-profile';
 import { ClientHelp } from '@/components/client/client-help';
 import { TradingTerminal } from '@/components/trading/trading-terminal';
+import { TraderNotifications } from '@/components/notifications/trader-notifications';
 
 export function ClientLayout() {
   const currentPage = useNavigationStore((s) => s.currentPage);
@@ -24,20 +25,27 @@ export function ClientLayout() {
   }, [isDealerManaged, currentPage, setPage]);
 
   // Trading terminal has its own full layout — also catch dealer-managed during render
-  if (currentPage === 'trade' || (isDealerManaged && currentPage === 'dashboard')) {
-    return <TradingTerminal />;
-  }
+  const content = currentPage === 'trade' || (isDealerManaged && currentPage === 'dashboard')
+    ? <TradingTerminal />
+    : (
+      <div className="h-screen flex overflow-hidden">
+        <ClientSidebar />
+        <main className="flex-1 overflow-y-auto bg-background">
+          {currentPage === 'dashboard' && <ClientDashboard />}
+          {currentPage === 'deposit' && <ClientDeposit />}
+          {currentPage === 'history' && <ClientHistory />}
+          {currentPage === 'profile' && <ClientProfile />}
+          {currentPage === 'help' && <ClientHelp />}
+        </main>
+      </div>
+    );
 
+  // Same tree position on every page: the notifications socket and the
+  // visible toasts survive switching between the terminal and other pages.
   return (
-    <div className="h-screen flex overflow-hidden">
-      <ClientSidebar />
-      <main className="flex-1 overflow-y-auto bg-background">
-        {currentPage === 'dashboard' && <ClientDashboard />}
-        {currentPage === 'deposit' && <ClientDeposit />}
-        {currentPage === 'history' && <ClientHistory />}
-        {currentPage === 'profile' && <ClientProfile />}
-        {currentPage === 'help' && <ClientHelp />}
-      </main>
-    </div>
+    <>
+      {content}
+      <TraderNotifications />
+    </>
   );
 }

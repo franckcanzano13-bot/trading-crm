@@ -16,11 +16,12 @@
  * in between cannot push the account negative. Everything is audited:
  * WITHDRAWAL_REQUESTED / _CANCELLED / _APPROVED / _REJECTED.
  */
+import { requirePermission } from '../../shared/permissions';
 import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../../shared/database/prisma';
 import { tenantResolver } from '../../shared/middleware/tenant-resolver';
-import { requireAuth, requireBrokerAdmin } from '../../shared/middleware/auth';
+import { requireAuth } from '../../shared/middleware/auth';
 import { requireVerifiedEmail } from '../auth/email-verification';
 import { recordWithdrawal } from '../../shared/segregation';
 import { audit } from '../../shared/audit';
@@ -116,7 +117,7 @@ export async function withdrawalRoutes(fastify: FastifyInstance) {
   });
 
   // ── Staff ─────────────────────────────────────────────────────────────────
-  fastify.get<{ Querystring: { status?: string } }>('/api/v1/admin/withdrawals', { preHandler: [tenantResolver, requireBrokerAdmin] }, async (request, reply) => {
+  fastify.get<{ Querystring: { status?: string } }>('/api/v1/admin/withdrawals', { preHandler: [tenantResolver, requirePermission('admin.withdrawals')] }, async (request, reply) => {
     const status = request.query.status;
     const rows = await prisma.withdrawalRequest.findMany({
       where: { tenant_id: request.tenantId!, ...(status ? { status } : {}) },
@@ -128,7 +129,7 @@ export async function withdrawalRoutes(fastify: FastifyInstance) {
     return reply.send({ data: serializeBigInt(rows.map((r) => ({ ...r, user: byId.get(r.user_id) || null }))) });
   });
 
-  fastify.post<{ Params: { id: string } }>('/api/v1/admin/withdrawals/:id/approve', { preHandler: [tenantResolver, requireBrokerAdmin] }, async (request, reply) => {
+  fastify.post<{ Params: { id: string } }>('/api/v1/admin/withdrawals/:id/approve', { preHandler: [tenantResolver, requirePermission('admin.withdrawals')] }, async (request, reply) => {
     const tenantId = request.tenantId!;
     const adminId = request.userData!.sub;
     const id = request.params.id;
@@ -175,7 +176,7 @@ export async function withdrawalRoutes(fastify: FastifyInstance) {
     }
   });
 
-  fastify.post<{ Params: { id: string } }>('/api/v1/admin/withdrawals/:id/reject', { preHandler: [tenantResolver, requireBrokerAdmin] }, async (request, reply) => {
+  fastify.post<{ Params: { id: string } }>('/api/v1/admin/withdrawals/:id/reject', { preHandler: [tenantResolver, requirePermission('admin.withdrawals')] }, async (request, reply) => {
     const parsed = RejectSchema.safeParse(request.body);
     if (!parsed.success) return reply.status(400).send({ error: 'A reason is required', code: 'VALIDATION_ERROR', details: parsed.error.flatten() });
     const tenantId = request.tenantId!;

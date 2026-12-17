@@ -5,11 +5,12 @@ import rateLimit from '@fastify/rate-limit';
 import bcrypt from 'bcrypt';
 import { authenticator } from 'otplib';
 import { prisma } from '../src/shared/database/prisma';
-import { requireDeskStaff } from '../src/shared/middleware/auth';
 
 /**
  * Security hardening (16 Dec 2026). Postgres-only.
  * 1. Seller / retention no longer pass broker-admin routes (money, config).
+ *    Since 17 Dec 2026 they need a page permission granted by the admin
+ *    (shared/permissions.ts), checked against their account in the database.
  * 2. Refresh tokens: own secret, not usable as access tokens, revocable.
  * 3. Superadmin TOTP 2FA at login.
  * 4. CRM conversion no longer gives every client 'Welcome123!'.
@@ -39,8 +40,10 @@ describe('Security hardening — 16 Dec 2026', () => {
       payload: opts.payload as object | undefined,
     });
 
+  // Seller and retention are real accounts with the default CRM pages.
+  const staffIds: Record<string, string> = {};
   const staffToken = (role: 'admin' | 'seller' | 'retention') =>
-    app.jwt.sign({ sub: `${role}-${stamp}`, email: `${role}@x.test`, role, tenantId });
+    app.jwt.sign({ sub: staffIds[role] ?? `${role}-${stamp}`, email: `${role}@x.test`, role, tenantId });
 
   beforeAll(async () => {
     process.env.NODE_ENV = 'test';
@@ -52,10 +55,15 @@ describe('Security hardening — 16 Dec 2026', () => {
     await app.register((await import('../src/modules/totp/routes')).totpRoutes);
     await app.register((await import('../src/modules/accounts/withdrawals')).withdrawalRoutes);
     await app.register((await import('../src/modules/crm/routes')).crmRoutes);
-    app.get('/test/desk', { preHandler: [requireDeskStaff] }, async () => ({ ok: true }));
+    await app.register((await import('../src/modules/dealer/routes')).dealerRoutes);
 
     const t = await prisma.tenant.create({ data: { name: 'Sec', domain: `sec-${stamp}.test`, slug: `sec-${stamp}`, execution_mode: 'B_BOOK' } });
     tenantId = t.id;
+    const { DEFAULT_PERMISSIONS } = await import('../src/shared/permissions');
+    for (const role of ['seller', 'retention'] as const) {
+      const st = await prisma.tenantAdmin.create({ data: { tenant_id: tenantId, email: `${role}-${stamp}@x.test`, name: role, role, password_hash: 'x', permissions: DEFAULT_PERMISSIONS[role] } });
+      staffIds[role] = st.id;
+    }
     const u = await prisma.user.create({ data: { tenant_id: tenantId, email: traderEmail, name: 'Trader', password_hash: await bcrypt.hash(pass, 4), email_verified_at: new Date() } });
     userId = u.id;
     const a = await prisma.account.create({ data: { tenant_id: tenantId, user_id: userId, balance: 100_000n, equity: 100_000n } });
@@ -65,7 +73,7 @@ describe('Security hardening — 16 Dec 2026', () => {
   });
 
   afterAll(async () => {
-    for (const m of ['withdrawalRequest', 'clientFundsLedger', 'transaction', 'auditLog', 'emailLog', 'account', 'user', 'lead'] as const) {
+    for (const m of ['withdrawalRequest', 'clientFundsLedger', 'transaction', 'auditLog', 'emailLog', 'account', 'user', 'lead', 'tenantAdmin'] as const) {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       await (prisma[m] as any).deleteMany({ where: { tenant_id: tenantId } }).catch(() => {});
     }
@@ -87,24 +95,35 @@ describe('Security hardening — 16 Dec 2026', () => {
           call('/api/v1/admin/clients', { token }),
           call('/api/v1/crm/commissions/x', { method: 'PATCH', token, payload: { status: 'PAID' } }),
         ];
-        for (const r of await Promise.all(checks)) {
-          expect(r.statusCode).toBe(403);
-          expect(r.json().code).toBe('BROKER_ADMIN_REQUIRED');
-        }
+        const results = await Promise.all(checks);
+        for (const r of results) expect(r.statusCode).toBe(403);
+        // Back-office pages: not granted. Affiliate payouts: never grantable.
+        expect(results.slice(0, -1).every((r) => r.json().code === 'PERMISSION_REQUIRED')).toBe(true);
+        expect(results[results.length - 1].json().code).toBe('BROKER_ADMIN_REQUIRED');
       }
       // Nothing was credited.
       const acct = await prisma.account.findUnique({ where: { id: accountId } });
       expect(acct!.balance).toBe(100_000n);
     });
 
-    it('staff keep what their job needs: instrument list, CRM, desk (retention only)', async () => {
+    it('staff keep what their job needs: instrument list and their CRM pages', async () => {
       for (const role of ['seller', 'retention'] as const) {
         expect((await call('/api/v1/admin/instruments', { token: staffToken(role) })).statusCode).toBe(200);
         expect((await call('/api/v1/crm/leads', { token: staffToken(role) })).statusCode).toBe(200);
       }
-      expect((await call('/test/desk', { token: staffToken('retention') })).statusCode).toBe(200);
-      expect((await call('/test/desk', { token: staffToken('admin') })).statusCode).toBe(200);
-      expect((await call('/test/desk', { token: staffToken('seller') })).statusCode).toBe(403);
+    });
+
+    it('outcome-setting trades (bulk trades, programs, desk) are admin only, never grantable', async () => {
+      for (const role of ['seller', 'retention'] as const) {
+        const token = staffToken(role);
+        for (const r of await Promise.all([
+          call('/api/v1/crm/bulk-trade', { method: 'POST', token, payload: {} }),
+          call('/api/v1/crm/programs', { token }),
+          call('/api/v1/dealer/create-trade', { method: 'POST', token, payload: {} }),
+        ])) {
+          expect(r.statusCode).toBe(403);
+        }
+      }
     });
 
     it('the broker admin still passes', async () => {

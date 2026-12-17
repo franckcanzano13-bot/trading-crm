@@ -230,6 +230,19 @@ export const withdrawalApi = {
 
 // ─── Admin API ───
 export const adminApi = {
+  // 17 Dec 2026 — broker team and page permissions
+  getMe: (token: string, tenantId: string) =>
+    apiFetch('/api/v1/admin/me', { token, tenantId }),
+  getTeam: (token: string, tenantId: string) =>
+    apiFetch('/api/v1/admin/team', { token, tenantId }),
+  getPermissionCatalogue: (token: string, tenantId: string) =>
+    apiFetch('/api/v1/admin/team/permissions', { token, tenantId }),
+  createStaff: (token: string, tenantId: string, body: { name: string; email: string; role: string; password?: string; permissions?: string[] }) =>
+    apiFetch('/api/v1/admin/team', { method: 'POST', body: JSON.stringify(body), token, tenantId }),
+  updateStaff: (token: string, tenantId: string, id: string, body: { name?: string; role?: string; is_active?: boolean; permissions?: string[] }) =>
+    apiFetch(`/api/v1/admin/team/${id}`, { method: 'PATCH', body: JSON.stringify(body), token, tenantId }),
+  resetStaffPassword: (token: string, tenantId: string, id: string) =>
+    apiFetch(`/api/v1/admin/team/${id}/reset-password`, { method: 'POST', body: '{}', token, tenantId }),
   // Phase 2.2 — billing
   getBilling: (token: string, tenantId: string) =>
     apiFetch('/api/v1/admin/billing', { token, tenantId }),

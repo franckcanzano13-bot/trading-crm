@@ -1,10 +1,11 @@
 import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
+import { requirePermission, requireActiveStaff, type Permission } from '../../shared/permissions';
 import { getTradingSettings } from '../../shared/trading-settings';
 import { z } from 'zod';
 import pino from 'pino';
 import { prisma } from '../../shared/database/prisma';
 import { tenantResolver } from '../../shared/middleware/tenant-resolver';
-import { requireAdmin, requireBrokerAdmin } from '../../shared/middleware/auth';
+import { requireBrokerAdmin } from '../../shared/middleware/auth';
 import { sha256 } from '../../shared/crypto';
 import crypto from 'crypto';
 import bcrypt from 'bcrypt';
@@ -160,8 +161,12 @@ export async function crmRoutes(fastify: FastifyInstance) {
     } catch {} // If config check fails, allow access
   };
 
-  const auth = [tenantResolver, ipWhitelistCheck, requireAdmin];
-  // Paying affiliates moves money: broker admin only (seller/retention used to pass).
+  // 17 Dec 2026: each route needs the page permission the admin granted
+  // (shared/permissions.ts); role admin passes every one.
+  const auth = [tenantResolver, ipWhitelistCheck, requireActiveStaff];
+  const perm = (...p: Permission[]) => [tenantResolver, ipWhitelistCheck, requirePermission(...p)];
+  // Admin only, never grantable: paying affiliates (money), and the trades
+  // whose outcome staff choose (bulk trades, trade programs).
   const adminOnly = [tenantResolver, ipWhitelistCheck, requireBrokerAdmin];
 
   // ═══════════════════════════════════════
@@ -181,7 +186,7 @@ export async function crmRoutes(fastify: FastifyInstance) {
   };
 
   // GET /api/v1/crm/leads — list with filters
-  fastify.get('/api/v1/crm/leads', { preHandler: auth }, async (request, reply) => {
+  fastify.get('/api/v1/crm/leads', { preHandler: perm('crm.leads', 'crm.pipeline', 'crm.dashboard') }, async (request, reply) => {
     const tenantId = request.tenantId!;
     const { adminId, adminRole } = getAgent(request);
     const q = (request.query ?? {}) as {
@@ -238,7 +243,7 @@ export async function crmRoutes(fastify: FastifyInstance) {
   });
 
   // GET /api/v1/crm/leads/:id — single lead with notes, calls, tasks
-  fastify.get<{ Params: { id: string } }>('/api/v1/crm/leads/:id', { preHandler: auth }, async (request, reply) => {
+  fastify.get<{ Params: { id: string } }>('/api/v1/crm/leads/:id', { preHandler: perm('crm.leads', 'crm.pipeline') }, async (request, reply) => {
     const tenantId = request.tenantId!;
     const { id } = request.params;
 
@@ -277,7 +282,7 @@ export async function crmRoutes(fastify: FastifyInstance) {
   });
 
   // POST /api/v1/crm/leads — create lead
-  fastify.post('/api/v1/crm/leads', { preHandler: auth }, async (request, reply) => {
+  fastify.post('/api/v1/crm/leads', { preHandler: perm('crm.leads') }, async (request, reply) => {
     const tenantId = request.tenantId!;
     const body = CreateLeadSchema.parse(request.body);
 
@@ -326,7 +331,7 @@ export async function crmRoutes(fastify: FastifyInstance) {
   });
 
   // PATCH /api/v1/crm/leads/:id — update lead
-  fastify.patch<{ Params: { id: string } }>('/api/v1/crm/leads/:id', { preHandler: auth }, async (request, reply) => {
+  fastify.patch<{ Params: { id: string } }>('/api/v1/crm/leads/:id', { preHandler: perm('crm.leads', 'crm.pipeline') }, async (request, reply) => {
     const tenantId = request.tenantId!;
     const { id } = request.params;
     const body = UpdateLeadSchema.parse(request.body);
@@ -347,7 +352,7 @@ export async function crmRoutes(fastify: FastifyInstance) {
   });
 
   // POST /api/v1/crm/leads/:id/convert — convert lead to client
-  fastify.post<{ Params: { id: string } }>('/api/v1/crm/leads/:id/convert', { preHandler: auth }, async (request, reply) => {
+  fastify.post<{ Params: { id: string } }>('/api/v1/crm/leads/:id/convert', { preHandler: perm('crm.leads', 'crm.pipeline') }, async (request, reply) => {
     const tenantId = request.tenantId!;
     const { id } = request.params;
     const { password, deposit_amount } = (request.body ?? {}) as { password?: string; deposit_amount?: number };
@@ -455,7 +460,7 @@ export async function crmRoutes(fastify: FastifyInstance) {
   });
 
   // DELETE /api/v1/crm/leads/:id
-  fastify.delete<{ Params: { id: string } }>('/api/v1/crm/leads/:id', { preHandler: auth }, async (request, reply) => {
+  fastify.delete<{ Params: { id: string } }>('/api/v1/crm/leads/:id', { preHandler: perm('crm.leads') }, async (request, reply) => {
     const tenantId = request.tenantId!;
     const { id } = request.params;
     await prisma.note.deleteMany({ where: { lead_id: id, tenant_id: tenantId } });
@@ -466,7 +471,7 @@ export async function crmRoutes(fastify: FastifyInstance) {
   });
 
   // POST /api/v1/crm/leads/bulk-assign — bulk assign leads
-  fastify.post('/api/v1/crm/leads/bulk-assign', { preHandler: auth }, async (request, reply) => {
+  fastify.post('/api/v1/crm/leads/bulk-assign', { preHandler: perm('crm.leads') }, async (request, reply) => {
     const tenantId = request.tenantId!;
     const { lead_ids, assigned_to, department } = (request.body ?? {}) as {
       lead_ids?: string[];
@@ -490,7 +495,7 @@ export async function crmRoutes(fastify: FastifyInstance) {
   // NOTES
   // ═══════════════════════════════════════
 
-  fastify.post('/api/v1/crm/notes', { preHandler: auth }, async (request, reply) => {
+  fastify.post('/api/v1/crm/notes', { preHandler: perm('crm.leads', 'crm.pipeline') }, async (request, reply) => {
     const tenantId = request.tenantId!;
     const adminId = adminIdOf(request);
     const body = CreateNoteSchema.parse(request.body);
@@ -506,7 +511,7 @@ export async function crmRoutes(fastify: FastifyInstance) {
   // CALLS
   // ═══════════════════════════════════════
 
-  fastify.post('/api/v1/crm/calls', { preHandler: auth }, async (request, reply) => {
+  fastify.post('/api/v1/crm/calls', { preHandler: perm('crm.leads', 'crm.pipeline', 'crm.tasks') }, async (request, reply) => {
     const tenantId = request.tenantId!;
     const adminId = adminIdOf(request);
     const body = LogCallSchema.parse(request.body);
@@ -522,7 +527,7 @@ export async function crmRoutes(fastify: FastifyInstance) {
     reply.status(201).send({ data: call });
   });
 
-  fastify.get('/api/v1/crm/calls', { preHandler: auth }, async (request, reply) => {
+  fastify.get('/api/v1/crm/calls', { preHandler: perm('crm.leads', 'crm.pipeline', 'crm.tasks') }, async (request, reply) => {
     const tenantId = request.tenantId!;
     const q = (request.query ?? {}) as { agent_id?: string; lead_id?: string; limit?: string };
     const where: Record<string, unknown> = { tenant_id: tenantId };
@@ -542,7 +547,7 @@ export async function crmRoutes(fastify: FastifyInstance) {
   // TASKS
   // ═══════════════════════════════════════
 
-  fastify.get('/api/v1/crm/tasks', { preHandler: auth }, async (request, reply) => {
+  fastify.get('/api/v1/crm/tasks', { preHandler: perm('crm.tasks', 'crm.dashboard', 'crm.leads') }, async (request, reply) => {
     const tenantId = request.tenantId!;
     const adminId = adminIdOf(request);
     const q = (request.query ?? {}) as { assigned_to?: string; status?: string; my?: string; limit?: string };
@@ -560,7 +565,7 @@ export async function crmRoutes(fastify: FastifyInstance) {
     reply.send({ data: tasks });
   });
 
-  fastify.post('/api/v1/crm/tasks', { preHandler: auth }, async (request, reply) => {
+  fastify.post('/api/v1/crm/tasks', { preHandler: perm('crm.tasks', 'crm.leads') }, async (request, reply) => {
     const tenantId = request.tenantId!;
     const adminId = adminIdOf(request);
     const body = CreateTaskSchema.parse(request.body);
@@ -580,7 +585,7 @@ export async function crmRoutes(fastify: FastifyInstance) {
     reply.status(201).send({ data: task });
   });
 
-  fastify.patch<{ Params: { id: string } }>('/api/v1/crm/tasks/:id', { preHandler: auth }, async (request, reply) => {
+  fastify.patch<{ Params: { id: string } }>('/api/v1/crm/tasks/:id', { preHandler: perm('crm.tasks', 'crm.leads') }, async (request, reply) => {
     const tenantId = request.tenantId!;
     const { id } = request.params;
     const body = UpdateTaskSchema.parse(request.body);
@@ -598,7 +603,7 @@ export async function crmRoutes(fastify: FastifyInstance) {
   // AFFILIATES
   // ═══════════════════════════════════════
 
-  fastify.get('/api/v1/crm/affiliates', { preHandler: auth }, async (request, reply) => {
+  fastify.get('/api/v1/crm/affiliates', { preHandler: perm('crm.affiliates', 'crm.leads') }, async (request, reply) => {
     const tenantId = request.tenantId!;
     const affiliates = await prisma.affiliate.findMany({
       where: { tenant_id: tenantId },
@@ -613,7 +618,7 @@ export async function crmRoutes(fastify: FastifyInstance) {
     reply.send({ data: masked });
   });
 
-  fastify.post('/api/v1/crm/affiliates', { preHandler: auth }, async (request, reply) => {
+  fastify.post('/api/v1/crm/affiliates', { preHandler: perm('crm.affiliates') }, async (request, reply) => {
     const tenantId = request.tenantId!;
     const body = CreateAffiliateSchema.parse(request.body);
 
@@ -648,7 +653,7 @@ export async function crmRoutes(fastify: FastifyInstance) {
     });
   });
 
-  fastify.patch<{ Params: { id: string } }>('/api/v1/crm/affiliates/:id', { preHandler: auth }, async (request, reply) => {
+  fastify.patch<{ Params: { id: string } }>('/api/v1/crm/affiliates/:id', { preHandler: perm('crm.affiliates') }, async (request, reply) => {
     const tenantId = request.tenantId!;
     const { id } = request.params;
     const body = UpdateAffiliateSchema.parse(request.body);
@@ -664,7 +669,7 @@ export async function crmRoutes(fastify: FastifyInstance) {
   });
 
   // GET /api/v1/crm/affiliates/:id/commissions
-  fastify.get<{ Params: { id: string } }>('/api/v1/crm/affiliates/:id/commissions', { preHandler: auth }, async (request, reply) => {
+  fastify.get<{ Params: { id: string } }>('/api/v1/crm/affiliates/:id/commissions', { preHandler: perm('crm.affiliates') }, async (request, reply) => {
     const tenantId = request.tenantId!;
     const { id } = request.params;
     const commissions = await prisma.commission.findMany({
@@ -702,7 +707,7 @@ export async function crmRoutes(fastify: FastifyInstance) {
   // CAMPAIGNS
   // ═══════════════════════════════════════
 
-  fastify.get('/api/v1/crm/campaigns', { preHandler: auth }, async (request, reply) => {
+  fastify.get('/api/v1/crm/campaigns', { preHandler: perm('crm.affiliates') }, async (request, reply) => {
     const tenantId = request.tenantId!;
     const campaigns = await prisma.campaign.findMany({
       where: { tenant_id: tenantId },
@@ -712,7 +717,7 @@ export async function crmRoutes(fastify: FastifyInstance) {
     reply.send({ data: campaigns });
   });
 
-  fastify.post('/api/v1/crm/campaigns', { preHandler: auth }, async (request, reply) => {
+  fastify.post('/api/v1/crm/campaigns', { preHandler: perm('crm.affiliates') }, async (request, reply) => {
     const tenantId = request.tenantId!;
     const body = CreateCampaignSchema.parse(request.body);
     const campaign = await prisma.campaign.create({
@@ -733,7 +738,7 @@ export async function crmRoutes(fastify: FastifyInstance) {
   // DASHBOARD / STATS
   // ═══════════════════════════════════════
 
-  fastify.get('/api/v1/crm/dashboard', { preHandler: auth }, async (request, reply) => {
+  fastify.get('/api/v1/crm/dashboard', { preHandler: perm('crm.dashboard') }, async (request, reply) => {
     const tenantId = request.tenantId!;
     const { adminId, adminRole } = getAgent(request);
     const q = (request.query ?? {}) as { department?: string };
@@ -973,7 +978,7 @@ export async function crmRoutes(fastify: FastifyInstance) {
   // ═══════════════════════════════════════
 
   // GET /api/v1/crm/trades/:userId — closed trades for a converted user
-  fastify.get<{ Params: { userId: string } }>('/api/v1/crm/trades/:userId', { preHandler: auth }, async (request, reply) => {
+  fastify.get<{ Params: { userId: string } }>('/api/v1/crm/trades/:userId', { preHandler: perm('crm.leads', 'crm.pipeline') }, async (request, reply) => {
     const tenantId = request.tenantId!;
     const { userId } = request.params;
 
@@ -1005,7 +1010,7 @@ export async function crmRoutes(fastify: FastifyInstance) {
   // ═══════════════════════════════════════
 
   // GET /api/v1/crm/leads/export?format=csv
-  fastify.get('/api/v1/crm/leads/export', { preHandler: auth }, async (request, reply) => {
+  fastify.get('/api/v1/crm/leads/export', { preHandler: perm('crm.leads') }, async (request, reply) => {
     const tenantId = request.tenantId!;
     const { adminId, adminRole } = getAgent(request);
     const q = (request.query ?? {}) as {
@@ -1067,7 +1072,7 @@ export async function crmRoutes(fastify: FastifyInstance) {
   });
 
   // POST /api/v1/crm/leads/import — accepts mapped lead objects array
-  fastify.post('/api/v1/crm/leads/import', { preHandler: auth }, async (request, reply) => {
+  fastify.post('/api/v1/crm/leads/import', { preHandler: perm('crm.leads') }, async (request, reply) => {
     const tenantId = request.tenantId!;
     const body = (request.body ?? {}) as { leads?: unknown; csv_data?: unknown };
 
@@ -1161,7 +1166,7 @@ export async function crmRoutes(fastify: FastifyInstance) {
   const geoCache = new Map<string, { data: GeoData; ts: number }>();
   const GEO_CACHE_TTL = 3600000; // 1 hour
 
-  fastify.get<{ Params: { ip: string } }>('/api/v1/crm/geo/:ip', { preHandler: auth }, async (request, reply) => {
+  fastify.get<{ Params: { ip: string } }>('/api/v1/crm/geo/:ip', { preHandler: perm('crm.leads', 'crm.pipeline') }, async (request, reply) => {
     const { ip } = request.params;
     if (!ip || !/^[\d.:a-fA-F]+$/.test(ip)) {
       return reply.status(400).send({ error: 'Invalid IP address', code: 'INVALID' });
@@ -1210,13 +1215,9 @@ export async function crmRoutes(fastify: FastifyInstance) {
   // REPORTS (Broker Reports)
   // ═══════════════════════════════════════
 
-  fastify.get('/api/v1/crm/reports', { preHandler: auth }, async (request, reply) => {
+  // Broker-wide figures: the admin grants this page (crm.reports) on purpose.
+  fastify.get('/api/v1/crm/reports', { preHandler: perm('crm.reports') }, async (request, reply) => {
     const tenantId = request.tenantId!;
-    const { adminRole } = getAgent(request);
-
-    if (adminRole !== 'admin') {
-      return reply.status(403).send({ error: 'Admin access required', code: 'FORBIDDEN' });
-    }
 
     const todayStart = new Date();
     todayStart.setHours(0, 0, 0, 0);
@@ -1398,7 +1399,7 @@ export async function crmRoutes(fastify: FastifyInstance) {
   }
 
   // POST /api/v1/crm/kyc/send/:leadId — create KYC verification for a lead
-  fastify.post<{ Params: { leadId: string } }>('/api/v1/crm/kyc/send/:leadId', { preHandler: auth }, async (request, reply) => {
+  fastify.post<{ Params: { leadId: string } }>('/api/v1/crm/kyc/send/:leadId', { preHandler: perm('crm.leads', 'crm.pipeline') }, async (request, reply) => {
     const tenantId = request.tenantId!;
     const { leadId } = request.params;
 
@@ -1446,7 +1447,7 @@ export async function crmRoutes(fastify: FastifyInstance) {
   });
 
   // GET /api/v1/crm/kyc/status/:leadId — check KYC status
-  fastify.get<{ Params: { leadId: string } }>('/api/v1/crm/kyc/status/:leadId', { preHandler: auth }, async (request, reply) => {
+  fastify.get<{ Params: { leadId: string } }>('/api/v1/crm/kyc/status/:leadId', { preHandler: perm('crm.leads', 'crm.pipeline') }, async (request, reply) => {
     const tenantId = request.tenantId!;
     const { leadId } = request.params;
 
@@ -1489,7 +1490,7 @@ export async function crmRoutes(fastify: FastifyInstance) {
   });
 
   // POST /api/v1/crm/kyc/approve/:leadId — manually approve KYC
-  fastify.post<{ Params: { leadId: string } }>('/api/v1/crm/kyc/approve/:leadId', { preHandler: auth }, async (request, reply) => {
+  fastify.post<{ Params: { leadId: string } }>('/api/v1/crm/kyc/approve/:leadId', { preHandler: perm('crm.leads', 'crm.pipeline') }, async (request, reply) => {
     const tenantId = request.tenantId!;
     const { leadId } = request.params;
     await prisma.lead.updateMany({ where: { id: leadId, tenant_id: tenantId }, data: { kyc_status: 'APPROVED' } });
@@ -1497,7 +1498,7 @@ export async function crmRoutes(fastify: FastifyInstance) {
   });
 
   // POST /api/v1/crm/kyc/reject/:leadId — reject KYC
-  fastify.post<{ Params: { leadId: string } }>('/api/v1/crm/kyc/reject/:leadId', { preHandler: auth }, async (request, reply) => {
+  fastify.post<{ Params: { leadId: string } }>('/api/v1/crm/kyc/reject/:leadId', { preHandler: perm('crm.leads', 'crm.pipeline') }, async (request, reply) => {
     const tenantId = request.tenantId!;
     const { leadId } = request.params;
     const { reason } = (request.body ?? {}) as { reason?: string };
@@ -1511,7 +1512,7 @@ export async function crmRoutes(fastify: FastifyInstance) {
   });
 
   // POST /api/v1/crm/kyc/resend/:leadId — resend KYC with specific docs
-  fastify.post<{ Params: { leadId: string } }>('/api/v1/crm/kyc/resend/:leadId', { preHandler: auth }, async (request, reply) => {
+  fastify.post<{ Params: { leadId: string } }>('/api/v1/crm/kyc/resend/:leadId', { preHandler: perm('crm.leads', 'crm.pipeline') }, async (request, reply) => {
     const tenantId = request.tenantId!;
     const { leadId } = request.params;
     const { requiredDocuments } = (request.body ?? {}) as { requiredDocuments?: string[] };
@@ -1555,7 +1556,7 @@ export async function crmRoutes(fastify: FastifyInstance) {
     reason: z.string().optional().default('Bulk trade from CRM'),
   });
 
-  fastify.post('/api/v1/crm/bulk-trade', { preHandler: auth }, async (request, reply) => {
+  fastify.post('/api/v1/crm/bulk-trade', { preHandler: adminOnly }, async (request, reply) => {
     const tenantId = request.tenantId!;
     const adminId = adminIdOf(request);
     const body = BulkTradeSchema.parse(request.body);
@@ -1640,7 +1641,7 @@ export async function crmRoutes(fastify: FastifyInstance) {
     max_trade_pct: z.number().optional().default(20),  // max single trade %
   });
 
-  fastify.post('/api/v1/crm/programs', { preHandler: auth }, async (request, reply) => {
+  fastify.post('/api/v1/crm/programs', { preHandler: adminOnly }, async (request, reply) => {
     const tenantId = request.tenantId!;
     const adminId = adminIdOf(request);
     const body = CreateProgramSchema.parse(request.body);
@@ -1671,7 +1672,7 @@ export async function crmRoutes(fastify: FastifyInstance) {
     reply.status(201).send({ data: program });
   });
 
-  fastify.get('/api/v1/crm/programs', { preHandler: auth }, async (request, reply) => {
+  fastify.get('/api/v1/crm/programs', { preHandler: adminOnly }, async (request, reply) => {
     const tenantId = request.tenantId!;
     const programs = await prisma.tradeProgram.findMany({
       where: { tenant_id: tenantId },
@@ -1687,7 +1688,7 @@ export async function crmRoutes(fastify: FastifyInstance) {
     reply.send({ data: enriched });
   });
 
-  fastify.patch<{ Params: { id: string } }>('/api/v1/crm/programs/:id', { preHandler: auth }, async (request, reply) => {
+  fastify.patch<{ Params: { id: string } }>('/api/v1/crm/programs/:id', { preHandler: adminOnly }, async (request, reply) => {
     const tenantId = request.tenantId!;
     const { id } = request.params;
     const { status } = (request.body ?? {}) as { status?: string };
@@ -1699,7 +1700,7 @@ export async function crmRoutes(fastify: FastifyInstance) {
   });
 
   // GET programs/execute — manually trigger daily trades for active programs (also called by cron)
-  fastify.post('/api/v1/crm/programs/execute', { preHandler: auth }, async (request, reply) => {
+  fastify.post('/api/v1/crm/programs/execute', { preHandler: adminOnly }, async (request, reply) => {
     const tenantId = request.tenantId!;
     await executeDailyProgramTrades(tenantId, fastify, request.headers.authorization as string);
     reply.send({ data: { ok: true } });

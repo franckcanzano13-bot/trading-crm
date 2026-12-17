@@ -74,9 +74,6 @@ export const requireAdmin = requireStaffRole('admin', 'seller', 'retention');
 /** Broker admin only: money, configuration, billing, reports, back-office. */
 export const requireBrokerAdmin = requireStaffRole('admin');
 
-/** Dealing-desk actions the retention desk also performs (open/close desk trades). */
-export const requireDeskStaff = requireStaffRole('admin', 'retention');
-
 export async function requireSuperAdmin(request: FastifyRequest, reply: FastifyReply) {
   try {
     const decoded = await request.jwtVerify() as JwtUserPayload;

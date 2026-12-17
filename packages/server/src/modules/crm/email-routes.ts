@@ -1,8 +1,9 @@
 import { FastifyInstance } from 'fastify';
+import { requirePermission, requireActiveStaff, type Permission } from '../../shared/permissions';
 import { z } from 'zod';
 import { prisma } from '../../shared/database/prisma';
 import { tenantResolver } from '../../shared/middleware/tenant-resolver';
-import { requireAdmin, requireBrokerAdmin } from '../../shared/middleware/auth';
+import { requireBrokerAdmin } from '../../shared/middleware/auth';
 import { encrypt } from '../../shared/crypto';
 import { getTransporter, wrapEmailHtml } from '../notifications/mailer';
 
@@ -42,7 +43,9 @@ export const BrokerConfigUpdateSchema = z.object({
 }).strict();
 
 export async function emailRoutes(fastify: FastifyInstance) {
-  const auth = [tenantResolver, requireAdmin];
+  // 17 Dec 2026: page permissions (shared/permissions.ts).
+  const auth = [tenantResolver, requireActiveStaff];
+  const perm = (...p: Permission[]) => [tenantResolver, requirePermission(...p)];
   const adminOnly = [tenantResolver, requireBrokerAdmin];
 
   // ═══════════════════════════════════════
@@ -95,7 +98,7 @@ export async function emailRoutes(fastify: FastifyInstance) {
   // EMAIL TEMPLATES
   // ═══════════════════════════════════════
 
-  fastify.get('/api/v1/crm/email-templates', { preHandler: auth }, async (request, reply) => {
+  fastify.get('/api/v1/crm/email-templates', { preHandler: perm('crm.emails', 'crm.leads', 'crm.pipeline') }, async (request, reply) => {
     const tenantId = request.tenantId!;
     const q = (request.query ?? {}) as { category?: string; active?: string };
     const where: Record<string, unknown> = { tenant_id: tenantId };
@@ -105,7 +108,7 @@ export async function emailRoutes(fastify: FastifyInstance) {
     reply.send({ data: templates });
   });
 
-  fastify.post('/api/v1/crm/email-templates', { preHandler: auth }, async (request, reply) => {
+  fastify.post('/api/v1/crm/email-templates', { preHandler: perm('crm.emails') }, async (request, reply) => {
     const tenantId = request.tenantId!;
     const ud = request.userData || ({} as { sub?: string; role?: string });
     const body = z.object({
@@ -122,7 +125,7 @@ export async function emailRoutes(fastify: FastifyInstance) {
     reply.status(201).send({ data: template });
   });
 
-  fastify.patch<{ Params: { id: string } }>('/api/v1/crm/email-templates/:id', { preHandler: auth }, async (request, reply) => {
+  fastify.patch<{ Params: { id: string } }>('/api/v1/crm/email-templates/:id', { preHandler: perm('crm.emails') }, async (request, reply) => {
     const tenantId = request.tenantId!;
     const { id } = request.params;
     const body = (request.body ?? {}) as Record<string, unknown>;
@@ -131,7 +134,7 @@ export async function emailRoutes(fastify: FastifyInstance) {
     reply.send({ data: template });
   });
 
-  fastify.delete<{ Params: { id: string } }>('/api/v1/crm/email-templates/:id', { preHandler: auth }, async (request, reply) => {
+  fastify.delete<{ Params: { id: string } }>('/api/v1/crm/email-templates/:id', { preHandler: perm('crm.emails') }, async (request, reply) => {
     const tenantId = request.tenantId!;
     const { id } = request.params;
     await prisma.emailTemplate.deleteMany({ where: { id, tenant_id: tenantId } });
@@ -142,7 +145,7 @@ export async function emailRoutes(fastify: FastifyInstance) {
   // SEND EMAIL
   // ═══════════════════════════════════════
 
-  fastify.post('/api/v1/crm/email/send', { preHandler: auth }, async (request, reply) => {
+  fastify.post('/api/v1/crm/email/send', { preHandler: perm('crm.emails', 'crm.leads', 'crm.pipeline') }, async (request, reply) => {
     const tenantId = request.tenantId!;
     const ud = request.userData || ({} as { sub?: string; role?: string });
     const body = z.object({
@@ -261,7 +264,7 @@ export async function emailRoutes(fastify: FastifyInstance) {
   });
 
   // GET email history for a lead
-  fastify.get('/api/v1/crm/email/history', { preHandler: auth }, async (request, reply) => {
+  fastify.get('/api/v1/crm/email/history', { preHandler: perm('crm.emails', 'crm.leads', 'crm.pipeline') }, async (request, reply) => {
     const tenantId = request.tenantId!;
     const q = (request.query ?? {}) as { lead_id?: string; limit?: string };
     const where: Record<string, unknown> = { tenant_id: tenantId };
@@ -271,7 +274,7 @@ export async function emailRoutes(fastify: FastifyInstance) {
   });
 
   // GET available template variables
-  fastify.get('/api/v1/crm/email/variables', { preHandler: auth }, async (request, reply) => {
+  fastify.get('/api/v1/crm/email/variables', { preHandler: perm('crm.emails', 'crm.leads', 'crm.pipeline') }, async (request, reply) => {
     reply.send({
       data: {
         lead: ['first_name', 'last_name', 'full_name', 'email', 'phone', 'country', 'lead_number'],
@@ -282,7 +285,7 @@ export async function emailRoutes(fastify: FastifyInstance) {
   });
 
   // ─── Seed default templates ───
-  fastify.post('/api/v1/crm/email-templates/seed', { preHandler: auth }, async (request, reply) => {
+  fastify.post('/api/v1/crm/email-templates/seed', { preHandler: perm('crm.emails') }, async (request, reply) => {
     const tenantId = request.tenantId!;
     const ud = request.userData || ({} as { sub?: string; role?: string });
     const defaults = [

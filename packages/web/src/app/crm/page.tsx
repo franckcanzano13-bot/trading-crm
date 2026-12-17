@@ -8,7 +8,7 @@ import { t, getLang, setLang, type Lang } from '@/lib/i18n';
 
 import type { Lead, Agent, Affiliate, CrmTask } from '@/components/crm/types';
 import { LeadDetail } from '@/components/crm/LeadDetail';
-import { Sidebar } from '@/components/crm/Sidebar';
+import { Sidebar, crmPagesFor } from '@/components/crm/Sidebar';
 import { TopBar } from '@/components/crm/TopBar';
 import { DashboardTab } from '@/components/crm/DashboardTab';
 import { PipelineTab } from '@/components/crm/PipelineTab';
@@ -173,6 +173,8 @@ function CRMPageInner() {
   const { tenantId, setTenantId, tenant: resolvedTenant } = useResolvedTenant(); // Phase 1.4
   const [admin, setAdmin] = useState<any>(null);
   const [tab, setTab] = useState<'dashboard' | 'pipeline' | 'leads' | 'tasks' | 'affiliates' | 'retention' | 'emails' | 'reports'>('dashboard');
+  // 17 Dec 2026: current role and pages, from the server (not the stored session).
+  const [me, setMe] = useState<{ role: string; permissions: string[] } | null>(null);
   const [department, setDepartment] = useState<'ALL' | 'SELLER' | 'RETENTION'>('ALL');
   const [leads, setLeads] = useState<Lead[]>([]);
   const [agents, setAgents] = useState<Agent[]>([]);
@@ -251,6 +253,7 @@ function CRMPageInner() {
   const loadAffiliates = async () => { if (!tokenRef.current) return; try { const res = await crmApi.getAffiliates(tokenRef.current, tenantIdRef.current); setAffiliates(res || []); } catch {} };
   const loadTasks = async () => { if (!tokenRef.current) return; try { const res = await crmApi.getTasks(tokenRef.current, tenantIdRef.current, { my: 'true' }); setTasks(res || []); } catch {} };
 
+  useEffect(() => { if (token) adminApi.getMe(token, tenantIdRef.current).then(setMe).catch(() => setMe({ role: 'none', permissions: [] })); }, [token]); // eslint-disable-line
   useEffect(() => { if (token) { loadDashboard(); loadLeads(); loadAgents(); loadTasks(); loadAffiliates(); crmApi.getBrokerConfig(tokenRef.current, tenantIdRef.current).then(r => setBrokerConfig(r)).catch(() => {}); } }, [token, department]); // eslint-disable-line
   useEffect(() => { if (token && tab === 'retention') loadDealerData(); }, [token, tab]); // eslint-disable-line
   useEffect(() => {
@@ -352,7 +355,12 @@ function CRMPageInner() {
   };
 
   // ─── LAYOUT ───
-  const userRole = admin?.role || 'admin';
+  const userRole = me?.role || admin?.role || 'admin';
+  const allowedTabs = me ? crmPagesFor(me.role, me.permissions).map((n) => n.key) : [];
+  // Open the first page this account may see.
+  if (me && allowedTabs.length > 0 && !allowedTabs.includes(tab)) {
+    queueMicrotask(() => setTab(allowedTabs[0] as typeof tab));
+  }
 
   return (
     <div className={theme === 'dark' ? 'dark' : ''}>
@@ -364,6 +372,7 @@ function CRMPageInner() {
         <Sidebar
           admin={admin}
           userRole={userRole}
+          permissions={me?.permissions ?? null}
           tab={tab}
           setTab={setTab}
           department={department}
@@ -437,7 +446,7 @@ function CRMPageInner() {
                 T={T}
               />
             )}
-            {tab === 'retention' && (
+            {tab === 'retention' && userRole === 'admin' && (
               <RetentionTab
                 token={token}
                 tenantId={tenantId}

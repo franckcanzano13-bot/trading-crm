@@ -1,4 +1,5 @@
 'use client';
+import { isClientPageAvailable } from '@/lib/client-features';
 import { BrandMark, BrandName } from '@/components/brand/brand-mark';
 import { useState, useRef, useEffect } from 'react';
 import { useNavigationStore } from '@/stores/navigation-store';
@@ -12,14 +13,10 @@ const SEARCH_ITEMS = [
   { label: 'XAU/USD (Gold)', type: 'instrument', page: 'trade' as const },
   { label: 'BTC/USD', type: 'instrument', page: 'trade' as const },
   { label: 'ETH/USD', type: 'instrument', page: 'trade' as const },
-  { label: 'S&P 500', type: 'instrument', page: 'trade' as const },
   { label: 'Dashboard', type: 'page', page: 'dashboard' as const },
   { label: 'Deposit Funds', type: 'page', page: 'deposit' as const },
   { label: 'Withdraw Funds', type: 'page', page: 'deposit' as const },
   { label: 'Trade History', type: 'page', page: 'history' as const },
-  { label: 'Social Feed', type: 'page', page: 'feed' as const },
-  { label: 'Copy Trading', type: 'page', page: 'copy' as const },
-  { label: 'Price Alerts', type: 'page', page: 'alerts' as const },
   { label: 'Profile Settings', type: 'page', page: 'profile' as const },
 ];
 
@@ -60,7 +57,7 @@ const NAV_ITEMS = [
 
 export function ClientSidebar() {
   const { currentPage, setPage } = useNavigationStore();
-  const { user, logout, accountMode, setAccountMode } = useAuthStore();
+  const { user, logout } = useAuthStore();
   const { theme, toggleTheme } = useThemeStore();
   const [searchQuery, setSearchQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
@@ -91,31 +88,8 @@ export function ClientSidebar() {
         </div>
       </div>
 
-      {/* Demo / Real switch */}
-      <div className="px-4 pb-3">
-        <div className="flex rounded-xl p-1 gap-1" style={{ backgroundColor: 'hsl(var(--surface-sidebar-hover))' }}>
-          <button
-            onClick={() => setAccountMode('real')}
-            className={`flex-1 py-2 text-xs font-semibold rounded-lg transition-all ${
-              accountMode === 'real'
-                ? 'bg-green-500 text-white shadow-md'
-                : 'sidebar-muted hover:text-white/80'
-            }`}
-          >
-            Real Account
-          </button>
-          <button
-            onClick={() => setAccountMode('demo')}
-            className={`flex-1 py-2 text-xs font-semibold rounded-lg transition-all ${
-              accountMode === 'demo'
-                ? 'bg-blue-500 text-white shadow-md'
-                : 'sidebar-muted hover:text-white/80'
-            }`}
-          >
-            Demo $100K
-          </button>
-        </div>
-      </div>
+      {/* The "Real / Demo $100K" switch was cosmetic (no demo account behind
+          it) and has been removed (16 Dec 2026). */}
 
       {/* Universal Search */}
       <div className="px-4 pb-3 relative" ref={searchRef}>
@@ -163,7 +137,7 @@ export function ClientSidebar() {
 
       {/* Navigation */}
       <nav className="flex-1 py-2 px-3 space-y-0.5 overflow-y-auto scrollbar-none">
-        {NAV_ITEMS.map((item) => (
+        {NAV_ITEMS.filter((item) => isClientPageAvailable(item.key)).map((item) => (
           <button
             key={item.key}
             onClick={() => setPage(item.key)}

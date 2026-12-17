@@ -1,4 +1,5 @@
 'use client';
+import { isClientPageAvailable } from '@/lib/client-features';
 import { BrandMark, BrandName } from '@/components/brand/brand-mark';
 import { useAuthStore } from '@/stores/auth-store';
 import { useNavigationStore } from '@/stores/navigation-store';
@@ -76,7 +77,7 @@ export function TradingSidebar() {
 
         {/* Discover */}
         <NavSection label="Discover">
-          {DISCOVER_ITEMS.map((item) => (
+          {DISCOVER_ITEMS.filter((item) => isClientPageAvailable(item.page)).map((item) => (
             <NavItem
               key={item.key}
               icon={item.icon}
@@ -90,7 +91,7 @@ export function TradingSidebar() {
 
         {/* More */}
         <NavSection label="More">
-          {MORE_ITEMS.map((item) => (
+          {MORE_ITEMS.filter((item) => isClientPageAvailable(item.page)).map((item) => (
             <NavItem
               key={item.key}
               icon={item.icon}

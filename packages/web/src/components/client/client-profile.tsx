@@ -1,27 +1,9 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { authApi } from '@/lib/api';
+import { useBrandStore } from '@/stores/brand-store';
 import { useAuthStore } from '@/stores/auth-store';
 import { useThemeStore } from '@/stores/theme-store';
-
-function ToggleSwitch({ enabled, onToggle }: { enabled: boolean; onToggle: () => void }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={enabled}
-      onClick={onToggle}
-      className={`relative inline-flex w-9 h-5 shrink-0 cursor-pointer rounded-full transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
-        enabled ? 'bg-primary' : 'bg-secondary'
-      }`}
-    >
-      <span
-        className={`pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow-md ring-0 transition-transform duration-200 ease-in-out ${
-          enabled ? 'translate-x-[18px]' : 'translate-x-[2px]'
-        } mt-[2px]`}
-      />
-    </button>
-  );
-}
 
 function SectionHeader({ icon, title, description }: { icon: React.ReactNode; title: string; description: string }) {
   return (
@@ -48,18 +30,32 @@ function InfoField({ label, value, placeholder }: { label: string; value: string
   );
 }
 
-export function ClientProfile() {
-  const { user } = useAuthStore();
-  const { theme, toggleTheme } = useThemeStore();
-  const [notifications, setNotifications] = useState({
-    email: true,
-    push: true,
-    sms: false,
-    tradeAlerts: true,
-  });
+const KYC_LABELS: Record<string, string> = { NONE: 'not started', PENDING: 'under review', APPROVED: 'approved', REJECTED: 'rejected' };
 
-  const toggleNotification = (key: keyof typeof notifications) => {
-    setNotifications((prev) => ({ ...prev, [key]: !prev[key] }));
+interface MeResponse {
+  email_verified: boolean;
+  user: { kyc_status?: string; phone?: string; country?: string; created_at?: string };
+}
+
+export function ClientProfile() {
+  const { user, token, tenantId, logout } = useAuthStore();
+  const { theme, toggleTheme } = useThemeStore();
+  const brand = useBrandStore();
+  // Real account data (16 Dec 2026): the badges, phone and country used to be
+  // hard-coded ("Verified", "Standard Account", "Not set").
+  const [me, setMe] = useState<MeResponse | null>(null);
+  const [signingOut, setSigningOut] = useState(false);
+
+  useEffect(() => {
+    if (!token || !tenantId) return;
+    authApi.me(token, tenantId).then((d: MeResponse) => setMe(d)).catch(() => {});
+  }, [token, tenantId]);
+
+  const signOutEverywhere = async () => {
+    if (!token) return;
+    setSigningOut(true);
+    try { await authApi.logoutEverywhere(token); } catch { /* sign out locally anyway */ }
+    logout();
   };
 
   const initial = user?.name?.charAt(0)?.toUpperCase() || 'U';
@@ -82,21 +78,27 @@ export function ClientProfile() {
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2.5 flex-wrap">
               <h2 className="text-lg font-bold text-foreground truncate">{user?.name || 'Trader'}</h2>
-              <span className="inline-flex items-center gap-1 text-[10px] px-2.5 py-0.5 rounded-full bg-buy/10 text-buy font-semibold">
-                <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
-                  <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                </svg>
-                Verified
-              </span>
+              {me?.email_verified && (
+                <span className="inline-flex items-center gap-1 text-[10px] px-2.5 py-0.5 rounded-full bg-buy/10 text-buy font-semibold">
+                  <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                    <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                  </svg>
+                  Email verified
+                </span>
+              )}
             </div>
             <p className="text-sm text-muted-foreground mt-0.5 truncate">{user?.email || 'trader@example.com'}</p>
             <div className="flex items-center gap-2 mt-2.5">
-              <span className="text-[10px] px-2.5 py-1 rounded-lg bg-primary/10 text-primary font-semibold">
-                Standard Account
-              </span>
-              <span className="text-[10px] px-2.5 py-1 rounded-lg bg-secondary text-muted-foreground font-medium">
-                Member since 2024
-              </span>
+              {me?.user?.kyc_status && (
+                <span className="text-[10px] px-2.5 py-1 rounded-lg bg-primary/10 text-primary font-semibold">
+                  KYC: {KYC_LABELS[me.user.kyc_status] || me.user.kyc_status}
+                </span>
+              )}
+              {me?.user?.created_at && (
+                <span className="text-[10px] px-2.5 py-1 rounded-lg bg-secondary text-muted-foreground font-medium">
+                  Member since {new Date(me.user.created_at).getFullYear()}
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -116,13 +118,13 @@ export function ClientProfile() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <InfoField label="Full Name" value={user?.name || ''} placeholder="Not provided" />
           <InfoField label="Email Address" value={user?.email || ''} placeholder="Not provided" />
-          <InfoField label="Phone Number" value="" placeholder="Not set" />
-          <InfoField label="Country" value="" placeholder="Not set" />
+          <InfoField label="Phone Number" value={me?.user?.phone || ''} placeholder="Not set" />
+          <InfoField label="Country" value={me?.user?.country || ''} placeholder="Not set" />
         </div>
         <div className="mt-4 pt-4 border-t border-border/50">
-          <button className="text-xs font-medium text-primary hover:text-primary/80 transition-colors">
-            Request profile update
-          </button>
+          <p className="text-xs text-muted-foreground">
+            To change these details, contact {brand.name}{brand.supportEmail ? <> at <a className="text-primary hover:underline" href={`mailto:${brand.supportEmail}`}>{brand.supportEmail}</a></> : ' support'}.
+          </p>
         </div>
       </div>
 
@@ -173,82 +175,6 @@ export function ClientProfile() {
         </div>
       </div>
 
-      {/* Notifications */}
-      <div className="bg-card border border-border rounded-2xl card-modern p-6">
-        <SectionHeader
-          icon={
-            <svg className="w-4.5 h-4.5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" />
-            </svg>
-          }
-          title="Notifications"
-          description="Choose how and when you want to be notified"
-        />
-        <div className="space-y-1">
-          {[
-            {
-              key: 'email' as const,
-              label: 'Email Notifications',
-              desc: 'Receive updates and alerts via email',
-              icon: (
-                <svg className="w-4 h-4 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75" />
-                </svg>
-              ),
-            },
-            {
-              key: 'push' as const,
-              label: 'Push Notifications',
-              desc: 'Get real-time browser push alerts',
-              icon: (
-                <svg className="w-4 h-4 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 006 3.75v16.5a2.25 2.25 0 002.25 2.25h7.5A2.25 2.25 0 0018 20.25V3.75a2.25 2.25 0 00-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3" />
-                </svg>
-              ),
-            },
-            {
-              key: 'sms' as const,
-              label: 'SMS Notifications',
-              desc: 'Receive critical alerts via text message',
-              icon: (
-                <svg className="w-4 h-4 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M8.625 12a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H12m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 01-2.555-.337A5.972 5.972 0 015.41 20.97a5.969 5.969 0 01-.474-.065 4.48 4.48 0 00.978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25z" />
-                </svg>
-              ),
-            },
-            {
-              key: 'tradeAlerts' as const,
-              label: 'Trade Alerts',
-              desc: 'Notifications for order fills, margin calls, and P&L updates',
-              icon: (
-                <svg className="w-4 h-4 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
-                </svg>
-              ),
-            },
-          ].map((item) => (
-            <div
-              key={item.key}
-              className="flex items-center justify-between py-3 px-3 -mx-3 rounded-xl hover:bg-secondary/30 transition-colors"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-secondary/60 flex items-center justify-center shrink-0">
-                  {item.icon}
-                </div>
-                <div>
-                  <div className="text-sm font-medium text-foreground">{item.label}</div>
-                  <div className="text-[11px] text-muted-foreground leading-tight mt-0.5">{item.desc}</div>
-                </div>
-              </div>
-              <ToggleSwitch
-                enabled={notifications[item.key]}
-                onToggle={() => toggleNotification(item.key)}
-              />
-            </div>
-          ))}
-        </div>
-      </div>
-
       {/* Security */}
       <div className="bg-card border border-border rounded-2xl card-modern p-6">
         <SectionHeader
@@ -271,30 +197,13 @@ export function ClientProfile() {
               </div>
               <div>
                 <div className="text-sm font-medium text-foreground">Change Password</div>
-                <div className="text-[11px] text-muted-foreground leading-tight mt-0.5">Update your account password regularly for better security</div>
+                <div className="text-[11px] text-muted-foreground leading-tight mt-0.5">We email you a link to set a new password</div>
               </div>
             </div>
-            <button className="text-xs font-semibold px-4 py-2 rounded-xl bg-secondary hover:bg-accent text-foreground transition-colors btn-soft">
+            <a href={`/forgot-password?type=user${tenantId ? `&tenant=${encodeURIComponent(tenantId)}` : ''}`}
+              className="text-xs font-semibold px-4 py-2 rounded-xl bg-secondary hover:bg-accent text-foreground transition-colors btn-soft">
               Change
-            </button>
-          </div>
-
-          {/* 2FA */}
-          <div className="flex items-center justify-between py-3 px-3 -mx-3 rounded-xl hover:bg-secondary/30 transition-colors">
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg bg-secondary/60 flex items-center justify-center shrink-0">
-                <svg className="w-4 h-4 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
-                </svg>
-              </div>
-              <div>
-                <div className="text-sm font-medium text-foreground">Two-Factor Authentication</div>
-                <div className="text-[11px] text-muted-foreground leading-tight mt-0.5">Add an extra layer of protection with authenticator app</div>
-              </div>
-            </div>
-            <button className="text-xs font-semibold px-4 py-2 rounded-xl bg-primary/10 text-primary hover:bg-primary/20 transition-colors btn-soft">
-              Enable
-            </button>
+            </a>
           </div>
 
           {/* Active Sessions */}
@@ -306,12 +215,13 @@ export function ClientProfile() {
                 </svg>
               </div>
               <div>
-                <div className="text-sm font-medium text-foreground">Active Sessions</div>
-                <div className="text-[11px] text-muted-foreground leading-tight mt-0.5">Manage devices where you are currently logged in</div>
+                <div className="text-sm font-medium text-foreground">Sign out everywhere</div>
+                <div className="text-[11px] text-muted-foreground leading-tight mt-0.5">Ends your sessions on every device, this one included</div>
               </div>
             </div>
-            <button className="text-xs font-semibold px-4 py-2 rounded-xl bg-secondary hover:bg-accent text-foreground transition-colors btn-soft">
-              Manage
+            <button type="button" onClick={signOutEverywhere} disabled={signingOut}
+              className="text-xs font-semibold px-4 py-2 rounded-xl bg-secondary hover:bg-accent text-foreground transition-colors btn-soft disabled:opacity-50">
+              Sign out
             </button>
           </div>
         </div>
@@ -333,11 +243,10 @@ export function ClientProfile() {
         <div className="flex items-center justify-between py-3 px-3 -mx-3 rounded-xl">
           <div>
             <div className="text-sm font-medium text-foreground">Close Account</div>
-            <div className="text-[11px] text-muted-foreground leading-tight mt-0.5">Permanently delete your account and all associated data</div>
+            <div className="text-[11px] text-muted-foreground leading-tight mt-0.5">
+              Your account is held by {brand.name}. To close it, withdraw your funds and contact {brand.supportEmail || 'their support'}.
+            </div>
           </div>
-          <button className="text-xs font-semibold px-4 py-2 rounded-xl bg-sell/10 text-sell hover:bg-sell/20 transition-colors btn-soft">
-            Close Account
-          </button>
         </div>
       </div>
     </div>

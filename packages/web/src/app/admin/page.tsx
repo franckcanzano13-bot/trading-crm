@@ -217,17 +217,6 @@ export default function AdminPage() {
   const activeClients = clients.filter((c) => c.status === 'ACTIVE').length;
   const blockedClients = clients.filter((c) => c.status === 'BLOCKED').length;
 
-  // Mock revenue data for bar chart
-  const revenueData = [
-    { month: 'Oct', value: 65 },
-    { month: 'Nov', value: 80 },
-    { month: 'Dec', value: 45 },
-    { month: 'Jan', value: 90 },
-    { month: 'Feb', value: 72 },
-    { month: 'Mar', value: 85 },
-  ];
-  const maxRevenue = Math.max(...revenueData.map((r) => r.value));
-
   // Recent activity from transactions
   const recentActivity = useMemo(() => {
     return transactions.slice(0, 5).map((t: any) => {
@@ -411,27 +400,9 @@ export default function AdminPage() {
                 <StatCard label="Blocked Clients" value={String(blockedClients)} icon="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" color="red" />
               </div>
 
-              {/* Revenue chart + Recent activity */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                {/* Revenue Bar Chart */}
-                <div className="bg-card rounded-xl border border-border p-5">
-                  <h3 className="text-sm font-semibold text-foreground mb-4">Monthly Revenue</h3>
-                  <div className="flex items-end gap-3 h-40">
-                    {revenueData.map((d) => (
-                      <div key={d.month} className="flex-1 flex flex-col items-center gap-2">
-                        <div className="w-full relative flex items-end justify-center" style={{ height: '120px' }}>
-                          <div
-                            className="w-full max-w-[40px] rounded-t-md bg-gradient-to-t from-blue-600 to-blue-400 transition-all"
-                            style={{ height: `${(d.value / maxRevenue) * 100}%` }}
-                          />
-                        </div>
-                        <span className="text-[10px] text-muted-foreground">{d.month}</span>
-                      </div>
-                    ))}
-                  </div>
-                  <p className="text-[10px] text-muted-foreground mt-3 text-center">Monthly Revenue</p>
-                </div>
-
+              {/* Recent activity. The "Monthly Revenue" bar chart next to it showed
+                  hard-coded figures and was removed (16 Dec 2026). */}
+              <div className="grid grid-cols-1 gap-5">
                 {/* Recent Activity */}
                 <div className="bg-card rounded-xl border border-border p-5">
                   <h3 className="text-sm font-semibold text-foreground mb-4">Recent Activity</h3>

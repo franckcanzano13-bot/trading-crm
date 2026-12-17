@@ -8,15 +8,7 @@ const FAQ_ITEMS = [
   },
   {
     question: 'How do I deposit funds?',
-    answer: 'Go to the Funds page from the sidebar, choose your preferred payment method and enter the amount.',
-  },
-  {
-    question: 'What is copy trading?',
-    answer: 'Copy trading allows you to automatically replicate the trades of experienced traders. Visit the Copy Trading section to browse top performers.',
-  },
-  {
-    question: 'How do I set price alerts?',
-    answer: 'Go to Price Alerts, select an instrument, set your target price and condition (above/below), and we\'ll notify you when it triggers.',
+    answer: 'Pay your broker using the payment details they gave you, then declare the payment on the Funds page with its reference. Your balance is credited once the broker confirms it received the funds.',
   },
   {
     question: 'What leverage is available?',
@@ -28,11 +20,11 @@ const FAQ_ITEMS = [
   },
   {
     question: 'How long do withdrawals take?',
-    answer: 'Withdrawal processing times vary by method. Bank transfers take 1-3 business days, while crypto withdrawals are typically processed within 1 hour.',
+    answer: 'Request a withdrawal on the Funds page. Your broker reviews the request and sends the payment; the time depends on the broker and the payment method.',
   },
   {
     question: 'How do I change my password?',
-    answer: 'Go to Settings > Security section and click "Change Password" to update your credentials.',
+    answer: 'Go to Settings > Security and click "Change": we email you a link to set a new password.',
   },
 ];
 
@@ -118,15 +110,6 @@ export function ClientHelp() {
         </div>
       </div>
 
-      {/* Footer */}
-      <div className="bg-card border border-border rounded-2xl p-6 text-center">
-        <p className="text-sm text-muted-foreground">
-          Can&apos;t find what you&apos;re looking for?
-        </p>
-        <button className="mt-3 px-6 py-2.5 bg-primary text-primary-foreground rounded-xl text-sm font-semibold hover:opacity-90 transition-opacity">
-          Contact Support
-        </button>
-      </div>
     </div>
   );
 }

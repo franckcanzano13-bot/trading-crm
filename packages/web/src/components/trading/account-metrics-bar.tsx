@@ -5,7 +5,8 @@ import { useAuthStore } from '@/stores/auth-store';
 import { useTradingStore } from '@/stores/trading-store';
 import { accountApi } from '@/lib/api';
 
-export function AccountMetricsBar() {
+/** `bar`: one line under the terminal (desktop). `grid`: tiles (mobile terminal). */
+export function AccountMetricsBar({ variant = 'bar' }: { variant?: 'bar' | 'grid' } = {}) {
   const { token, tenantId } = useAuthStore();
   const [account, setAccount] = useState<any>(null);
   const positions = useTradingStore((s) => s.positions);
@@ -26,7 +27,6 @@ export function AccountMetricsBar() {
   const marginUsed = Number(account.margin_used) / 100;
   const freeMargin = equity - marginUsed;
   const marginLevel = marginUsed > 0 ? (equity / marginUsed) * 100 : 0;
-  const credit = 0; // No credit system yet
 
   // Compute open P/L from positions
   let openPnl = 0;
@@ -40,8 +40,8 @@ export function AccountMetricsBar() {
     openPnl += (closePrice - openPrice) * pos.volume * (pos.lot_size || 1) * direction;
   });
 
-  return (
-    <div className="h-8 bg-card border-t border-border flex items-center px-4 shrink-0 no-select gap-6 text-[10px] overflow-x-auto scrollbar-none whitespace-nowrap">
+  const metrics = (
+    <>
       <Metric label={tr('Balance')} value={`$${balance.toLocaleString('en-US', { minimumFractionDigits: 2 })}`} />
       <Metric label={tr('Equity')} value={`$${equity.toLocaleString('en-US', { minimumFractionDigits: 2 })}`} />
       <Metric label={tr('Free Margin')} value={`$${freeMargin.toLocaleString('en-US', { minimumFractionDigits: 2 })}`} highlight={freeMargin < 100} />
@@ -57,12 +57,21 @@ export function AccountMetricsBar() {
         value={marginUsed > 0 ? `${marginLevel.toFixed(1)}%` : '---'}
         warning={marginLevel > 0 && marginLevel < 150}
       />
-      <Metric label={tr('Credit')} value={`$${credit.toFixed(2)}`} />
+    </>
+  );
+
+  if (variant === 'grid') {
+    return <div className="grid grid-cols-2 gap-2 p-4 metrics-grid">{metrics}</div>;
+  }
+
+  return (
+    <div className="h-8 bg-card border-t border-border flex items-center px-4 shrink-0 no-select gap-6 text-[10px] overflow-x-auto scrollbar-none whitespace-nowrap">
+      {metrics}
 
       <div className="flex-1" />
 
       <div className="flex items-center gap-1.5">
-        <div className="w-1.5 h-1.5 rounded-full bg-green-500" />
+        <div className="w-1.5 h-1.5 rounded-full bg-buy" />
         <span className="text-muted-foreground">{tr('Connected')}</span>
       </div>
     </div>

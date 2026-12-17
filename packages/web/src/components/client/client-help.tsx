@@ -38,7 +38,7 @@ export function ClientHelp() {
   ].filter(Boolean) as Array<{ label: string; description: string; icon: string; href: string; external: boolean }>;
 
   return (
-    <div className="p-8 max-w-4xl mx-auto space-y-8">
+    <div className="p-4 md:p-8 max-w-4xl mx-auto space-y-6 md:space-y-8">
       {/* Header */}
       <div>
         <h1 className="text-2xl font-bold text-foreground">{tr('Help Center')}</h1>

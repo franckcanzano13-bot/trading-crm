@@ -70,7 +70,7 @@ export function ClientDashboard() {
   const winRate = trades.length > 0 ? `${((wins / trades.length) * 100).toFixed(0)} %` : '—';
 
   return (
-    <div className="px-8 py-8 max-w-6xl mx-auto space-y-6">
+    <div className="px-4 py-6 md:px-8 md:py-8 max-w-6xl mx-auto space-y-6">
       {/* Greeting + main actions */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>

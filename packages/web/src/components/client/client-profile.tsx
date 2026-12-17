@@ -1,4 +1,6 @@
 'use client';
+import { LanguageSwitch } from '@/stores/language-store';
+import { useNavigationStore } from '@/stores/navigation-store';
 import { tr } from '@/lib/tr';
 import { useEffect, useState } from 'react';
 import { authApi } from '@/lib/api';
@@ -39,6 +41,7 @@ interface MeResponse {
 }
 
 export function ClientProfile() {
+  const setPage = useNavigationStore((st) => st.setPage);
   const { user, token, tenantId, logout } = useAuthStore();
   const { theme, toggleTheme } = useThemeStore();
   const brand = useBrandStore();
@@ -62,7 +65,7 @@ export function ClientProfile() {
   const initial = user?.name?.charAt(0)?.toUpperCase() || 'U';
 
   return (
-    <div className="p-8 max-w-3xl mx-auto space-y-6 pb-16">
+    <div className="p-4 md:p-8 max-w-3xl mx-auto space-y-6 pb-16">
       {/* Page Header */}
       <div>
         <h1 className="text-2xl font-bold text-foreground">{tr('Account Settings')}</h1>
@@ -140,8 +143,8 @@ export function ClientProfile() {
           title={tr('Appearance')}
           description={tr('Customize the look and feel of your trading platform')}
         />
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="text-sm text-foreground font-medium">{tr('Theme')}</span>
             <span className="text-xs text-muted-foreground">{tr('Switch between light and dark mode')}</span>
           </div>
@@ -174,6 +177,17 @@ export function ClientProfile() {
             </button>
           </div>
         </div>
+        {/* Language (also the only switch on phones, where the sidebar is hidden) */}
+        <div className="flex flex-wrap items-center justify-between gap-3 mt-4 pt-4 border-t border-border">
+          <span className="text-sm text-foreground font-medium">{tr('Language')}</span>
+          <LanguageSwitch />
+        </div>
+        {/* Phones: the help centre is reached from here */}
+        <button onClick={() => setPage('help')}
+          className="md:hidden w-full flex items-center justify-between mt-4 pt-4 border-t border-border text-sm font-medium">
+          {tr('Help Center')}
+          <span className="text-muted-foreground" aria-hidden="true">›</span>
+        </button>
       </div>
 
       {/* Security */}

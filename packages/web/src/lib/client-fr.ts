@@ -88,6 +88,14 @@ export const CLIENT_FR: Record<string, string> = {
   'Alerts': 'Alertes',
   'News Feed': 'Actualités',
   'Online': 'En ligne',
+  'Home': 'Accueil',
+  'Profile': 'Profil',
+  'Menu': 'Menu',
+  'Language': 'Langue',
+  'Order': 'Ordre',
+  'Account': 'Compte',
+  'Markets': 'Marchés',
+  'Choose an instrument': 'Choisir un instrument',
 
   // ─── Dashboard ───
   'Check your positions, fund your account or open a new trade.': 'Suivez vos positions, alimentez votre compte ou ouvrez une position.',

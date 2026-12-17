@@ -7,14 +7,30 @@ import { resolveTenantByHost } from '../../shared/middleware/tenant-resolver';
 import { BCRYPT_SALT_ROUNDS, ALL_INSTRUMENTS } from '@tradexlabel/shared';
 import { logger, isValidLei } from '../../shared/utils/index';
 
+/**
+ * "https://www.AlphaFX.com/" -> "www.alphafx.com": the domain is matched
+ * against the request host to find the broker, so it must be a bare host.
+ */
+export function normalizeDomain(raw: string): string {
+  return raw.trim().toLowerCase().replace(/^[a-z]+:\/\//, '').replace(/[/?#].*$/, '').replace(/\.$/, '');
+}
+
+/** "Alpha FX" -> "alpha_fx" (lowercase letters, digits, _ and -). */
+export function normalizeSlug(raw: string): string {
+  return raw.trim().toLowerCase().replace(/\s+/g, '_');
+}
+
 const CreateTenantSchema = z.object({
-  name: z.string().min(1),
-  domain: z.string().min(1),
-  slug: z.string().min(2).max(50).regex(/^[a-z0-9_]+$/),
+  name: z.string().trim().min(1, 'Broker name is required'),
+  domain: z.string().transform(normalizeDomain)
+    .pipe(z.string().regex(/^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/, 'Domain must be a host name such as alphafx.com (no https://, no path)')),
+  slug: z.string().transform(normalizeSlug)
+    .pipe(z.string().min(2, 'Slug must be at least 2 characters').max(50, 'Slug must be at most 50 characters')
+      .regex(/^[a-z0-9][a-z0-9_-]*$/, 'Slug may only contain lowercase letters, digits, _ and -')),
   execution_mode: z.enum(['A_BOOK', 'B_BOOK', 'B_BOOK_DEALER']).default('B_BOOK'),
-  admin_email: z.string().email(),
-  admin_password: z.string().min(8),
-  admin_name: z.string().min(1),
+  admin_email: z.string().trim().toLowerCase().email('Admin email is not a valid email address'),
+  admin_password: z.string().min(8, 'Admin password must be at least 8 characters'),
+  admin_name: z.string().trim().min(1, 'Admin name is required'),
   config: z.any().optional(),
   // Phase 2.1: optional plan assignment at creation (self-serve onboarding)
   plan_id: z.string().uuid().optional(),
@@ -66,7 +82,17 @@ export async function tenantRoutes(fastify: FastifyInstance) {
       include: { admins: { select: { id: true, email: true, name: true, role: true } } },
       orderBy: { created_at: 'desc' },
     });
-    return reply.send({ data: tenants });
+    // Per-broker client count and total client balance (cents), shown in the
+    // Brokers list. Two grouped queries, not one per broker.
+    const [users, balances] = await Promise.all([
+      prisma.user.groupBy({ by: ['tenant_id'], _count: { _all: true } }),
+      prisma.account.groupBy({ by: ['tenant_id'], _sum: { balance: true } }),
+    ]);
+    const userCount = new Map(users.map((u) => [u.tenant_id, u._count._all]));
+    const balance = new Map(balances.map((b) => [b.tenant_id, Number(b._sum.balance ?? 0)]));
+    return reply.send({
+      data: tenants.map((t) => ({ ...t, user_count: userCount.get(t.id) ?? 0, total_balance: balance.get(t.id) ?? 0 })),
+    });
   });
 
   // Create tenant (superadmin)
@@ -75,7 +101,9 @@ export async function tenantRoutes(fastify: FastifyInstance) {
   }, async (request, reply) => {
     const parsed = CreateTenantSchema.safeParse(request.body);
     if (!parsed.success) {
-      return reply.status(400).send({ error: 'Validation failed', code: 'VALIDATION_ERROR', details: parsed.error.flatten() });
+      // Name the field(s) at fault: the console shows `error` as is.
+      const reasons = parsed.error.issues.map((i) => i.message).join(' · ');
+      return reply.status(400).send({ error: `Validation failed: ${reasons}`, code: 'VALIDATION_ERROR', details: parsed.error.flatten() });
     }
 
     const { slug, name, domain, execution_mode, admin_email, admin_password, admin_name, config, plan_id, trial } = parsed.data;

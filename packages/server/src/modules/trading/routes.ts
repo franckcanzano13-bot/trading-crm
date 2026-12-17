@@ -89,6 +89,9 @@ export async function tradingRoutes(fastify: FastifyInstance) {
       if (err instanceof Error && err.name === 'PriceUnavailableError') {
         return reply.status(503).send({ error: err.message, code: 'PRICE_UNAVAILABLE' });
       }
+      if (err instanceof Error && err.name === 'TradingLimitError') {
+        return reply.status(400).send({ error: err.message, code: (err as Error & { code: string }).code });
+      }
       const message = err instanceof Error ? err.message : 'Unknown error';
       logger.error({ err, userId, symbol: parsed.data.symbol }, 'Order execution failed');
       return reply.status(400).send({ error: message, code: 'EXECUTION_ERROR' });

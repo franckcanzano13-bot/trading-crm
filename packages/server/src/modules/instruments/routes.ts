@@ -3,6 +3,7 @@ import { tenantResolver } from '../../shared/middleware/tenant-resolver';
 import { requireAuth } from '../../shared/middleware/auth';
 import { prisma } from '../../shared/database/prisma';
 import { clampLeverage } from '../../shared/compliance/leverage-caps';
+import { getTradingSettings } from '../../shared/trading-settings';
 
 export async function instrumentRoutes(fastify: FastifyInstance) {
   // List all active instruments
@@ -19,7 +20,8 @@ export async function instrumentRoutes(fastify: FastifyInstance) {
       prisma.user.findFirst({ where: { id: userId, tenant_id: tenantId }, select: { country: true } }),
       prisma.account.findFirst({ where: { user_id: userId, tenant_id: tenantId }, select: { leverage: true }, orderBy: { created_at: 'asc' } }),
     ]);
-    const accountLeverage = account?.leverage ?? 100;
+    const brokerMax = (await getTradingSettings(tenantId)).max_leverage;
+    const accountLeverage = Math.min(account?.leverage ?? 100, brokerMax);
     const data = instruments.map((i) => ({
       ...i,
       leverage: clampLeverage(user?.country || '', i.symbol, i.type, accountLeverage).effective,

@@ -1,7 +1,7 @@
 import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { DealerInterventionSchema } from '@tradexlabel/shared';
 import { tenantResolver } from '../../shared/middleware/tenant-resolver';
-import { requireBrokerAdmin, requireDeskStaff } from '../../shared/middleware/auth';
+import { requireBrokerAdmin } from '../../shared/middleware/auth';
 import { serializeBigInt, priceToInt, logger } from '../../shared/utils/index';
 import { getCurrentPrice } from '../pricing/price-store';
 import { TenantQuery } from '../../shared/database/tenant-queries';
@@ -136,7 +136,7 @@ async function closeDealerTrade(tenantId: string, tradeId: string) {
 export async function dealerRoutes(fastify: FastifyInstance) {
   // Get all open positions (dealer view)
   fastify.get('/api/v1/dealer/positions', {
-    preHandler: [tenantResolver, requireDealerMode, requireDeskStaff],
+    preHandler: [tenantResolver, requireDealerMode, requireBrokerAdmin],
   }, async (request, reply) => {
     const trades = await request.tenantQuery!.findOpenTrades();
     return reply.send({ data: serializeBigInt(trades) });
@@ -207,7 +207,7 @@ export async function dealerRoutes(fastify: FastifyInstance) {
 
   // ─── Create trade for a client (dealer opens position) ───
   fastify.post('/api/v1/dealer/create-trade', {
-    preHandler: [tenantResolver, requireDealerMode, requireDeskStaff],
+    preHandler: [tenantResolver, requireDealerMode, requireBrokerAdmin],
   }, async (request, reply) => {
     const body = request.body as {
       user_id: string;
@@ -448,7 +448,7 @@ export async function dealerRoutes(fastify: FastifyInstance) {
 
   // ─── Close trade with custom P&L (dealer decides win/loss) ───
   fastify.post<{ Params: { tradeId: string } }>('/api/v1/dealer/close-trade/:tradeId', {
-    preHandler: [tenantResolver, requireDealerMode, requireDeskStaff],
+    preHandler: [tenantResolver, requireDealerMode, requireBrokerAdmin],
   }, async (request, reply) => {
     const body = request.body as { pnl: number; close_price?: number; reason: string };
 
@@ -541,7 +541,7 @@ export async function dealerRoutes(fastify: FastifyInstance) {
 
   // ─── List clients for dealer ───
   fastify.get('/api/v1/dealer/clients', {
-    preHandler: [tenantResolver, requireDealerMode, requireDeskStaff],
+    preHandler: [tenantResolver, requireDealerMode, requireBrokerAdmin],
   }, async (request, reply) => {
     const users = await request.tenantQuery!.listUsers(200, 0);
     return reply.send({ data: serializeBigInt(users) });

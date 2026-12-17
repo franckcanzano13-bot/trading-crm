@@ -4,9 +4,13 @@ import { useState, useEffect, useMemo } from 'react';
 import { useResolvedTenant } from '@/hooks/use-resolved-tenant';
 import { useConsoleSession } from '@/hooks/use-console-session';
 import { adminApi } from '@/lib/api';
+import { TeamTab, PermissionsTab } from '@/components/admin/team-panel';
 import { formatCurrency, formatTimeAgo } from '@/lib/utils';
 
-type TabKey = 'dashboard' | 'clients' | 'instruments' | 'positions' | 'transactions' | 'withdrawals' | 'billing' | 'deposits';
+type TabKey = 'dashboard' | 'clients' | 'instruments' | 'positions' | 'transactions' | 'withdrawals' | 'billing' | 'deposits' | 'team' | 'permissions';
+
+/** Pages only a broker admin sees; the others follow the account's permissions. */
+const ADMIN_ONLY_TABS: TabKey[] = ['billing', 'team', 'permissions'];
 
 // ─── Deposit Modal ───
 function DepositModal({
@@ -123,6 +127,9 @@ export default function AdminPage() {
   const loadDeposits = () => { if (token && tenantId) adminApi.getDeposits(token, tenantId).then(setDeposits).catch(() => {}); };
   const loadWithdrawals = () => { if (token && tenantId) adminApi.getWithdrawals(token, tenantId).then(setWithdrawals).catch(() => {}); };
   const [tab, setTab] = useState<TabKey>('dashboard');
+  // 17 Dec 2026: role and pages of the signed-in account (GET /admin/me).
+  const [me, setMe] = useState<{ id: string; role: string; permissions: string[] } | null>(null);
+  const canOpen = (key: TabKey) => !!me && (me.role === 'admin' || (!ADMIN_ONLY_TABS.includes(key) && me.permissions.includes(`admin.${key}`)));
 
   // Client tab state
   const [clientSearch, setClientSearch] = useState('');
@@ -148,22 +155,28 @@ export default function AdminPage() {
     }
   };
 
+  useEffect(() => {
+    if (!isLoggedIn || !token) return;
+    adminApi.getMe(token, tenantId).then(setMe).catch(() => setMe({ id: '', role: 'none', permissions: [] }));
+  }, [isLoggedIn, token, tenantId]);
+
+  // Load only the pages this account may open (the server refuses the rest).
   const loadData = () => {
-    if (!isLoggedIn) return;
-    adminApi.getDashboard(token, tenantId).then(setDashboard).catch(() => {});
-    adminApi.getClients(token, tenantId).then(setClients).catch(() => {});
+    if (!isLoggedIn || !me) return;
+    if (canOpen('dashboard')) adminApi.getDashboard(token, tenantId).then(setDashboard).catch(() => {});
+    if (canOpen('clients')) adminApi.getClients(token, tenantId).then(setClients).catch(() => {});
     adminApi.getInstruments(token, tenantId).then(setInstruments).catch(() => {});
-    adminApi.getPositions(token, tenantId).then(setPositions).catch(() => {});
-    adminApi.getWithdrawals(token, tenantId).then(setWithdrawals).catch(() => {});
-    adminApi.getBilling(token, tenantId).then(setBilling).catch(() => {});
-    adminApi.getDeposits(token, tenantId).then(setDeposits).catch(() => {});
-    adminApi.getTransactions(token, tenantId).then(setTransactions).catch(() => {});
+    if (canOpen('positions')) adminApi.getPositions(token, tenantId).then(setPositions).catch(() => {});
+    if (canOpen('withdrawals')) adminApi.getWithdrawals(token, tenantId).then(setWithdrawals).catch(() => {});
+    if (canOpen('billing')) adminApi.getBilling(token, tenantId).then(setBilling).catch(() => {});
+    if (canOpen('deposits')) adminApi.getDeposits(token, tenantId).then(setDeposits).catch(() => {});
+    if (canOpen('transactions') || canOpen('dashboard')) adminApi.getTransactions(token, tenantId).then(setTransactions).catch(() => {});
   };
 
   useEffect(() => {
     loadData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isLoggedIn, token, tenantId]);
+  }, [isLoggedIn, token, tenantId, me]);
 
   // ─── Client Actions ───
   const handleToggleBlock = async (client: any) => {
@@ -326,6 +339,8 @@ export default function AdminPage() {
     { key: 'deposits', label: 'Deposits', icon: 'M12 4v16m0 0l-6-6m6 6l6-6' },
     { key: 'withdrawals', label: 'Withdrawals', icon: 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z' },
     { key: 'billing', label: 'Billing', icon: 'M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z' },
+    { key: 'team', label: 'Team', icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z' },
+    { key: 'permissions', label: 'Permissions', icon: 'M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z' },
     { key: 'transactions', label: 'Transactions', icon: 'M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z' },
   ];
 
@@ -338,7 +353,14 @@ export default function AdminPage() {
     deposits: 'Deposits declared by clients, to confirm once the money has arrived',
     transactions: 'Deposits and withdrawals history',
     billing: 'Your platform plan, invoices and payment method',
+    team: 'Create and manage seller, retention and admin accounts',
+    permissions: 'Choose which pages each team member can open',
   };
+  const visibleTabs = TABS.filter((t) => canOpen(t.key));
+  // Open the first page this account may see (e.g. a seller without Dashboard).
+  if (me && visibleTabs.length > 0 && !visibleTabs.some((t) => t.key === tab)) {
+    queueMicrotask(() => setTab(visibleTabs[0].key));
+  }
 
   return (
     <div className="min-h-screen flex bg-background">
@@ -349,13 +371,13 @@ export default function AdminPage() {
             <BrandMark size="md" />
             <div>
               <BrandName className="text-sm font-bold block leading-tight truncate" />
-              <span className="text-[9px] sidebar-muted">Broker Admin</span>
+              <span className="text-[9px] sidebar-muted">{me && me.role !== 'admin' ? (me.role === 'seller' ? 'Seller' : 'Retention') : 'Broker Admin'}</span>
             </div>
           </div>
         </div>
 
         <nav className="flex-1 py-4 px-3 space-y-1">
-          {TABS.map((t) => (
+          {visibleTabs.map((t) => (
             <button
               key={t.key}
               onClick={() => setTab(t.key)}
@@ -385,7 +407,15 @@ export default function AdminPage() {
       {/* Main content */}
       <main className="flex-1 overflow-y-auto">
         <div className="p-8 max-w-6xl">
+          {me && visibleTabs.length === 0 && (
+            <div className="bg-card rounded-xl border border-border p-6 text-sm">
+              <div className="font-semibold">No back-office page for this account</div>
+              <div className="text-muted-foreground mt-1">Your pages are in the CRM. Ask your admin if you need more access.</div>
+              <a href="/crm" className="inline-block mt-4 px-4 py-2 rounded-lg bg-primary text-primary-foreground font-semibold">Open the CRM</a>
+            </div>
+          )}
           {/* Header */}
+          {visibleTabs.some((t) => t.key === tab) && <>
           <div className="mb-8">
             <h1 className="text-2xl font-bold text-foreground">{TABS.find(t => t.key === tab)?.label}</h1>
             <p className="text-sm text-muted-foreground mt-1">{tabDescriptions[tab]}</p>
@@ -454,12 +484,14 @@ export default function AdminPage() {
                     className="w-full bg-card border border-border rounded-lg text-sm pl-10 pr-3.5 py-2.5 text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:ring-2 focus:ring-primary/30 transition"
                   />
                 </div>
+                {canOpen('deposits') && (
                 <button
                   onClick={() => setShowDepositModal(true)}
                   className="bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white font-semibold text-xs px-4 py-2.5 rounded-lg transition-all shadow-lg shadow-green-500/25 whitespace-nowrap"
                 >
                   + Deposit
                 </button>
+                )}
               </div>
 
               {/* Clients Table */}
@@ -861,6 +893,8 @@ export default function AdminPage() {
               </div>
             </div>
           )}
+          {tab === 'team' && canOpen('team') && <TeamTab token={token} tenantId={tenantId} myId={me!.id} />}
+          {tab === 'permissions' && canOpen('permissions') && <PermissionsTab token={token} tenantId={tenantId} />}
           {tab === 'transactions' && (
             <div className="bg-card rounded-xl border border-border overflow-hidden">
               <table className="w-full text-sm">
@@ -900,6 +934,7 @@ export default function AdminPage() {
               </table>
             </div>
           )}
+          </>}
         </div>
       </main>
     </div>

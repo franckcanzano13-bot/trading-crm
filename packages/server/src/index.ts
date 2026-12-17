@@ -14,6 +14,7 @@ process.on('unhandledRejection', (reason) => {
 process.on('exit', (code) => {
   if (code !== 0) console.error(`[process] exiting with code ${code}`);
 });
+import { teamRoutes } from './modules/team/routes';
 import { startNotificationBus } from './modules/notifications/bus';
 import Fastify from 'fastify';
 import cors from '@fastify/cors';
@@ -105,6 +106,10 @@ async function buildServer() {
           return cb(new Error(`CORS: origin '${origin}' not allowed`), false);
         },
     credentials: true,
+    // @fastify/cors allows only GET, HEAD and POST by default: every PATCH /
+    // DELETE (KYC, spreads, leads, SL/TP, team...) failed when the web app
+    // calls the API from another origin (local dev ports, split domains).
+    methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   });
 
   // Sprint 2.2: enable Content-Security-Policy. Permissive in dev, strict in prod.
@@ -253,6 +258,7 @@ async function buildServer() {
   await fastify.register(billingRoutes); // Phase 2.2
   await fastify.register(depositRoutes); // Phase 2.5a
   await fastify.register(adminClientRoutes);
+  await fastify.register(teamRoutes); // 17 Dec 2026: broker team & page permissions
   await fastify.register(totpRoutes);
   await fastify.register(tenantRoutes);
   await fastify.register(candlesRoute);

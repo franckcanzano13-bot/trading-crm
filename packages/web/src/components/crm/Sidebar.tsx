@@ -19,13 +19,24 @@ const ALL_NAV_ITEMS = [
   { key: 'reports', labelKey: 'nav.reports', icon: 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z', roles: ['admin'] },
 ];
 
+/** The CRM pages an account may open, in menu order. */
+export function crmPagesFor(role: string, permissions: string[] | null) {
+  return ALL_NAV_ITEMS.filter((n) => {
+    if (n.key === 'retention') return role === 'admin';
+    if (role === 'admin') return true;
+    return !!permissions?.includes(`crm.${n.key}`);
+  });
+}
+
 export function Sidebar({
-  admin, userRole, tab, setTab, department, setDepartment,
+  admin, userRole, permissions, tab, setTab, department, setDepartment,
   mobileMenu, setMobileMenu, theme, toggleTheme,
   lang, changeLang, T, onLogout,
 }: {
   admin: any;
   userRole: string;
+  /** Pages granted by the broker admin (crm.<page>); null while loading. */
+  permissions: string[] | null;
   tab: string;
   setTab: (t: any) => void;
   department: 'ALL' | 'SELLER' | 'RETENTION';
@@ -39,7 +50,9 @@ export function Sidebar({
   T: (key: string) => string;
   onLogout: () => void;
 }) {
-  const navItems = ALL_NAV_ITEMS.filter(n => n.roles.includes(userRole));
+  // 17 Dec 2026: pages follow the permissions the admin granted. The
+  // retention desk is never grantable: admins only.
+  const navItems = crmPagesFor(userRole, permissions);
 
   return (
     <div className={`fixed lg:relative z-50 lg:z-auto w-[260px] lg:w-[220px] bg-card border-r border-border flex flex-col shrink-0 h-full transition-transform lg:translate-x-0 ${mobileMenu ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}>

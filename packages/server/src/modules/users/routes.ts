@@ -1,7 +1,8 @@
 import { FastifyInstance } from 'fastify';
+import { requirePermission, requireActiveStaff } from '../../shared/permissions';
 import { z } from 'zod';
 import { tenantResolver } from '../../shared/middleware/tenant-resolver';
-import { requireAdmin, requireBrokerAdmin, JwtUserPayload } from '../../shared/middleware/auth';
+import { JwtUserPayload } from '../../shared/middleware/auth';
 import { issueTokens, revokeSessions } from '../../shared/auth/tokens';
 import { checkInstrumentQuota, getTenantPlanUsage, auditQuotaHit, quotaMessages } from '../../shared/quotas';
 import { serializeBigInt } from '../../shared/utils/index';
@@ -19,7 +20,7 @@ const UpdateClientSchema = z.object({
 export async function adminClientRoutes(fastify: FastifyInstance) {
   // List clients (admin)
   fastify.get<{ Querystring: { limit?: string; offset?: string } }>('/api/v1/admin/clients', {
-    preHandler: [tenantResolver, requireBrokerAdmin],
+    preHandler: [tenantResolver, requirePermission('admin.clients')],
   }, async (request, reply) => {
     const limit = Math.min(parseInt(request.query.limit || '50', 10), 200);
     const offset = parseInt(request.query.offset || '0', 10);
@@ -29,7 +30,7 @@ export async function adminClientRoutes(fastify: FastifyInstance) {
 
   // Update client (admin)
   fastify.patch<{ Params: { id: string } }>('/api/v1/admin/clients/:id', {
-    preHandler: [tenantResolver, requireBrokerAdmin],
+    preHandler: [tenantResolver, requirePermission('admin.clients')],
   }, async (request, reply) => {
     const parsed = UpdateClientSchema.safeParse(request.body);
     if (!parsed.success) {
@@ -56,7 +57,7 @@ export async function adminClientRoutes(fastify: FastifyInstance) {
 
   // Dashboard stats (admin)
   fastify.get('/api/v1/admin/dashboard', {
-    preHandler: [tenantResolver, requireBrokerAdmin],
+    preHandler: [tenantResolver, requirePermission('admin.dashboard')],
   }, async (request, reply) => {
     const stats = await request.tenantQuery!.getDashboardStats();
     return reply.send({ data: { ...serializeBigInt(stats) as object, plan_usage: await getTenantPlanUsage(request.tenantId!) } });
@@ -65,7 +66,7 @@ export async function adminClientRoutes(fastify: FastifyInstance) {
   // List instruments (admin)
   fastify.get('/api/v1/admin/instruments', {
     // Read-only list: the CRM retention desk needs it to open desk trades.
-    preHandler: [tenantResolver, requireAdmin],
+    preHandler: [tenantResolver, requireActiveStaff],
   }, async (request, reply) => {
     const instruments = await request.tenantQuery!.listInstruments(false);
     return reply.send({ data: instruments });
@@ -73,7 +74,7 @@ export async function adminClientRoutes(fastify: FastifyInstance) {
 
   // Update instrument (admin)
   fastify.patch<{ Params: { id: string } }>('/api/v1/admin/instruments/:id', {
-    preHandler: [tenantResolver, requireBrokerAdmin],
+    preHandler: [tenantResolver, requirePermission('admin.instruments')],
   }, async (request, reply) => {
     const body = (request.body ?? {}) as {
       spread_markup?: number;
@@ -100,7 +101,7 @@ export async function adminClientRoutes(fastify: FastifyInstance) {
 
   // Deposit to account (admin)
   fastify.post<{ Params: { id: string } }>('/api/v1/admin/accounts/:id/deposit', {
-    preHandler: [tenantResolver, requireBrokerAdmin],
+    preHandler: [tenantResolver, requirePermission('admin.deposits')],
   }, async (request, reply) => {
     const { amount, description } = request.body as { amount: number; description?: string };
     if (!amount || amount <= 0) {
@@ -172,7 +173,7 @@ export async function adminClientRoutes(fastify: FastifyInstance) {
 
   // Withdraw from account (admin)
   fastify.post<{ Params: { id: string } }>('/api/v1/admin/accounts/:id/withdraw', {
-    preHandler: [tenantResolver, requireBrokerAdmin],
+    preHandler: [tenantResolver, requirePermission('admin.withdrawals')],
   }, async (request, reply) => {
     const { amount, description } = request.body as { amount: number; description?: string };
     if (!amount || amount <= 0) {
@@ -251,7 +252,7 @@ export async function adminClientRoutes(fastify: FastifyInstance) {
 
   // List all open positions across all clients (admin)
   fastify.get('/api/v1/admin/positions', {
-    preHandler: [tenantResolver, requireBrokerAdmin],
+    preHandler: [tenantResolver, requirePermission('admin.positions')],
   }, async (request, reply) => {
     const { prisma: db } = await import('../../shared/database/prisma');
     const trades = await db.trade.findMany({
@@ -280,7 +281,7 @@ export async function adminClientRoutes(fastify: FastifyInstance) {
 
   // List all transactions across all clients (admin)
   fastify.get('/api/v1/admin/transactions', {
-    preHandler: [tenantResolver, requireBrokerAdmin],
+    preHandler: [tenantResolver, requirePermission('admin.transactions', 'admin.dashboard')],
   }, async (request, reply) => {
     const { prisma: db } = await import('../../shared/database/prisma');
     const transactions = await db.transaction.findMany({
@@ -309,7 +310,7 @@ export async function adminClientRoutes(fastify: FastifyInstance) {
 
   // List all trades (closed) across all clients (admin)
   fastify.get('/api/v1/admin/trades', {
-    preHandler: [tenantResolver, requireBrokerAdmin],
+    preHandler: [tenantResolver, requirePermission('admin.positions', 'admin.clients')],
   }, async (request, reply) => {
     const { prisma: db } = await import('../../shared/database/prisma');
     const trades = await db.trade.findMany({

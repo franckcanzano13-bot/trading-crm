@@ -4,7 +4,7 @@ Enterprise-grade white-label trading platform with built-in CRM, dealing desk, K
 
 ## Features
 
-- **Trading terminal** — Real-time charts (TradingView Lightweight Charts), live prices (Binance / Finnhub / Yahoo Finance / TwelveData), order placement, position management, P&L tracking
+- **Trading terminal** — Real-time charts (TradingView Lightweight Charts), live prices for forex, gold, silver and crypto (Live-Rates for forex/metals, Binance with Coinbase fallback for crypto; no simulated prices), order placement, position management, P&L tracking
 - **CRM** — Lead pipeline, kanban board, 1-click calling (Zoiper SIP), email templates with broker branding, KYC integration, IP geolocation, weather, multi-language (FR/EN/AR with RTL)
 - **Roles** — Admin, Seller (conversion), Retention (dealing) with scoped data access
 - **Dealing desk** — B-Book dealer interventions, scheduled trades, bulk trade across multiple clients, auto-trader programs (target % gain over period)
@@ -35,9 +35,8 @@ TradingCRM/
 │   │       ├── components/   # Shared components (crm/, trading/, ui/)
 │   │       └── lib/          # API client, helpers, i18n
 │   └── shared/          # Shared types between server and web
-├── docker-compose.yml   # PostgreSQL + Redis services
-├── CLAUDE.md            # Architecture & conventions
-└── FIXES_NOTES.md       # Recent fixes & known issues
+├── docker-compose.yml   # postgres, redis, migrate, api, position-monitor, web
+└── CLAUDE.md            # Architecture & conventions
 ```
 
 ## Setup
@@ -57,7 +56,7 @@ cp packages/web/.env.example packages/web/.env.local
 
 Edit `packages/server/.env`:
 - Set `JWT_SECRET` and `JWT_REFRESH_SECRET` to secure random strings
-- Optionally add API keys for Finnhub / TwelveData (free sources work by default)
+- Set `LIVE_RATES_API_KEY` for forex and metals (paid Live-Rates plan, one key per environment); crypto needs no key
 - Optionally set `KYC_API_URL` + `KYC_API_KEY` for KYC integration
 
 ### 3. Database

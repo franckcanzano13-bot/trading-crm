@@ -34,44 +34,52 @@ ou Match-Trade.
 │  └───────────────────────────────────────────────────────────┘  │
 │                                                                 │
 │  ┌───────────────────────────────────────────────────────────┐  │
-│  │     PostgreSQL (Multi-schema: public + broker schemas)    │  │
+│  │   PostgreSQL (shared tables, tenant_id on every row)      │  │
 │  └───────────────────────────────────────────────────────────┘  │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
 ## 1. Multi-Tenancy
 
-### Stratégie : Schema-per-tenant
+### Stratégie : colonne `tenant_id` dans une base partagée (ADR-002)
 
-Chaque broker a son propre schema PostgreSQL. Cela garantit :
-- **Isolation des données** : Un broker ne peut jamais voir les données d'un autre
-- **Performance** : Indexes et queries optimisés par tenant
-- **Compliance** : Facilite les audits réglementaires par broker
-- **Scalabilité** : Un broker peut être migré sur sa propre DB si nécessaire
+> Le premier jet de ce document prévoyait un schema PostgreSQL par broker.
+> Ce n'est **pas** ce qui est construit : toutes les tables tenant portent une
+> colonne `tenant_id` dans une base unique (ADR-001, ADR-002).
+
+L'isolation repose sur trois couches :
+- **`TenantQuery`** (`shared/database/tenant-queries.ts`) : les accès aux tables tenant passent par un helper qui ajoute `tenant_id` à chaque requête ;
+- **scan statique en CI** (`tests/tenant-scope.test.ts`) : toute requête Prisma sur une table tenant sans `tenant_id` fait échouer le build ;
+- **contrôle du jeton** : un jeton staff ou trader porte son `tenantId` ; une requête vers un autre broker est refusée (`TENANT_MISMATCH`).
 
 ### Résolution du tenant
 
 ```
-Request → Header "X-Tenant-ID" ou subdomain → Middleware → Set schema → Execute query
+Request → domaine du broker (white-label) ou header "X-Tenant-ID" → tenantResolver → tenant actif → request.tenantId / request.tenantQuery
 ```
 
-Le middleware Fastify :
-1. Extrait le tenant depuis le header ou le subdomain (broker-abc.tradexlabel.com)
-2. Vérifie que le tenant existe et est actif
-3. Configure le Prisma client pour utiliser le bon schema
-4. Attache le tenant context à la request
+`tenantResolver` :
+1. Résout le broker par son domaine complet (`tenants.domain`, Phase 1.4) ou par le header `X-Tenant-ID` ;
+2. Vérifie que le tenant existe et est actif ;
+3. Attache `tenantId`, la config et un `TenantQuery` scopé à la requête.
 
 ## 2. Price Engine
 
 ### Sources de données
 
-| Source | Type | Instruments | Coût | Latence |
-|--------|------|-------------|------|---------|
-| Finnhub | WebSocket | Forex, Crypto, US Stocks | Gratuit (limité) | ~100ms |
-| Twelve Data | REST + WS | Forex, Crypto, Indices | Freemium | ~200ms |
-| Mock Generator | Interne | Tous | Gratuit | 0ms |
+Périmètre décidé le 16 décembre 2026 (voir `docs/ROADMAP.md` et le runbook `docs/runbooks/price-feed-outage.md`) :
+
+| Source | Type | Instruments | Licence | Rôle |
+|--------|------|-------------|---------|------|
+| Binance | WebSocket public | Crypto | Flux public, sans clé | Principal crypto |
+| Coinbase Exchange | WebSocket public | Crypto | Flux public, sans clé | Secours crypto (après 5 s de silence Binance) |
+| Live-Rates.com | WebSocket (socket.io) | Forex, or, argent | Payante, affichage aux utilisateurs finaux autorisé | Unique source forex/métaux ; une connexion par clé, tenue par un processus élu et relayée via Redis |
+
+Il n'y a **ni générateur de prix simulés ni prix par défaut** : un prix de plus de 15 s suspend le trading sur l'instrument (`PRICE_UNAVAILABLE`). Les prix sont en mémoire de chaque processus (pas de pipeline Redis par symbole) ; les bougies crypto viennent des API Binance/Coinbase, les bougies forex sont construites à partir des ticks.
 
 ### Pipeline de prix
+
+> Schéma cible. Aujourd'hui : prix en mémoire de chaque processus, bougies non persistées en base, flux `/ws/prices` diffusé sans le spread du broker (le spread est appliqué à l'exécution).
 
 ```
 Source WebSocket
@@ -321,15 +329,14 @@ EUR/USD, GBP/USD, USD/JPY, USD/CHF, AUD/USD, NZD/USD, USD/CAD, EUR/GBP
 ### Crypto (6 paires)
 BTC/USD, ETH/USD, XRP/USD, SOL/USD, ADA/USD, DOGE/USD
 
-### Indices (5)
-US500 (S&P 500), US100 (Nasdaq), US30 (Dow Jones), UK100 (FTSE), DE40 (DAX)
+### Métaux (2)
+XAU/USD (Or), XAG/USD (Argent)
 
-### Commodities (4)
-XAU/USD (Or), XAG/USD (Argent), USOIL (Pétrole WTI), UKOIL (Pétrole Brent)
+Indices et pétrole ne sont plus proposés depuis le 16 décembre 2026 (pas de flux sous licence abordable) ; ils sont désactivés chez les brokers existants.
 
 ## 8. Sécurité
 
-- **Authentification** : JWT avec access token (15min) + refresh token (7d)
+- **Authentification** : JWT access token (4 h, `JWT_SECRET`) + refresh token (7 j, `JWT_REFRESH_SECRET`, révocable via `token_version`)
 - **Passwords** : bcrypt avec salt rounds = 12
 - **Rate limiting** : Redis-based, par IP et par user
 - **Input validation** : Zod schemas sur chaque endpoint

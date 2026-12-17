@@ -1,6 +1,6 @@
 # ADR 001: SQLite for development, PostgreSQL for production
 
-- **Status:** Accepted
+- **Status:** Accepted, then superseded in part (see update below)
 - **Date:** 2026-04-27
 - **Context tag:** DB-001 from external audit
 
@@ -44,3 +44,12 @@ The cutover for an environment is a documented runbook step, not a code change.
   workflow we haven't yet automated.
 - Multi-tenant isolation now relies entirely on `tenant_id` filtering in code.
   See ADR 002.
+
+## Update (16 Dec 2026)
+
+PostgreSQL is now the default everywhere, development included:
+`schema.prisma` has `provider = "postgresql"`, versioned migrations
+(ADR-008), and CI runs on PostgreSQL. `scripts/use-postgres.sh` mentioned
+above no longer exists; `scripts/use-sqlite.sh` remains as an offline
+fallback only (Postgres-only tests are skipped in that mode). Tenancy is a
+`tenant_id` column on shared tables (ADR-002), not one schema per tenant.

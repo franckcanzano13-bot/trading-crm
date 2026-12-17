@@ -251,7 +251,7 @@ export class TenantQuery {
     const trade = await this.db.trade.findFirst({
       where: { id, tenant_id: this.tenantId },
       include: {
-        instrument: { select: { symbol: true, display_name: true, pip_size: true, lot_size: true } },
+        instrument: { select: { symbol: true, display_name: true, pip_size: true, lot_size: true, spread_markup: true } },
       },
     });
     if (!trade) return null;
@@ -261,6 +261,7 @@ export class TenantQuery {
       display_name: trade.instrument.display_name,
       pip_size: trade.instrument.pip_size,
       lot_size: trade.instrument.lot_size,
+      spread_markup: trade.instrument.spread_markup,
     };
   }
 

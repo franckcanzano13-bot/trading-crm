@@ -1,5 +1,8 @@
 import { prisma } from '../../shared/database/prisma';
-import { getCurrentPrice } from '../pricing/price-store';
+import { notifyMarginCall, notifyStopOut, notifyOrderFilled, notifyTradeClosed } from '../notifications/service';
+import { sendTenantEmail } from '../notifications/mailer';
+import { getTradingSettings } from '../../shared/trading-settings';
+import { getBrokerPrice } from '../pricing/broker-quote';
 import { logger, priceToInt, calculateMarginCents, calculatePnlCents } from '../../shared/utils/index';
 import { audit } from '../../shared/audit';
 import { recordTradePnl } from '../../shared/segregation';
@@ -17,7 +20,7 @@ import { recordTradePnl } from '../../shared/segregation';
 // Auditor flagged 1s as too slow for crypto volatility.
 // Configurable via env to allow tuning under load.
 const MONITOR_INTERVAL_MS = Number(process.env.MONITOR_INTERVAL_MS) || 250;
-const STOP_OUT_LEVEL = 50; // 50% margin level = liquidation
+// Stop-out level is per broker (tenant.config.trading.stop_out_level, default 50 %).
 
 let intervalHandle: NodeJS.Timeout | null = null;
 
@@ -85,13 +88,13 @@ async function checkStopLossTakeProfit() {
       ],
     },
     include: {
-      instrument: { select: { symbol: true, pip_size: true, lot_size: true } },
+      instrument: { select: { symbol: true, pip_size: true, lot_size: true, spread_markup: true } },
       account: { select: { id: true, balance: true, margin_used: true, equity: true, leverage: true } },
     },
   });
 
   for (const trade of trades) {
-    const price = getCurrentPrice(trade.instrument.symbol);
+    const price = getBrokerPrice(trade.instrument);
     if (!price || (price.bid === 0 && price.ask === 0)) continue;
 
     // For BUY: close at bid. SL triggers when bid <= stop_loss. TP triggers when bid >= take_profit.
@@ -172,7 +175,7 @@ async function checkTrailingStops() {
       trailing_stop_distance: { not: null },
     },
     include: {
-      instrument: { select: { symbol: true, pip_size: true, lot_size: true } },
+      instrument: { select: { symbol: true, pip_size: true, lot_size: true, spread_markup: true } },
       account: { select: { id: true, balance: true, margin_used: true, equity: true, leverage: true } },
     },
   });
@@ -180,7 +183,7 @@ async function checkTrailingStops() {
   const updates: Array<{ id: string; newHigh: number }> = [];
 
   for (const trade of trades) {
-    const price = getCurrentPrice(trade.instrument.symbol);
+    const price = getBrokerPrice(trade.instrument);
     if (!price || (price.bid === 0 && price.ask === 0)) continue;
 
     const distance = trade.trailing_stop_distance as number;
@@ -230,7 +233,7 @@ async function checkPendingOrders() {
   });
 
   for (const order of orders) {
-    const price = getCurrentPrice(order.instrument.symbol);
+    const price = getBrokerPrice(order.instrument);
     if (!price || (price.bid === 0 && price.ask === 0)) continue;
     if (!order.price) continue;
 
@@ -289,7 +292,7 @@ function computeAccountState(trades: Array<any>) {
   const ranked: Array<{ trade: any; pnlCents: bigint; closePrice: number }> = [];
 
   for (const trade of trades) {
-    const price = getCurrentPrice(trade.instrument.symbol);
+    const price = getBrokerPrice(trade.instrument);
     // A position without a live price makes the account's equity unknown:
     // do not stop out on a partial picture (16 Dec 2026, no simulated prices).
     if (!price || (price.bid === 0 && price.ask === 0)) return null;
@@ -309,18 +312,42 @@ function computeAccountState(trades: Array<any>) {
 
 /**
  * EXEC-003: Cascade liquidation. Close worst-first trades repeatedly within
- * a single tick until margin level recovers above STOP_OUT_LEVEL or there are
+ * a single tick until margin level recovers above the broker's stop-out level or there are
  * no positions left. Prevents the 1-trade-per-second cap that exposed clients
  * during crashes (10 positions × 1s = 10s of further losses).
  */
-async function checkMarginCalls() {
+// Margin-call warnings: once per account per hour while the level stays low.
+const MARGIN_CALL_REPEAT_MS = 60 * 60_000;
+const lastMarginCallAt = new Map<string, number>();
+
+async function warnMarginCall(account: { id: string; tenant_id: string; user_id: string }, marginLevel: number) {
+  const last = lastMarginCallAt.get(account.id) ?? 0;
+  if (Date.now() - last < MARGIN_CALL_REPEAT_MS) return;
+  lastMarginCallAt.set(account.id, Date.now());
+  notifyMarginCall(account.user_id, marginLevel);
+  await emailClient(account.tenant_id, account.user_id, 'Margin call',
+    `<p>Your margin level is ${marginLevel.toFixed(1)}%. Add funds or reduce your positions to avoid an automatic stop-out.</p>`);
+}
+
+/** Best-effort email through the broker's SMTP (skipped if none). */
+async function emailClient(tenantId: string, userId: string, subject: string, bodyHtml: string) {
+  try {
+    const user = await prisma.user.findFirst({ where: { id: userId, tenant_id: tenantId }, select: { email: true, name: true } });
+    if (user) await sendTenantEmail(tenantId, { to: user.email, toName: user.name, subject, bodyHtml });
+  } catch (err) {
+    logger.warn({ err, userId }, '[PositionMonitor] notification email failed');
+  }
+}
+
+/** Exported for tests. */
+export async function checkMarginCalls() {
   // tenant-scope: background worker scans every tenant; each row carries tenant_id downstream
   const accounts = await prisma.account.findMany({
     where: { margin_used: { gt: 0 } },
     include: {
       trades: {
         where: { status: 'OPEN' },
-        include: { instrument: { select: { symbol: true, pip_size: true, lot_size: true } } },
+        include: { instrument: { select: { symbol: true, pip_size: true, lot_size: true, spread_markup: true } } },
       },
     },
   });
@@ -329,6 +356,8 @@ async function checkMarginCalls() {
 
   for (const account of accounts) {
     if (account.trades.length === 0) continue;
+    const { stop_out_level: stopOutLevel, margin_call_level: marginCallLevel } = await getTradingSettings(account.tenant_id);
+    const liquidated: string[] = [];
 
     let liveTrades = account.trades.slice();
     let liveBalance = BigInt(account.balance);
@@ -346,7 +375,12 @@ async function checkMarginCalls() {
       const equity = liveBalance + totalUnrealizedPnlCents;
       const marginLevel = Number(equity * BigInt(100)) / Number(liveMarginUsed);
 
-      if (marginLevel >= STOP_OUT_LEVEL) break; // recovered
+      if (marginLevel >= stopOutLevel) {
+        // Above stop-out but below the broker's margin-call level: warn the
+        // client (at most once per account per MARGIN_CALL_REPEAT_MS).
+        if (iterations === 1 && marginLevel < marginCallLevel) await warnMarginCall(account, marginLevel);
+        break; // recovered
+      }
 
       if (ranked.length === 0) break; // no priceable trades, abort
 
@@ -384,8 +418,16 @@ async function checkMarginCalls() {
         }
       }
 
+      if (closeResult?.closed) liquidated.push(worst.trade.id);
       // Drop the just-closed trade from the working set
       liveTrades = liveTrades.filter(t => t.id !== worst.trade.id);
+    }
+
+    if (liquidated.length > 0) {
+      notifyStopOut(account.user_id, liquidated);
+      void emailClient(account.tenant_id, account.user_id, 'Stop-out: positions closed',
+        `<p>Your margin level fell below ${stopOutLevel}%. ${liquidated.length} position(s) were closed automatically to protect your account.</p>`);
+      lastMarginCallAt.delete(account.id);
     }
 
     if (iterations >= MAX_LIQUIDATIONS_PER_TICK) {
@@ -409,13 +451,13 @@ async function checkDealerPnlTargets() {
       ],
     },
     include: {
-      instrument: { select: { symbol: true, pip_size: true, lot_size: true } },
+      instrument: { select: { symbol: true, pip_size: true, lot_size: true, spread_markup: true } },
       account: { select: { id: true, balance: true, margin_used: true, equity: true, leverage: true } },
     },
   });
 
   for (const trade of dealerTradesWithSLTP) {
-    const price = getCurrentPrice(trade.instrument.symbol);
+    const price = getBrokerPrice(trade.instrument);
     if (!price || (price.bid === 0 && price.ask === 0)) continue;
 
     const closePrice = trade.side === 'BUY' ? price.bid : price.ask;
@@ -445,13 +487,13 @@ async function checkDealerPnlTargets() {
       scheduled_close_at: { not: null, lte: new Date() },
     },
     include: {
-      instrument: { select: { symbol: true, pip_size: true, lot_size: true } },
+      instrument: { select: { symbol: true, pip_size: true, lot_size: true, spread_markup: true } },
       account: { select: { id: true, balance: true, margin_used: true, equity: true, leverage: true } },
     },
   });
 
   for (const trade of expiredTrades) {
-    const price = getCurrentPrice(trade.instrument.symbol);
+    const price = getBrokerPrice(trade.instrument);
     if (price.bid <= 0 || price.ask <= 0) continue; // no live price: retry next tick
     const closePrice = trade.side === 'BUY' ? price.bid : price.ask;
     await closeDealerTrade(trade, closePrice, 'DEALER_SCHEDULED');
@@ -624,6 +666,10 @@ async function closeTradeAtPrice(
         pnl_cents: pnlCents.toString(),
       },
     });
+    // Liquidations are reported once per account by the stop-out notification.
+    if (reason !== 'LIQUIDATED' && trade.user_id) {
+      notifyTradeClosed(trade.user_id, { symbol: trade.instrument?.symbol || '', side: trade.side, volume: trade.volume, reason, pnlCents });
+    }
   }
 
   return result;
@@ -729,6 +775,7 @@ async function fillPendingOrder(order: any, price: { bid: number; ask: number })
       side: order.side,
       executionPrice,
     }, `[PositionMonitor] Pending ${order.type} order filled`);
+    notifyOrderFilled(order.user_id, order.instrument.symbol, order.side, order.volume);
 
     // Sprint 5.4: cancel OCO sibling(s) on successful fill.
     if (order.oco_group_id) {

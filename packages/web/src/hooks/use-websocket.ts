@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useCallback } from 'react';
 import { useTradingStore } from '@/stores/trading-store';
+import { useAuthStore } from '@/stores/auth-store';
 
 export function usePriceWebSocket() {
   const wsRef = useRef<WebSocket | null>(null);
@@ -22,7 +23,11 @@ export function usePriceWebSocket() {
     wsRef.current = ws;
 
     ws.onopen = () => {
-      console.log('Price WebSocket connected');
+      // The stream only serves authenticated clients, with their broker's
+      // quote (16 Dec 2026). Read the token at connect time so a refreshed
+      // token is used after a reconnect.
+      const token = useAuthStore.getState().token;
+      if (token) ws.send(JSON.stringify({ type: 'auth', token }));
     };
 
     ws.onmessage = (event) => {
@@ -39,7 +44,6 @@ export function usePriceWebSocket() {
     };
 
     ws.onclose = () => {
-      console.log('Price WebSocket disconnected, reconnecting...');
       setTimeout(connect, 3000);
     };
 

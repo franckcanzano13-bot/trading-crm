@@ -89,6 +89,9 @@ export async function tradingRoutes(fastify: FastifyInstance) {
       if (err instanceof Error && err.name === 'PriceUnavailableError') {
         return reply.status(503).send({ error: err.message, code: 'PRICE_UNAVAILABLE' });
       }
+      if (err instanceof Error && err.name === 'TradingLimitError') {
+        return reply.status(400).send({ error: err.message, code: (err as Error & { code: string }).code });
+      }
       const message = err instanceof Error ? err.message : 'Unknown error';
       logger.error({ err, userId, symbol: parsed.data.symbol }, 'Order execution failed');
       return reply.status(400).send({ error: message, code: 'EXECUTION_ERROR' });
@@ -133,8 +136,8 @@ export async function tradingRoutes(fastify: FastifyInstance) {
     }
 
     // Live price only: no close on a stale or missing quote.
-    const { getCurrentPrice } = await import('../pricing/price-store');
-    const currentPrice = getCurrentPrice(trade.symbol);
+    const { getBrokerPrice } = await import('../pricing/broker-quote');
+    const currentPrice = getBrokerPrice(trade);
     if (currentPrice.bid <= 0 || currentPrice.ask <= 0) {
       return reply.status(503).send({ error: `No live price for ${trade.symbol}: trading is suspended until the market data feed recovers`, code: 'PRICE_UNAVAILABLE' });
     }
@@ -247,8 +250,8 @@ export async function tradingRoutes(fastify: FastifyInstance) {
     }
 
     // Validate SL/TP direction
-    const { getCurrentPrice } = await import('../pricing/price-store');
-    const currentPrice = getCurrentPrice(trade.symbol);
+    const { getBrokerPrice } = await import('../pricing/broker-quote');
+    const currentPrice = getBrokerPrice(trade);
     if (currentPrice.bid <= 0 || currentPrice.ask <= 0) {
       return reply.status(503).send({ error: `No live price for ${trade.symbol}: trading is suspended until the market data feed recovers`, code: 'PRICE_UNAVAILABLE' });
     }

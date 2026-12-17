@@ -21,7 +21,7 @@ Tu travailles en autonomie totale. Tu ne demandes JAMAIS de permission. Tu exéc
 ### Backend
 - **Runtime** : Node.js 20+ avec TypeScript strict
 - **Framework** : Fastify (plus rapide qu'Express, enterprise-ready)
-- **Base de données** : PostgreSQL 16 (multi-tenant, chaque broker = un schema)
+- **Base de données** : PostgreSQL 16 (multi-tenant : tables partagées, colonne `tenant_id` sur chaque table tenant, ADR-002)
 - **Cache / Pub-Sub** : Redis (prix temps réel, sessions, rate limiting)
 - **ORM** : Prisma (migrations, type-safety)
 - **WebSocket** : ws (natif, performant) via Fastify plugin
@@ -114,14 +114,17 @@ tradexlabel/
 
 ## Architecture multi-tenant
 
-Chaque broker = un schema PostgreSQL séparé.
+Une seule base, des tables partagées : chaque table tenant porte une colonne
+`tenant_id` (ADR-002). Ce n'est **pas** un schema par broker.
 
 ```
-Database: tradexlabel
-├── public (schema)          → Tables globales (tenants, plans, superadmin)
-├── broker_abc123 (schema)   → Broker ABC : users, trades, accounts...
-├── broker_def456 (schema)   → Broker DEF : users, trades, accounts...
+Database: tradexlabel (schema public)
+├── tenants, tenant_admins, superadmins, plans, subscriptions, invoices   → globales
+└── users, accounts, trades, instruments, transactions, leads, ...       → tenant_id sur chaque ligne
 ```
+
+- Accès aux tables tenant via `request.tenantQuery` (`shared/database/tenant-queries.ts`), qui ajoute `tenant_id`.
+- Toute requête Prisma directe sur une table tenant **doit** filtrer sur `tenant_id` : `tests/tenant-scope.test.ts` fait échouer la CI sinon.
 
 ### Modes d'exécution par broker
 
@@ -139,25 +142,22 @@ Pour les brokers régulés (A_BOOK), ce code n'existe pas dans leur runtime.
 
 ## Flux de prix temps réel
 
-```
-[Sources externes] → [Price Engine (Redis Pub/Sub)] → [Spread Markup par broker]
-                                                     → [Candle Builder (1m, 5m, 15m, 1h, 4h, 1d)]
-                                                     → [WebSocket broadcast aux clients]
-```
+Instruments : forex, or, argent, crypto (indices et pétrole retirés le 16/12/2026).
 
-Sources de prix (fallback chain) :
-1. Finnhub WebSocket (gratuit, Forex + Crypto)
-2. Twelve Data (backup)
-3. Mock data generator (fallback ultime pour dev)
+Sources de prix (`modules/pricing/price-engine.ts`) :
+- Crypto : Binance WebSocket, puis Coinbase Exchange en secours (flux publics, sans clé).
+- Forex + métaux : Live-Rates.com (clé `LIVE_RATES_API_KEY`, une connexion par clé : un processus élu via Redis la tient et relaie les ticks).
+- **Aucun prix simulé ni prix par défaut.** Un prix de plus de `PRICE_MAX_AGE_MS` (15 s) vaut zéro : ordres refusés (`PRICE_UNAVAILABLE`), SL/TP et stop-out suspendus. Ne jamais réintroduire de mock de prix.
+- Finnhub, Twelve Data, Yahoo, Frankfurter : retirés (offres gratuites à usage personnel uniquement).
 
 ## Modèle de données principal
 
-### Tables globales (schema public)
+### Tables globales
 - `tenants` : id, name, domain, execution_mode, config, created_at
 - `tenant_admins` : id, tenant_id, email, password_hash, role
 - `superadmins` : id, email, password_hash
 
-### Tables par tenant (schema broker_xxx)
+### Tables tenant (colonne `tenant_id`)
 - `users` : id, email, name, password_hash, status, kyc_status
 - `accounts` : id, user_id, currency, balance, margin_used, equity
 - `instruments` : id, symbol, type, pip_size, lot_size, spread_markup
@@ -172,7 +172,10 @@ Sources de prix (fallback chain) :
 
 ## Phases de développement
 
-### Phase 1 — Fondations (CE QUE TU FAIS MAINTENANT)
+> L'état réel d'avancement et les décisions de périmètre sont dans `docs/ROADMAP.md`
+> (à jour au 16/12/2026). Les phases ci-dessous sont le plan initial du projet.
+
+### Phase 1 — Fondations
 1. Setup monorepo (packages/server, packages/web, packages/shared)
 2. Docker Compose (PostgreSQL, Redis)
 3. Prisma schema + migrations

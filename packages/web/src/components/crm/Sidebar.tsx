@@ -1,11 +1,12 @@
 'use client';
+import { tr } from '@/lib/crm-tr';
 import { LANGUAGES, type Lang } from '@/lib/i18n';
 import { Icon } from './helpers';
 
 const ROLE_LABELS: Record<string, { label: string; color: string }> = {
-  admin: { label: 'Admin', color: 'bg-purple-500/15 text-purple-400' },
-  seller: { label: 'Seller', color: 'bg-blue-500/15 text-blue-400' },
-  retention: { label: 'Retention', color: 'bg-orange-500/15 text-orange-400' },
+  admin: { get label() { return tr('Admin'); }, color: 'bg-purple-500/15 text-purple-400' },
+  seller: { get label() { return tr('Seller'); }, color: 'bg-blue-500/15 text-blue-400' },
+  retention: { get label() { return tr('Retention'); }, color: 'bg-orange-500/15 text-orange-400' },
 };
 
 const ALL_NAV_ITEMS = [
@@ -72,7 +73,7 @@ export function Sidebar({
             <div className="text-[10px] text-muted-foreground truncate">{admin?.email}</div>
           </div>
           <span className={`text-[9px] px-2 py-0.5 rounded-lg font-bold ${ROLE_LABELS[userRole]?.color || ROLE_LABELS.admin.color}`}>
-            {ROLE_LABELS[userRole]?.label || 'Admin'}
+            {ROLE_LABELS[userRole]?.label || tr('Admin')}
           </span>
         </div>
       </div>

@@ -1,4 +1,5 @@
 'use client';
+import { tr } from '@/lib/crm-tr';
 import type { Lang } from '@/lib/i18n';
 import { fmt, AVATAR_COLORS } from './helpers';
 
@@ -6,7 +7,7 @@ export function DashboardTab({ dashboard, T }: {
   dashboard: any;
   T: (key: string) => string;
 }) {
-  if (!dashboard) return <div className="flex items-center justify-center h-64 text-muted-foreground">Loading dashboard...</div>;
+  if (!dashboard) return <div className="flex items-center justify-center h-64 text-muted-foreground">{tr('Loading dashboard...')}</div>;
   const d = dashboard;
   return (
     <div className="space-y-6">
@@ -19,7 +20,7 @@ export function DashboardTab({ dashboard, T }: {
           { label: T('header.todayCalls'), value: String(d.today_calls ?? 0), icon: '📞', gradient: 'from-cyan-500/10 to-blue-500/10 border-cyan-500/20' },
           { label: T('header.todayTasks'), value: String(d.today_tasks ?? 0), icon: '📋', gradient: 'from-amber-500/10 to-orange-500/10 border-amber-500/20' },
           { label: T('header.overdue'), value: String(d.overdue_tasks ?? 0), icon: '⚠️', gradient: 'from-red-500/10 to-rose-500/10 border-red-500/20' },
-          { label: 'Affiliates', value: String(d.total_affiliates ?? 0), icon: '🤝', gradient: 'from-indigo-500/10 to-purple-500/10 border-indigo-500/20' },
+          { label: tr('Affiliates'), value: String(d.total_affiliates ?? 0), icon: '🤝', gradient: 'from-indigo-500/10 to-purple-500/10 border-indigo-500/20' },
         ].map((card, i) => (
           <div key={i} className={`bg-gradient-to-br ${card.gradient} border rounded-2xl px-5 py-4`}>
             <div className="flex items-center justify-between">
@@ -67,11 +68,11 @@ export function DashboardTab({ dashboard, T }: {
                 </div>
                 <div className="text-right">
                   <div className="text-sm font-bold">{a.leads}</div>
-                  <div className="text-[9px] text-muted-foreground">leads</div>
+                  <div className="text-[9px] text-muted-foreground">{tr('leads')}</div>
                 </div>
               </div>
             ))}
-            {(!d.leaderboard || d.leaderboard.length === 0) && <div className="text-xs text-muted-foreground text-center py-4">No agents assigned yet</div>}
+            {(!d.leaderboard || d.leaderboard.length === 0) && <div className="text-xs text-muted-foreground text-center py-4">{tr('No agents assigned yet')}</div>}
           </div>
         </div>
       </div>

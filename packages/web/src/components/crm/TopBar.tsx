@@ -1,7 +1,14 @@
 'use client';
+import { tr } from '@/lib/crm-tr';
 import { crmApi } from '@/lib/api';
 import type { Lead } from './types';
 import { ago } from './helpers';
+
+/** Page titles, translated with tr() (lib/crm-fr.ts). */
+const TAB_TITLES: Record<string, string> = {
+  dashboard: 'Dashboard', pipeline: 'Pipeline', leads: 'Leads', tasks: 'Tasks', retention: 'Retention',
+  emails: 'Emails', affiliates: 'Affiliates', reports: 'Reports',
+};
 
 export function TopBar({
   tab, department, setMobileMenu, token, tenantId,
@@ -27,7 +34,7 @@ export function TopBar({
         <button onClick={() => setMobileMenu(true)} className="lg:hidden w-8 h-8 flex items-center justify-center rounded-lg hover:bg-secondary/30">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 12h18M3 6h18M3 18h18" /></svg>
         </button>
-        <h2 className="text-sm font-bold capitalize">{tab}</h2>
+        <h2 className="text-sm font-bold capitalize">{tr(TAB_TITLES[tab] ?? tab)}</h2>
       </div>
       <div className="flex items-center gap-3">
         {/* Notification bell */}
@@ -54,7 +61,7 @@ export function TopBar({
                     {n.body && <div className="text-muted-foreground mt-0.5 ml-4">{n.body}</div>}
                     <div className="text-[9px] text-muted-foreground mt-1 ml-4">{ago(n.created_at)}</div>
                   </div>
-                )) : <div className="px-4 py-8 text-center text-muted-foreground text-xs">No notifications</div>}
+                )) : <div className="px-4 py-8 text-center text-muted-foreground text-xs">{tr('No notifications')}</div>}
               </div>
             </div>
           )}

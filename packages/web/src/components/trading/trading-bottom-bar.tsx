@@ -181,7 +181,7 @@ function SLTPModal({ pos, onClose, onSaved }: { pos: any; onClose: () => void; o
           <div>
             <div className="text-sm font-bold">{displaySymbol}</div>
             <div className="text-[10px] text-muted-foreground">
-              {pos.side} · Open: {formatPrice(openPriceFloat, decimals)}
+              {pos.side === 'BUY' ? tr('BUY') : tr('SELL')} · {tr('Entry')} : {formatPrice(openPriceFloat, decimals)}
             </div>
           </div>
           <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-secondary/50 text-muted-foreground">
@@ -413,7 +413,7 @@ export function TradingBottomBar({ simulations }: Props) {
             <span className="text-muted-foreground">{tr('Positions:')}</span> {positions.length}
           </span>
           <span className={`text-[11px] font-mono font-bold ${totalPnl >= 0 ? 'text-buy' : 'text-sell'}`}>
-            P&L: {totalPnl >= 0 ? '+' : ''}{(totalPnl / 100).toFixed(2)} USD
+            {tr('P&L')} : {totalPnl >= 0 ? '+' : ''}{(totalPnl / 100).toFixed(2)} USD
           </span>
         </div>
         <button
@@ -425,16 +425,16 @@ export function TradingBottomBar({ simulations }: Props) {
       </div>
 
       {/* Column headers */}
-      <div className="flex items-center px-4 py-1 text-[10px] text-muted-foreground font-medium border-b border-border/30 bg-secondary/3">
-        <span className="w-10">{tr('Side')}</span>
+      <div className="flex items-center px-4 py-1.5 text-[11px] text-muted-foreground font-medium border-b border-border">
+        <span className="w-16">{tr('Side')}</span>
         <span className="w-24">{tr('Symbol')}</span>
         <span className="w-[100px]">{tr('Chart')}</span>
         <span className="w-20">{tr('Size')}</span>
         <span className="w-24">{tr('Open Price')}</span>
         <span className="w-24">{tr('Current')}</span>
         <span className="w-28">{tr('SL / TP')}</span>
-        <span className="w-24 text-right">P&L</span>
-        <span className="w-16 text-right">{tr('P&L %')}</span>
+        <span className="w-24 text-right">{tr('P&L')}</span>
+        <span className="w-20 text-right whitespace-nowrap">{tr('P&L %')}</span>
         <span className="w-16 text-right">{tr('Duration')}</span>
         <span className="flex-1" />
       </div>
@@ -471,13 +471,15 @@ export function TradingBottomBar({ simulations }: Props) {
                 setSelectedTradeId(pos.id);
                 setSelectedSymbol(pos.symbol);
               }}
-              className={`flex items-center px-4 py-1.5 text-[11px] border-b border-border/20 transition-colors group cursor-pointer ${
-                isSelected ? 'bg-primary/10' : 'hover:bg-secondary/5'
+              className={`flex items-center px-4 py-1.5 text-xs border-b border-border/60 transition-colors group cursor-pointer ${
+                isSelected ? 'bg-primary/10' : 'hover:bg-secondary/60'
               }`}
             >
               {/* Side */}
-              <span className={`w-10 text-[10px] font-bold ${pos.side === 'BUY' ? 'text-buy' : 'text-sell'}`}>
-                {pos.side}
+              <span className="w-16">
+                <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-md ${pos.side === 'BUY' ? 'bg-buy/10 text-buy' : 'bg-sell/10 text-sell'}`}>
+                  {pos.side === 'BUY' ? tr('BUY') : tr('SELL')}
+                </span>
               </span>
 
               {/* Symbol */}
@@ -542,7 +544,7 @@ export function TradingBottomBar({ simulations }: Props) {
               </span>
 
               {/* P&L % */}
-              <span className={`w-16 text-right text-[10px] font-mono font-semibold ${pnlPercentNum >= 0 ? 'text-buy' : 'text-sell'}`}>
+              <span className={`w-20 text-right text-[11px] font-mono font-semibold ${pnlPercentNum >= 0 ? 'text-buy' : 'text-sell'}`}>
                 {pnlPercentNum >= 0 ? '+' : ''}{pnlPercent}%
               </span>
 

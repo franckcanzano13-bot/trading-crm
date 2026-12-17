@@ -84,16 +84,16 @@ export function TradingTerminal() {
 
         <div className="flex-1 flex overflow-hidden">
           {/* Watchlist */}
-          <div className="w-[260px] flex flex-col border-r border-border bg-card shrink-0">
+          <div className="w-[248px] flex flex-col border-r border-border bg-card shrink-0">
             <InstrumentSelector />
           </div>
 
           {/* Chart area */}
           <div className="flex-1 flex flex-col min-w-0">
             {/* Chart toolbar row 1: Symbol + Timeframes + Live */}
-            <div className="h-10 flex items-center px-4 border-b border-border bg-card gap-4 shrink-0 no-select">
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-bold text-foreground">{displaySymbol}</span>
+            <div className="h-12 flex items-center px-4 border-b border-border bg-card gap-4 shrink-0 no-select">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="text-base font-semibold text-foreground">{displaySymbol}</span>
                 {instrument && (
                   <span className="text-[10px] text-muted-foreground">{instrument.display_name}</span>
                 )}
@@ -101,11 +101,11 @@ export function TradingTerminal() {
 
               {price && (
                 <div className="flex items-center gap-2">
-                  <span className="text-[11px] font-mono font-semibold text-sell price-value">
+                  <span className="text-sm font-semibold text-sell tabular">
                     {formatPrice(price.bid, decimals)}
                   </span>
-                  <span className="text-[9px] text-muted-foreground">/</span>
-                  <span className="text-[11px] font-mono font-semibold text-buy price-value">
+                  <span className="text-xs text-muted-foreground">/</span>
+                  <span className="text-sm font-semibold text-buy tabular">
                     {formatPrice(price.ask, decimals)}
                   </span>
                   <span className="text-[9px] px-1.5 py-0.5 rounded bg-secondary/50 text-muted-foreground font-mono">
@@ -122,10 +122,10 @@ export function TradingTerminal() {
                   <button
                     key={tf}
                     onClick={() => setSelectedTimeframe(tf)}
-                    className={`px-2 py-1 text-[11px] font-medium rounded transition-colors ${
+                    className={`px-2.5 py-1 text-xs font-medium rounded-lg transition-colors ${
                       selectedTimeframe === tf
-                        ? 'bg-primary/10 text-primary'
-                        : 'text-muted-foreground hover:text-foreground hover:bg-secondary/30'
+                        ? 'bg-primary/15 text-primary'
+                        : 'text-muted-foreground hover:text-foreground hover:bg-secondary'
                     }`}
                   >
                     {tf}
@@ -133,16 +133,10 @@ export function TradingTerminal() {
                 ))}
               </div>
 
-              <div className="flex-1" />
-
-              <div className="flex items-center gap-1.5">
-                <div className="w-1.5 h-1.5 rounded-full bg-green-500 pulse-live" />
-                <span className="text-[10px] text-muted-foreground">Live</span>
-              </div>
             </div>
 
             {/* Chart toolbar row 2: Chart Type + Indicators + Tools + Multiscreen + Cleaning + 1-Click */}
-            <div className="h-9 flex items-center px-3 border-b border-border/50 bg-card/80 shrink-0 no-select">
+            <div className="h-10 flex items-center px-3 border-b border-border bg-background shrink-0 no-select overflow-hidden">
               <ChartToolbar />
             </div>
 
@@ -181,7 +175,7 @@ export function TradingTerminal() {
           </div>
 
           {/* Order panel */}
-          <div className="w-[300px] flex flex-col border-l border-border bg-card shrink-0">
+          <div className="w-[288px] flex flex-col border-l border-border bg-card shrink-0">
             <OrderPanel />
           </div>
         </div>

@@ -1,5 +1,5 @@
 import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
-import { requirePermission, requireActiveStaff, type Permission } from '../../shared/permissions';
+import { requirePermission, requireActiveStaff, staffPermissions, type Permission } from '../../shared/permissions';
 import { getTradingSettings } from '../../shared/trading-settings';
 import { z } from 'zod';
 import pino from 'pino';
@@ -360,6 +360,25 @@ export async function crmRoutes(fastify: FastifyInstance) {
     const lead = await prisma.lead.findFirst({ where: { id, tenant_id: tenantId } });
     if (!lead) return reply.status(404).send({ error: 'Lead not found', code: 'NOT_FOUND' });
     if (lead.status === 'CONVERTED') return reply.status(400).send({ error: 'Already converted', code: 'ALREADY_CONVERTED' });
+
+    // 17 Dec 2026: an initial deposit credits real balance, so it needs the
+    // Deposits page (admin.deposits) like any other credit, not only Leads.
+    if (deposit_amount !== undefined && deposit_amount !== null && Number(deposit_amount) !== 0) {
+      const user = request.userData!;
+      const access = user.role === 'admin' ? null : await staffPermissions(user.sub, tenantId);
+      if (user.role !== 'admin' && !access?.permissions.includes('admin.deposits')) {
+        return reply.status(403).send({ error: 'Crediting a deposit needs the Deposits page', code: 'PERMISSION_REQUIRED', details: { required: ['admin.deposits'] } });
+      }
+      if (!(Number(deposit_amount) > 0)) {
+        return reply.status(400).send({ error: 'Deposit amount must be positive', code: 'VALIDATION_ERROR' });
+      }
+    }
+
+    // One client per email and broker: say so instead of failing on the unique index.
+    const existingClient = await prisma.user.findFirst({ where: { tenant_id: tenantId, email: lead.email }, select: { id: true } });
+    if (existingClient) {
+      return reply.status(409).send({ error: `A client account already uses ${lead.email}`, code: 'CLIENT_EXISTS' });
+    }
 
     // Phase 1.3: plan quota (max_users)
     const quota = await checkUserQuota(tenantId);

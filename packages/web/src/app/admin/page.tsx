@@ -2,6 +2,7 @@
 import { BrandMark, BrandName } from '@/components/brand/brand-mark';
 import { useState, useEffect, useMemo } from 'react';
 import { useResolvedTenant } from '@/hooks/use-resolved-tenant';
+import { useConsoleSession } from '@/hooks/use-console-session';
 import { adminApi } from '@/lib/api';
 import { formatCurrency, formatTimeAgo } from '@/lib/utils';
 
@@ -102,6 +103,12 @@ export default function AdminPage() {
   // the domain or the remembered id; otherwise the admin types it.
   const [typedTenantId, setLoginTenantId] = useState('');
   const loginTenantId = typedTenantId || tenantId;
+  // A page refresh keeps the staff session (until the token expires).
+  const session = useConsoleSession('admin', (s) => {
+    setToken(s.token);
+    if (s.tenantId) setTenantId(s.tenantId);
+    setIsLoggedIn(true);
+  });
   const [error, setError] = useState('');
 
   const [dashboard, setDashboard] = useState<any>(null);
@@ -135,6 +142,7 @@ export default function AdminPage() {
       setToken(data.token);
       setTenantId(loginTenantId);
       setIsLoggedIn(true);
+      session.save({ token: data.token, tenantId: loginTenantId });
     } catch (err: any) {
       setError(err.message);
     }
@@ -364,7 +372,7 @@ export default function AdminPage() {
         </nav>
 
         <div className="px-3 py-3 sidebar-border border-t">
-          <button onClick={() => setIsLoggedIn(false)}
+          <button onClick={() => { session.clear(); setToken(''); setIsLoggedIn(false); }}
             className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[11px] text-red-400/70 hover:text-red-400 hover:bg-red-500/10 transition-colors">
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />

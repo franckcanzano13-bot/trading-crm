@@ -113,4 +113,35 @@ describe('Sprint 8.3 — CRM lead conversion contract', () => {
     expect(second.statusCode).toBe(400);
     expect(second.json().code).toBe('ALREADY_CONVERTED');
   });
+  // 17 Dec 2026: the CRM "Create client account" button.
+  it('a seller with Leads converts without a deposit and gets a one-time password', async () => {
+    const stamp = Date.now();
+    const seller = await prisma.tenantAdmin.create({ data: { tenant_id: tenantId, email: `seller-${stamp}@cv.test`, name: 'S', role: 'seller', password_hash: 'x', permissions: ['crm.leads'] } });
+    const sellerToken = fastify.jwt.sign({ sub: seller.id, email: seller.email, role: 'seller', tenantId });
+    const headers = { authorization: `Bearer ${sellerToken}`, 'x-tenant-id': tenantId };
+    try {
+      const lead = await prisma.lead.create({ data: { tenant_id: tenantId, email: `btn-${stamp}@cv.test`, first_name: 'D', last_name: 'E' } });
+      const ok = await fastify.inject({ method: 'POST', url: `/api/v1/crm/leads/${lead.id}/convert`, headers, payload: {} });
+      expect(ok.statusCode).toBe(200);
+      expect(ok.json().data.temporary_password).toMatch(/^[A-Za-z0-9]{16}$/);
+
+      // Crediting an initial deposit needs the Deposits page.
+      const lead2 = await prisma.lead.create({ data: { tenant_id: tenantId, email: `ftd-${stamp}@cv.test`, first_name: 'F', last_name: 'G' } });
+      const refused = await fastify.inject({ method: 'POST', url: `/api/v1/crm/leads/${lead2.id}/convert`, headers, payload: { deposit_amount: 500 } });
+      expect(refused.statusCode).toBe(403);
+      expect(refused.json().code).toBe('PERMISSION_REQUIRED');
+      expect(await prisma.user.count({ where: { tenant_id: tenantId, email: lead2.email } })).toBe(0);
+    } finally {
+      await prisma.tenantAdmin.delete({ where: { id: seller.id } }).catch(() => {});
+    }
+  });
+
+  it('a lead whose email already has a client account gets a clear 409', async () => {
+    const email = `dup-${Date.now()}@cv.test`;
+    await prisma.user.create({ data: { tenant_id: tenantId, email, name: 'Existing', password_hash: 'x' } });
+    const lead = await prisma.lead.create({ data: { tenant_id: tenantId, email, first_name: 'H', last_name: 'I' } });
+    const res = await fastify.inject({ method: 'POST', url: `/api/v1/crm/leads/${lead.id}/convert`, headers: { authorization: `Bearer ${token}`, 'x-tenant-id': tenantId }, payload: {} });
+    expect(res.statusCode).toBe(409);
+    expect(res.json().error).toContain(email);
+  });
 });

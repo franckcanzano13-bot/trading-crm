@@ -27,6 +27,11 @@ export function LeadDetail({ lead, agents, token, tenantId, onClose, onRefresh, 
   const [tradesLoading, setTradesLoading] = useState(false);
   const [geoData, setGeoData] = useState<any>(null);
   const [weatherData, setWeatherData] = useState<any>(null);
+  // 17 Dec 2026: "Create client account" (lead -> client), password shown once.
+  const [converting, setConverting] = useState(false);
+  const [convertError, setConvertError] = useState('');
+  const [newClient, setNewClient] = useState<{ email: string; password?: string } | null>(null);
+  const [copied, setCopied] = useState(false);
 
   const reload = async () => {
     try { const res = await crmApi.getLead(token, tenantId, lead.id); setDetail(res); } catch {}
@@ -52,6 +57,18 @@ export function LeadDetail({ lead, agents, token, tenantId, onClose, onRefresh, 
   const statusConf = STATUS_CONFIG[d.status] || STATUS_CONFIG.NEW;
   const priorityConf = PRIORITY_CONFIG[d.priority] || PRIORITY_CONFIG.MEDIUM;
 
+  const handleConvert = async () => {
+    const target = detail ?? lead;
+    if (!window.confirm(`Create a client account for ${target.first_name} ${target.last_name} (${target.email})?\n\nA temporary password will be shown once for you to give to the client.`)) return;
+    setConverting(true); setConvertError('');
+    try {
+      const res = await crmApi.convertLead(token, tenantId, lead.id, {});
+      setNewClient({ email: target.email, password: res?.temporary_password });
+      setCopied(false);
+      reload(); onRefresh();
+    } catch (e) { setConvertError((e as Error).message); }
+    setConverting(false);
+  };
   const handleStatusChange = async (status: string) => { await crmApi.updateLead(token, tenantId, lead.id, { status }); reload(); onRefresh(); };
   const handleAssign = async (assigned_to: string | null) => { await crmApi.updateLead(token, tenantId, lead.id, { assigned_to }); reload(); onRefresh(); };
   const handlePriority = async (priority: string) => { await crmApi.updateLead(token, tenantId, lead.id, { priority }); reload(); onRefresh(); };
@@ -106,6 +123,14 @@ export function LeadDetail({ lead, agents, token, tenantId, onClose, onRefresh, 
               className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-500/15 text-blue-400 hover:bg-blue-500/25 text-xs font-semibold transition-all border border-blue-500/20">
               <MailIcon /> Send Email
             </button>
+            {d.status === 'CONVERTED' || d.converted_user_id ? (
+              <span className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500/10 text-emerald-400 text-xs font-semibold border border-emerald-500/20">✓ Client account</span>
+            ) : (
+              <button onClick={handleConvert} disabled={converting}
+                className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25 text-xs font-semibold transition-all border border-emerald-500/20 disabled:opacity-50">
+                {converting ? 'Creating…' : '+ Create client account'}
+              </button>
+            )}
             <div className="ml-auto flex items-center gap-2">
               <span className={`text-[10px] px-2.5 py-1 rounded-lg font-bold border ${statusConf.bg} ${statusConf.color}`}>{statusConf.label}</span>
               <span className={`text-[10px] px-2.5 py-1 rounded-lg font-bold ${priorityConf.bg} ${priorityConf.color}`}>{priorityConf.label}</span>
@@ -113,13 +138,37 @@ export function LeadDetail({ lead, agents, token, tenantId, onClose, onRefresh, 
           </div>
         </div>
 
+        {(newClient || convertError) && (
+          <div className="shrink-0 border-b border-border px-6 py-3">
+            {convertError && <div className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">{convertError}</div>}
+            {newClient && (
+              <div className="text-xs bg-emerald-500/10 border border-emerald-500/20 rounded-lg px-3 py-2.5">
+                <div className="font-semibold text-foreground">Client account created for {newClient.email}</div>
+                {newClient.password ? (
+                  <>
+                    <div className="text-muted-foreground mt-0.5">Temporary password, shown only once. Give it to the client privately; they can change it with &quot;Forgot password&quot;.</div>
+                    <div className="flex items-center gap-2 mt-2">
+                      <code className="font-mono text-sm bg-background border border-border rounded-lg px-2.5 py-1 select-all">{newClient.password}</code>
+                      <button type="button" className="px-2.5 py-1 rounded-lg bg-secondary hover:bg-secondary/70"
+                        onClick={() => { navigator.clipboard.writeText(newClient.password!).then(() => setCopied(true)).catch(() => {}); }}>
+                        {copied ? 'Copied' : 'Copy'}
+                      </button>
+                      <button type="button" className="ml-auto text-muted-foreground hover:text-foreground" onClick={() => setNewClient(null)}>Done</button>
+                    </div>
+                  </>
+                ) : null}
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Quick edits */}
         <div className="shrink-0 border-b border-border px-6 py-3 grid grid-cols-2 lg:grid-cols-4 gap-3">
           <div>
             <label className="text-[10px] text-muted-foreground font-medium block mb-1">Status</label>
             <select value={d.status} onChange={e => handleStatusChange(e.target.value)}
               className="w-full bg-background border border-border rounded-lg px-2.5 py-1.5 text-[11px] font-medium focus:outline-none focus:ring-1 focus:ring-primary/30">
-              {Object.entries(STATUS_CONFIG).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+              {Object.entries(STATUS_CONFIG).filter(([k]) => k !== 'CONVERTED' || d.status === 'CONVERTED').map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
             </select>
           </div>
           <div>

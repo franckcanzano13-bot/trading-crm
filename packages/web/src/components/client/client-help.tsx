@@ -1,47 +1,48 @@
 'use client';
+import { tr } from '@/lib/tr';
 import { useBrandStore } from '@/stores/brand-store';
 
 const FAQ_ITEMS = [
   {
-    question: 'How do I place a trade?',
-    answer: 'Navigate to the Trading Terminal, select an instrument from the watchlist, set your volume and click Buy or Sell.',
+    get question() { return tr('How do I place a trade?'); },
+    get answer() { return tr('Navigate to the Trading Terminal, select an instrument from the watchlist, set your volume and click Buy or Sell.'); },
   },
   {
-    question: 'How do I deposit funds?',
-    answer: 'Pay your broker using the payment details they gave you, then declare the payment on the Funds page with its reference. Your balance is credited once the broker confirms it received the funds.',
+    get question() { return tr('How do I deposit funds?'); },
+    get answer() { return tr('Pay your broker using the payment details they gave you, then declare the payment on the Funds page with its reference. Your balance is credited once the broker confirms it received the funds.'); },
   },
   {
-    question: 'What leverage is available?',
-    answer: 'Leverage varies by instrument type and by your country of residence, and is set by your broker. Crypto is capped lower than forex and metals.',
+    get question() { return tr('What leverage is available?'); },
+    get answer() { return tr('Leverage varies by instrument type and by your country of residence, and is set by your broker. Crypto is capped lower than forex and metals.'); },
   },
   {
-    question: 'How do I close a position?',
-    answer: 'In the Trading Terminal, find your open position in the bottom bar and click the X button to close it at the current market price.',
+    get question() { return tr('How do I close a position?'); },
+    get answer() { return tr('In the Trading Terminal, find your open position in the bottom bar and click the X button to close it at the current market price.'); },
   },
   {
-    question: 'How long do withdrawals take?',
-    answer: 'Request a withdrawal on the Funds page. Your broker reviews the request and sends the payment; the time depends on the broker and the payment method.',
+    get question() { return tr('How long do withdrawals take?'); },
+    get answer() { return tr('Request a withdrawal on the Funds page. Your broker reviews the request and sends the payment; the time depends on the broker and the payment method.'); },
   },
   {
-    question: 'How do I change my password?',
-    answer: 'Go to Settings > Security and click "Change": we email you a link to set a new password.',
+    get question() { return tr('How do I change my password?'); },
+    get answer() { return tr('Go to Settings > Security and click "Change": we email you a link to set a new password.'); },
   },
 ];
 
 export function ClientHelp() {
   const brand = useBrandStore();
   const contacts = [
-    brand.supportEmail && { label: 'Email Support', description: brand.supportEmail, icon: 'email', href: `mailto:${brand.supportEmail}`, external: false },
-    brand.supportPhone && { label: 'Phone', description: brand.supportPhone, icon: 'phone', href: `tel:${brand.supportPhone.replace(/[^+0-9]/g, '')}`, external: false },
-    brand.website && { label: 'Website', description: brand.website.replace(/^https:\/\//, ''), icon: 'book', href: brand.website, external: true },
+    brand.supportEmail && { get label() { return tr('Email Support'); }, description: brand.supportEmail, icon: 'email', href: `mailto:${brand.supportEmail}`, external: false },
+    brand.supportPhone && { get label() { return tr('Phone'); }, description: brand.supportPhone, icon: 'phone', href: `tel:${brand.supportPhone.replace(/[^+0-9]/g, '')}`, external: false },
+    brand.website && { get label() { return tr('Website'); }, description: brand.website.replace(/^https:\/\//, ''), icon: 'book', href: brand.website, external: true },
   ].filter(Boolean) as Array<{ label: string; description: string; icon: string; href: string; external: boolean }>;
 
   return (
     <div className="p-8 max-w-4xl mx-auto space-y-8">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-foreground">Help Center</h1>
-        <p className="text-sm text-muted-foreground mt-1">Find answers to common questions or contact our support team</p>
+        <h1 className="text-2xl font-bold text-foreground">{tr('Help Center')}</h1>
+        <p className="text-sm text-muted-foreground mt-1">{tr('Find answers to common questions or contact our support team')}</p>
       </div>
 
       {/* Search */}
@@ -51,7 +52,7 @@ export function ClientHelp() {
         </svg>
         <input
           type="text"
-          placeholder="Search for help..."
+          placeholder={tr('Search for help...')}
           className="w-full pl-12 pr-4 py-3.5 bg-card border border-border rounded-2xl text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
         />
       </div>
@@ -60,7 +61,7 @@ export function ClientHelp() {
           contacts from its configuration. The old hard-coded TradeXLabel email,
           fake phone number, dead "Live Chat" and "Knowledge Base" are gone. */}
       <div>
-        <h2 className="text-lg font-semibold text-foreground mb-4">Contact Support</h2>
+        <h2 className="text-lg font-semibold text-foreground mb-4">{tr('Contact Support')}</h2>
         {contacts.length === 0 ? (
           <p className="text-sm text-muted-foreground">Contact {brand.name} support through the channel they gave you when you opened your account.</p>
         ) : (
@@ -89,7 +90,7 @@ export function ClientHelp() {
 
       {/* FAQ */}
       <div>
-        <h2 className="text-lg font-semibold text-foreground mb-4">Frequently Asked Questions</h2>
+        <h2 className="text-lg font-semibold text-foreground mb-4">{tr('Frequently Asked Questions')}</h2>
         <div className="space-y-3">
           {FAQ_ITEMS.map((item, i) => (
             <details

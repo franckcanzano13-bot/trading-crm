@@ -1,5 +1,5 @@
 'use client';
-import { tr } from '@/lib/crm-tr';
+import { tr } from '@/lib/tr';
 import { useState } from 'react';
 import { crmApi } from '@/lib/api';
 import { fmtDate, PlusIcon } from './helpers';

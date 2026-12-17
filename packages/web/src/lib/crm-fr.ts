@@ -51,7 +51,7 @@ export const CRM_FR: Record<string, string> = {
   // ─── Common ───
   'Add': 'Ajouter',
   'Cancel': 'Annuler',
-  'Close': 'Clôture',
+  'Close': 'Fermer',
   'Copy': 'Copier',
   'Copied': 'Copié',
   'Created': 'Créé',
@@ -61,7 +61,7 @@ export const CRM_FR: Record<string, string> = {
   'Edit': 'Modifier',
   'Name': 'Nom',
   'No data': 'Aucune donnée',
-  'Open': 'Ouverture',
+  'Open': 'Ouvert',
   'Preview': 'Aperçu',
   'Refresh': 'Actualiser',
   'Save': 'Enregistrer',

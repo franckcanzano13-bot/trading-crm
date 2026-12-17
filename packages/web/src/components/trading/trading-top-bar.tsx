@@ -1,4 +1,5 @@
 'use client';
+import { tr } from '@/lib/tr';
 import { useEffect, useState } from 'react';
 import { useAuthStore } from '@/stores/auth-store';
 import { useTradingStore } from '@/stores/trading-store';
@@ -39,7 +40,7 @@ export function TradingTopBar() {
         </svg>
         <input
           type="text"
-          placeholder="Search instruments..."
+          placeholder={tr('Search instruments...')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           onBlur={() => setTimeout(() => setSearch(''), 200)}

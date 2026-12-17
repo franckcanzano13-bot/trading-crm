@@ -1,4 +1,5 @@
 'use client';
+import { useClientLanguage } from '@/stores/language-store';
 import { useEffect } from 'react';
 import { useNavigationStore } from '@/stores/navigation-store';
 import { useAuthStore } from '@/stores/auth-store';
@@ -13,6 +14,7 @@ import { TradingTerminal } from '@/components/trading/trading-terminal';
 import { TraderNotifications } from '@/components/notifications/trader-notifications';
 
 export function ClientLayout() {
+  useClientLanguage(); // 17 Dec 2026: English / French (stores/language-store)
   const currentPage = useNavigationStore((s) => s.currentPage);
   const setPage = useNavigationStore((s) => s.setPage);
   const isDealerManaged = useAuthStore((s) => s.isDealerManaged);

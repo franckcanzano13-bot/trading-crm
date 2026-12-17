@@ -1,4 +1,5 @@
 'use client';
+import { tr, trServer } from '@/lib/tr';
 import { useEffect, useRef, useState, memo } from 'react';
 import { useAuthStore } from '@/stores/auth-store';
 import { useTradingStore } from '@/stores/trading-store';
@@ -106,7 +107,7 @@ function SLTPModal({ pos, onClose, onSaved }: { pos: any; onClose: () => void; o
       onSaved();
       onClose();
     } catch (err: any) {
-      setError(err.message || 'Failed to update');
+      setError(trServer(err.message || 'Failed to update'));
     }
     setSaving(false);
   };
@@ -119,7 +120,7 @@ function SLTPModal({ pos, onClose, onSaved }: { pos: any; onClose: () => void; o
       onSaved();
       onClose();
     } catch (err: any) {
-      setError(err.message || 'Failed to remove');
+      setError(trServer(err.message || 'Failed to remove'));
     }
     setSaving(false);
   };
@@ -197,11 +198,11 @@ function SLTPModal({ pos, onClose, onSaved }: { pos: any; onClose: () => void; o
             <div className="flex items-center justify-between">
               <label className="flex items-center gap-2 text-xs font-semibold text-sell">
                 <div className="w-2 h-2 rounded-full bg-sell" />
-                Stop Loss
+                {tr('Stop Loss')}
               </label>
               <div className="inline-flex bg-secondary/20 rounded-md p-0.5 text-[9px]">
-                <button onClick={() => setSlMode('amount')} className={`px-2 py-0.5 rounded font-semibold transition-all ${slMode === 'amount' ? 'bg-sell/20 text-sell' : 'text-muted-foreground'}`}>$ Amount</button>
-                <button onClick={() => setSlMode('price')} className={`px-2 py-0.5 rounded font-semibold transition-all ${slMode === 'price' ? 'bg-sell/20 text-sell' : 'text-muted-foreground'}`}>Price</button>
+                <button onClick={() => setSlMode('amount')} className={`px-2 py-0.5 rounded font-semibold transition-all ${slMode === 'amount' ? 'bg-sell/20 text-sell' : 'text-muted-foreground'}`}>{tr('$ Amount')}</button>
+                <button onClick={() => setSlMode('price')} className={`px-2 py-0.5 rounded font-semibold transition-all ${slMode === 'price' ? 'bg-sell/20 text-sell' : 'text-muted-foreground'}`}>{tr('Price')}</button>
               </div>
             </div>
             {slMode === 'amount' ? (
@@ -239,11 +240,11 @@ function SLTPModal({ pos, onClose, onSaved }: { pos: any; onClose: () => void; o
             <div className="flex items-center justify-between">
               <label className="flex items-center gap-2 text-xs font-semibold text-buy">
                 <div className="w-2 h-2 rounded-full bg-buy" />
-                Take Profit
+                {tr('Take Profit')}
               </label>
               <div className="inline-flex bg-secondary/20 rounded-md p-0.5 text-[9px]">
-                <button onClick={() => setTpMode('amount')} className={`px-2 py-0.5 rounded font-semibold transition-all ${tpMode === 'amount' ? 'bg-buy/20 text-buy' : 'text-muted-foreground'}`}>$ Amount</button>
-                <button onClick={() => setTpMode('price')} className={`px-2 py-0.5 rounded font-semibold transition-all ${tpMode === 'price' ? 'bg-buy/20 text-buy' : 'text-muted-foreground'}`}>Price</button>
+                <button onClick={() => setTpMode('amount')} className={`px-2 py-0.5 rounded font-semibold transition-all ${tpMode === 'amount' ? 'bg-buy/20 text-buy' : 'text-muted-foreground'}`}>{tr('$ Amount')}</button>
+                <button onClick={() => setTpMode('price')} className={`px-2 py-0.5 rounded font-semibold transition-all ${tpMode === 'price' ? 'bg-buy/20 text-buy' : 'text-muted-foreground'}`}>{tr('Price')}</button>
               </div>
             </div>
             {tpMode === 'amount' ? (
@@ -290,7 +291,7 @@ function SLTPModal({ pos, onClose, onSaved }: { pos: any; onClose: () => void; o
               disabled={saving}
               className="px-4 py-2.5 rounded-xl text-xs font-semibold bg-secondary/20 text-muted-foreground hover:bg-secondary/40 transition-colors disabled:opacity-50"
             >
-              Remove All
+              {tr('Remove All')}
             </button>
           )}
           <button
@@ -298,7 +299,7 @@ function SLTPModal({ pos, onClose, onSaved }: { pos: any; onClose: () => void; o
             disabled={saving}
             className="flex-1 py-2.5 rounded-xl text-white text-xs font-bold bg-primary hover:bg-primary/90 transition-colors disabled:opacity-50"
           >
-            {saving ? 'Saving...' : 'Confirm'}
+            {saving ? tr('Saving...') : tr('Confirm')}
           </button>
         </div>
       </div>
@@ -398,7 +399,7 @@ export function TradingBottomBar({ simulations }: Props) {
   if (positions.length === 0) {
     return (
       <div className="h-10 bg-card border-t border-border flex items-center justify-center px-4 shrink-0 no-select">
-        <span className="text-[11px] text-muted-foreground">No open positions</span>
+        <span className="text-[11px] text-muted-foreground">{tr('No open positions')}</span>
       </div>
     );
   }
@@ -409,7 +410,7 @@ export function TradingBottomBar({ simulations }: Props) {
       <div className="h-8 flex items-center justify-between px-4 border-b border-border/50 bg-secondary/5">
         <div className="flex items-center gap-4">
           <span className="text-[11px] font-semibold">
-            <span className="text-muted-foreground">Positions:</span> {positions.length}
+            <span className="text-muted-foreground">{tr('Positions:')}</span> {positions.length}
           </span>
           <span className={`text-[11px] font-mono font-bold ${totalPnl >= 0 ? 'text-buy' : 'text-sell'}`}>
             P&L: {totalPnl >= 0 ? '+' : ''}{(totalPnl / 100).toFixed(2)} USD
@@ -419,22 +420,22 @@ export function TradingBottomBar({ simulations }: Props) {
           onClick={handleCloseAll}
           className="text-[10px] px-2.5 py-0.5 rounded-md bg-sell/10 text-sell hover:bg-sell/20 font-medium transition-colors"
         >
-          Close All
+          {tr('Close All')}
         </button>
       </div>
 
       {/* Column headers */}
       <div className="flex items-center px-4 py-1 text-[10px] text-muted-foreground font-medium border-b border-border/30 bg-secondary/3">
-        <span className="w-10">Side</span>
-        <span className="w-24">Symbol</span>
-        <span className="w-[100px]">Chart</span>
-        <span className="w-20">Size</span>
-        <span className="w-24">Open Price</span>
-        <span className="w-24">Current</span>
-        <span className="w-28">SL / TP</span>
+        <span className="w-10">{tr('Side')}</span>
+        <span className="w-24">{tr('Symbol')}</span>
+        <span className="w-[100px]">{tr('Chart')}</span>
+        <span className="w-20">{tr('Size')}</span>
+        <span className="w-24">{tr('Open Price')}</span>
+        <span className="w-24">{tr('Current')}</span>
+        <span className="w-28">{tr('SL / TP')}</span>
         <span className="w-24 text-right">P&L</span>
-        <span className="w-16 text-right">P&L %</span>
-        <span className="w-16 text-right">Duration</span>
+        <span className="w-16 text-right">{tr('P&L %')}</span>
+        <span className="w-16 text-right">{tr('Duration')}</span>
         <span className="flex-1" />
       </div>
 
@@ -492,7 +493,7 @@ export function TradingBottomBar({ simulations }: Props) {
                   setSelectedTradeId(pos.id);
                   setSelectedSymbol(pos.symbol);
                 }}
-                title={`View ${pos.symbol} chart`}
+                title={tr('View {symbol} chart', { symbol: pos.symbol })}
               >
                 <MiniSparkline symbol={pos.symbol} pnlPositive={pnlCents >= 0} />
               </div>
@@ -522,7 +523,7 @@ export function TradingBottomBar({ simulations }: Props) {
               <span
                 className="w-28 text-[10px] font-mono cursor-pointer rounded-md px-1.5 py-0.5 hover:bg-secondary/30 transition-colors"
                 onClick={(e) => { e.stopPropagation(); setSltpModalPos(pos); }}
-                title="Click to set/edit SL/TP"
+                title={tr('Click to set/edit SL/TP')}
               >
                 {(pos.stop_loss || pos.take_profit) ? (
                   <>
@@ -531,7 +532,7 @@ export function TradingBottomBar({ simulations }: Props) {
                     {pos.take_profit ? <span className="text-buy">TP {formatPrice(pos.take_profit, Math.min(decimals, 4))}</span> : <span className="text-muted-foreground/40">—</span>}
                   </>
                 ) : (
-                  <span className="text-primary/70 hover:text-primary font-semibold">+ SL/TP</span>
+                  <span className="text-primary/70 hover:text-primary font-semibold">{tr('+ SL/TP')}</span>
                 )}
               </span>
 
@@ -557,7 +558,7 @@ export function TradingBottomBar({ simulations }: Props) {
                   disabled={closing === pos.id}
                   className="text-[10px] px-3 py-1 rounded-md bg-sell/10 text-sell hover:bg-sell/20 font-semibold transition-all disabled:opacity-50 ml-3"
                 >
-                  {closing === pos.id ? '...' : 'Close'}
+                  {closing === pos.id ? '...' : tr('Close')}
                 </button>
               </div>
             </div>

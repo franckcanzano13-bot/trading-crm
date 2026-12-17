@@ -1,5 +1,5 @@
 'use client';
-import { tr, setCrmLang } from '@/lib/crm-tr';
+import { tr, setCrmLang } from '@/lib/tr';
 import { BrandName } from '@/components/brand/brand-mark';
 import { useEffect, useState, useRef, Component, type ReactNode } from 'react';
 import { useResolvedTenant } from '@/hooks/use-resolved-tenant';

@@ -1,4 +1,5 @@
 'use client';
+import { tr } from '@/lib/tr';
 import { useEffect, useState } from 'react';
 import { useAuthStore } from '@/stores/auth-store';
 import { useTradingStore } from '@/stores/trading-store';
@@ -41,28 +42,28 @@ export function AccountMetricsBar() {
 
   return (
     <div className="h-8 bg-card border-t border-border flex items-center px-4 shrink-0 no-select gap-6 text-[10px]">
-      <Metric label="Balance" value={`$${balance.toLocaleString('en-US', { minimumFractionDigits: 2 })}`} />
-      <Metric label="Equity" value={`$${equity.toLocaleString('en-US', { minimumFractionDigits: 2 })}`} />
-      <Metric label="Free Margin" value={`$${freeMargin.toLocaleString('en-US', { minimumFractionDigits: 2 })}`} highlight={freeMargin < 100} />
-      <Metric label="Used Margin" value={`$${marginUsed.toLocaleString('en-US', { minimumFractionDigits: 2 })}`} warning={marginUsed > 0} />
+      <Metric label={tr('Balance')} value={`$${balance.toLocaleString('en-US', { minimumFractionDigits: 2 })}`} />
+      <Metric label={tr('Equity')} value={`$${equity.toLocaleString('en-US', { minimumFractionDigits: 2 })}`} />
+      <Metric label={tr('Free Margin')} value={`$${freeMargin.toLocaleString('en-US', { minimumFractionDigits: 2 })}`} highlight={freeMargin < 100} />
+      <Metric label={tr('Used Margin')} value={`$${marginUsed.toLocaleString('en-US', { minimumFractionDigits: 2 })}`} warning={marginUsed > 0} />
       <Metric
-        label="Open P/L"
+        label={tr('Open P/L')}
         value={`${openPnl >= 0 ? '+' : ''}$${openPnl.toFixed(2)}`}
         positive={openPnl >= 0}
         negative={openPnl < 0}
       />
       <Metric
-        label="Margin Level"
+        label={tr('Margin Level')}
         value={marginUsed > 0 ? `${marginLevel.toFixed(1)}%` : '---'}
         warning={marginLevel > 0 && marginLevel < 150}
       />
-      <Metric label="Credit" value={`$${credit.toFixed(2)}`} />
+      <Metric label={tr('Credit')} value={`$${credit.toFixed(2)}`} />
 
       <div className="flex-1" />
 
       <div className="flex items-center gap-1.5">
         <div className="w-1.5 h-1.5 rounded-full bg-green-500" />
-        <span className="text-muted-foreground">Connected</span>
+        <span className="text-muted-foreground">{tr('Connected')}</span>
       </div>
     </div>
   );

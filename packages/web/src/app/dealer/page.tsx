@@ -1,6 +1,7 @@
 'use client';
 import { useState, useEffect, useMemo } from 'react';
 import { useResolvedTenant } from '@/hooks/use-resolved-tenant';
+import { useConsoleSession } from '@/hooks/use-console-session';
 import { formatCurrency, formatTimeAgo } from '@/lib/utils';
 
 const API = process.env.NEXT_PUBLIC_API_URL || '';
@@ -29,6 +30,12 @@ export default function DealerPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loginError, setLoginError] = useState('');
+  // A page refresh keeps the staff session (until the token expires).
+  const session = useConsoleSession('dealer', (s) => {
+    setToken(s.token);
+    if (s.tenantId) setTenantId(s.tenantId);
+    setIsLoggedIn(true);
+  });
 
   // Load saved tenant_id from localStorage on mount
   useEffect(() => {
@@ -77,6 +84,7 @@ export default function DealerPage() {
       setToken(data.token);
       setIsLoggedIn(true);
       localStorage.setItem('dealer_tenant_id', tenantId);
+      session.save({ token: data.token, tenantId });
     } catch (err: any) {
       setLoginError(err.message);
     }
@@ -295,7 +303,7 @@ export default function DealerPage() {
         </div>
 
         <div className="px-3 py-3 border-t border-white/5">
-          <button onClick={() => setIsLoggedIn(false)}
+          <button onClick={() => { session.clear(); setToken(''); setIsLoggedIn(false); }}
             className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[11px] text-red-400/70 hover:text-red-400 hover:bg-red-500/10 transition-colors">
             Sign Out
           </button>

@@ -9,8 +9,9 @@
  * What an unverified account can do: log in, see prices, browse. What it
  * cannot do: place orders (requireVerifiedEmail on POST /orders and
  * /orders/oco → 403 EMAIL_NOT_VERIFIED). Deposits are admin-side today, so
- * nothing else is gated. Brokers can opt out per tenant with
- * `{"require_email_verification": false}` in tenant.config; staff can also
+ * nothing else is gated. Since 17 Dec 2026 verification is OFF by default:
+ * a new client can trade at once. A broker turns it on with
+ * `{"require_email_verification": true}` in tenant.config; staff can also
  * mark a client verified manually (PATCH /admin/clients/:id).
  *
  * Existing users are grandfathered by the migration (email_verified_at set
@@ -31,14 +32,14 @@ export const EMAIL_VERIFY_TTL_MS = 24 * 60 * 60 * 1000;
 
 const VerifySchema = z.object({ token: z.string().min(32).max(128) });
 
-/** Per-tenant opt-out: `{"require_email_verification": false}` in tenant.config. */
+/** Per-tenant opt-in (17 Dec 2026): `{"require_email_verification": true}` in tenant.config. */
 export function tenantRequiresEmailVerification(configJson: string | undefined | null): boolean {
-  if (!configJson) return true;
+  if (!configJson) return false;
   try {
     const cfg = JSON.parse(configJson) as { require_email_verification?: unknown };
-    return cfg.require_email_verification !== false;
+    return cfg.require_email_verification === true;
   } catch {
-    return true;
+    return false;
   }
 }
 

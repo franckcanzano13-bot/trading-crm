@@ -46,8 +46,9 @@ export async function authRoutes(fastify: FastifyInstance) {
     // Create default trading account
     const account = await tq.createAccount(user.id, { leverage: (await getTradingSettings(request.tenantId!)).default_leverage });
 
-    // Phase 1.2: confirmation email (24 h link). Trading stays locked until
-    // the address is confirmed, unless the broker opted out in tenant.config.
+    // Phase 1.2: confirmation email (24 h link), only for brokers that turned
+    // it on in tenant.config (off by default since 17 Dec 2026). Trading
+    // stays locked until the address is confirmed.
     const verificationRequired = tenantRequiresEmailVerification(request.tenantConfig);
     if (verificationRequired) {
       await issueEmailVerification({ tenantId: request.tenantId!, userId: user.id, email: user.email, name: user.name, ip: request.ip });

@@ -1,4 +1,5 @@
 'use client';
+import { tr, setCrmLang } from '@/lib/crm-tr';
 import { BrandName } from '@/components/brand/brand-mark';
 import { useEffect, useState, useRef, Component, type ReactNode } from 'react';
 import { useResolvedTenant } from '@/hooks/use-resolved-tenant';
@@ -33,11 +34,11 @@ class CRMErrorBoundary extends Component<{ children: ReactNode }, { error: Error
       return (
         <div className="min-h-screen flex items-center justify-center bg-background p-8">
           <div className="max-w-lg bg-card border border-red-500/20 rounded-2xl p-6">
-            <h2 className="text-lg font-bold text-red-400 mb-2">CRM Error</h2>
+            <h2 className="text-lg font-bold text-red-400 mb-2">{tr('CRM Error')}</h2>
             <p className="text-xs text-muted-foreground mb-3">{this.state.error.message}</p>
             <pre className="text-[10px] text-muted-foreground bg-secondary/10 rounded-lg p-3 overflow-auto max-h-40 mb-4">{this.state.error.stack}</pre>
             <button onClick={() => { localStorage.removeItem('crm_session'); window.location.reload(); }}
-              className="px-4 py-2 rounded-xl bg-primary text-white text-xs font-semibold">Clear Session & Reload</button>
+              className="px-4 py-2 rounded-xl bg-primary text-white text-xs font-semibold">{tr('Clear Session & Reload')}</button>
           </div>
         </div>
       );
@@ -81,7 +82,7 @@ function LoginPanel({ onLogin }: { onLogin: (token: string, tenantId: string, ad
       const d = await adminApi.login({ email, password, tenant_id: tenantId });
       localStorage.setItem('crm_session', JSON.stringify({ token: d.token, tenantId, admin: d.admin }));
       onLogin(d.token, tenantId, d.admin);
-    } catch (e: any) { setError(e.message || 'Login failed'); }
+    } catch (e: any) { setError(e.message || tr('Login failed')); }
     setLoading(false);
   };
 
@@ -96,13 +97,13 @@ function LoginPanel({ onLogin }: { onLogin: (token: string, tenantId: string, ad
           </div>
           <div className="relative z-10">
             <h1 className="text-3xl font-bold text-white">TradeX<span className="text-blue-200">CRM</span></h1>
-            <p className="text-blue-100 mt-1 text-sm">Enterprise Broker Management</p>
+            <p className="text-blue-100 mt-1 text-sm">{tr('Enterprise Broker Management')}</p>
           </div>
           <div className="relative z-10 space-y-6">
             {[
-              { title: 'Lead Pipeline', desc: 'Track every lead from first contact to conversion' },
-              { title: '1-Click Calling', desc: 'Call leads instantly with built-in call logging' },
-              { title: 'Affiliate Management', desc: 'Track commissions, payouts, and partner performance' },
+              { title: tr('Lead Pipeline'), desc: tr('Track every lead from first contact to conversion') },
+              { title: tr('1-Click Calling'), desc: tr('Call leads instantly with built-in call logging') },
+              { title: tr('Affiliate Management'), desc: tr('Track commissions, payouts, and partner performance') },
             ].map((f, i) => (
               <div key={i} className="flex gap-3">
                 <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center text-white shrink-0 mt-0.5">
@@ -119,22 +120,22 @@ function LoginPanel({ onLogin }: { onLogin: (token: string, tenantId: string, ad
         <div className="flex-1 flex items-center justify-center p-8">
           <div className="w-full max-w-[380px]">
             <div className="mb-8">
-              <h2 className="text-2xl font-bold text-foreground">Welcome back</h2>
-              <p className="text-sm text-muted-foreground mt-1">Sign in to your CRM dashboard</p>
+              <h2 className="text-2xl font-bold text-foreground">{tr('Welcome back')}</h2>
+              <p className="text-sm text-muted-foreground mt-1">{tr('Sign in to your CRM dashboard')}</p>
             </div>
             <div className="space-y-4">
               <div>
-                <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Tenant ID</label>
+                <label className="text-xs font-medium text-muted-foreground mb-1.5 block">{tr('Tenant ID')}</label>
                 <input value={tenantId} onChange={e => setTenantId(e.target.value)}
                   className="w-full bg-background border border-border rounded-xl px-4 py-3 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all" />
               </div>
               <div>
-                <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Email</label>
+                <label className="text-xs font-medium text-muted-foreground mb-1.5 block">{tr('Email')}</label>
                 <input value={email} onChange={e => setEmail(e.target.value)}
                   className="w-full bg-background border border-border rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all" />
               </div>
               <div>
-                <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Password</label>
+                <label className="text-xs font-medium text-muted-foreground mb-1.5 block">{tr('Password')}</label>
                 <input type="password" value={password} onChange={e => setPassword(e.target.value)}
                   onKeyDown={e => e.key === 'Enter' && handleLogin()}
                   className="w-full bg-background border border-border rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all" />
@@ -142,10 +143,10 @@ function LoginPanel({ onLogin }: { onLogin: (token: string, tenantId: string, ad
               {error && <div className="text-sm text-red-400 bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-3 flex items-center gap-2"><span className="text-red-400">⚠</span> {error}</div>}
               <button onClick={handleLogin} disabled={loading}
                 className="w-full py-3 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 text-white font-semibold hover:from-indigo-600 hover:to-purple-700 disabled:opacity-50 transition-all shadow-lg shadow-indigo-500/25 text-sm">
-                {loading ? 'Signing in...' : 'Sign In to CRM'}
+                {loading ? tr('Signing in...') : tr('Sign In to CRM')}
               </button>
               <div className="text-center">
-                <a href={`/forgot-password?type=admin${tenantId ? `&tenant=${tenantId}` : ''}`} className="text-xs text-muted-foreground hover:text-primary transition-colors">Forgot your password?</a>
+                <a href={`/forgot-password?type=admin${tenantId ? `&tenant=${tenantId}` : ''}`} className="text-xs text-muted-foreground hover:text-primary transition-colors">{tr('Forgot your password?')}</a>
               </div>
             </div>
           </div>
@@ -169,6 +170,8 @@ function CRMPageInner() {
   useEffect(() => { const saved = getLang(); setLangState(saved); setLang(saved); }, []);
   const changeLang = (l: Lang) => { setLangState(l); setLang(l); };
   const T = (key: string) => t(key, lang);
+  // Screens below read the language through tr() (lib/crm-tr.ts).
+  setCrmLang(lang);
   const [token, setToken] = useState('');
   const { tenantId, setTenantId, tenant: resolvedTenant } = useResolvedTenant(); // Phase 1.4
   const [admin, setAdmin] = useState<any>(null);

@@ -1,4 +1,5 @@
 'use client';
+import { tr } from '@/lib/crm-tr';
 import { crmApi } from '@/lib/api';
 import type { CrmTask } from './types';
 import { PRIORITY_CONFIG, fmtDate } from './helpers';
@@ -13,7 +14,7 @@ export function TasksTab({ tasks, token, tenantId, onLoadTasks }: {
   const completed = tasks.filter(t => t.status === 'COMPLETED');
   return (
     <div className="space-y-4">
-      <h3 className="text-sm font-bold">My Tasks <span className="text-muted-foreground font-normal">({pending.length} pending)</span></h3>
+      <h3 className="text-sm font-bold">{tr('My Tasks')} <span className="text-muted-foreground font-normal">({pending.length} pending)</span></h3>
       {pending.map(t => (
         <div key={t.id} className="bg-card border border-border rounded-xl p-4 flex items-center gap-4 hover:border-primary/20 transition-colors">
           <button onClick={async () => { await crmApi.updateTask(token, tenantId, t.id, { status: 'COMPLETED' }); onLoadTasks(); }}

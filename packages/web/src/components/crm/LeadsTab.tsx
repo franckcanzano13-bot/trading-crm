@@ -1,4 +1,5 @@
 'use client';
+import { tr } from '@/lib/crm-tr';
 import { useState } from 'react';
 import { crmApi } from '@/lib/api';
 import type { Lead, Agent } from './types';
@@ -104,7 +105,7 @@ export function LeadsTab({
         <table className="w-full text-xs min-w-[800px]">
           <thead>
             <tr className="border-b border-border bg-secondary/5">
-              {['Lead', 'Contact', 'Status', 'KYC', 'Priority', 'Source', 'Agent', 'Last Contact', ''].map(h => (
+              {[tr('Lead'), tr('Contact'), tr('Status'), 'KYC', tr('Priority'), tr('Source'), tr('Agent'), tr('Last Contact'), ''].map(h => (
                 <th key={h} className={`text-left px-4 py-3 font-semibold text-muted-foreground text-[10px] uppercase tracking-wider ${h === '' ? 'w-20' : ''}`}>{h}</th>
               ))}
             </tr>
@@ -143,7 +144,7 @@ export function LeadsTab({
                   <td className="px-4 py-3"><span className={`text-[10px] px-2 py-0.5 rounded-lg font-semibold ${pc.bg} ${pc.color}`}>{pc.label}</span></td>
                   <td className="px-4 py-3 text-muted-foreground">{lead.source}{lead.affiliate ? <span className="text-primary/70"> ({lead.affiliate.name})</span> : ''}</td>
                   <td className="px-4 py-3 text-muted-foreground">{agentName(lead.assigned_to)}</td>
-                  <td className="px-4 py-3 text-muted-foreground">{lead.last_contact ? ago(lead.last_contact) : <span className="text-red-400/60">Never</span>}</td>
+                  <td className="px-4 py-3 text-muted-foreground">{lead.last_contact ? ago(lead.last_contact) : <span className="text-red-400/60">{tr('Never')}</span>}</td>
                   <td className="px-4 py-3" onClick={e => e.stopPropagation()}>
                     <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                       {lead.phone && <button onClick={() => { const sipUri = brokerConfig?.sip_domain ? `sip:${lead.phone}@${brokerConfig.sip_domain}` : `sip:${lead.phone}`; window.open(sipUri, '_self'); }} className="w-7 h-7 flex items-center justify-center rounded-lg bg-green-500/10 text-green-400 hover:bg-green-500/20"><PhoneIcon /></button>}
@@ -155,7 +156,7 @@ export function LeadsTab({
             })}
           </tbody>
         </table>
-        {leads.length === 0 && <div className="text-center py-12 text-muted-foreground text-sm">No leads found</div>}
+        {leads.length === 0 && <div className="text-center py-12 text-muted-foreground text-sm">{tr('No leads found')}</div>}
       </div>
 
       {/* CSV Import Mapping Modal */}
@@ -164,13 +165,13 @@ export function LeadsTab({
           <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
           <div className="relative bg-card border border-border rounded-2xl p-6 w-full max-w-2xl max-h-[80vh] overflow-y-auto shadow-2xl" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-sm font-bold">CSV Import - Column Mapping</h3>
+              <h3 className="text-sm font-bold">{tr('CSV Import - Column Mapping')}</h3>
               <button onClick={() => setShowImportModal(false)} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-secondary/50 text-muted-foreground"><CloseIcon /></button>
             </div>
 
             {/* Preview table */}
             <div className="mb-4 overflow-x-auto">
-              <div className="text-[10px] text-muted-foreground font-semibold mb-2 uppercase tracking-wider">Preview (first 3 rows)</div>
+              <div className="text-[10px] text-muted-foreground font-semibold mb-2 uppercase tracking-wider">{tr('Preview (first 3 rows)')}</div>
               <table className="w-full text-[10px] border border-border rounded-lg">
                 <thead><tr className="bg-secondary/10">{importCsvHeaders.map((h, i) => <th key={i} className="px-2 py-1.5 text-left border-b border-border font-semibold">{h}</th>)}</tr></thead>
                 <tbody>
@@ -183,7 +184,7 @@ export function LeadsTab({
 
             {/* Mapping dropdowns */}
             <div className="mb-4">
-              <div className="text-[10px] text-muted-foreground font-semibold mb-2 uppercase tracking-wider">Map CSV columns to Lead fields</div>
+              <div className="text-[10px] text-muted-foreground font-semibold mb-2 uppercase tracking-wider">{tr('Map CSV columns to Lead fields')}</div>
               <div className="grid grid-cols-2 gap-2">
                 {importCsvHeaders.map((h, i) => (
                   <div key={i} className="flex items-center gap-2">
@@ -192,14 +193,14 @@ export function LeadsTab({
                     <select value={importMapping[String(i)] || ''} onChange={e => setImportMapping({ ...importMapping, [String(i)]: e.target.value })}
                       className="flex-1 bg-background border border-border rounded-lg px-2 py-1.5 text-[11px] focus:outline-none focus:ring-1 focus:ring-primary/30">
                       <option value="">(skip)</option>
-                      <option value="email">Email</option>
-                      <option value="first_name">First Name</option>
-                      <option value="last_name">Last Name</option>
-                      <option value="phone">Phone</option>
-                      <option value="country">Country</option>
-                      <option value="source">Source</option>
-                      <option value="department">Department</option>
-                      <option value="priority">Priority</option>
+                      <option value="email">{tr('Email')}</option>
+                      <option value="first_name">{tr('First Name')}</option>
+                      <option value="last_name">{tr('Last Name')}</option>
+                      <option value="phone">{tr('Phone')}</option>
+                      <option value="country">{tr('Country')}</option>
+                      <option value="source">{tr('Source')}</option>
+                      <option value="department">{tr('Department')}</option>
+                      <option value="priority">{tr('Priority')}</option>
                     </select>
                   </div>
                 ))}
@@ -207,14 +208,14 @@ export function LeadsTab({
             </div>
 
             {/* Validation info */}
-            {!Object.values(importMapping).includes('email') && <div className="text-[10px] text-red-400 mb-3">Email mapping is required</div>}
-            {!Object.values(importMapping).includes('first_name') && <div className="text-[10px] text-red-400 mb-3">First Name mapping is required</div>}
-            {!Object.values(importMapping).includes('last_name') && <div className="text-[10px] text-red-400 mb-3">Last Name mapping is required</div>}
+            {!Object.values(importMapping).includes('email') && <div className="text-[10px] text-red-400 mb-3">{tr('Email mapping is required')}</div>}
+            {!Object.values(importMapping).includes('first_name') && <div className="text-[10px] text-red-400 mb-3">{tr('First Name mapping is required')}</div>}
+            {!Object.values(importMapping).includes('last_name') && <div className="text-[10px] text-red-400 mb-3">{tr('Last Name mapping is required')}</div>}
 
             <div className="flex items-center justify-between">
               <span className="text-[10px] text-muted-foreground">{importCsvRows.length} rows to import</span>
               <div className="flex gap-2">
-                <button onClick={() => setShowImportModal(false)} className="px-4 py-2 rounded-xl bg-secondary/20 text-xs font-semibold text-muted-foreground">Cancel</button>
+                <button onClick={() => setShowImportModal(false)} className="px-4 py-2 rounded-xl bg-secondary/20 text-xs font-semibold text-muted-foreground">{tr('Cancel')}</button>
                 <button
                   disabled={importLoading || !Object.values(importMapping).includes('email') || !Object.values(importMapping).includes('first_name') || !Object.values(importMapping).includes('last_name')}
                   onClick={async () => {
@@ -228,14 +229,14 @@ export function LeadsTab({
                         return obj;
                       });
                       const res = await crmApi.importLeadsMapped(token, tenantId, mapped);
-                      alert(`Imported: ${res.created} created, ${res.skipped} skipped`);
+                      alert(tr('Imported: {created} created, {skipped} skipped', { created: res.created, skipped: res.skipped }));
                       setShowImportModal(false);
                       onLoadLeads(); onLoadDashboard();
-                    } catch (err: any) { alert('Import failed: ' + err.message); }
+                    } catch (err: any) { alert(tr('Import failed: ') + err.message); }
                     setImportLoading(false);
                   }}
                   className="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 text-white text-xs font-semibold shadow-lg disabled:opacity-50"
-                >{importLoading ? 'Importing...' : `Import ${importCsvRows.length} Leads`}</button>
+                >{importLoading ? tr('Importing...') : tr('Import {n} Leads', { n: importCsvRows.length })}</button>
               </div>
             </div>
           </div>

@@ -1,3 +1,4 @@
+import { tr } from '@/lib/crm-tr';
 // ════════════════════════════════════════════
 // CRM HELPERS & ICONS
 // ════════════════════════════════════════════
@@ -13,12 +14,12 @@ export const fmtTime = (d: string | null) =>
 export const ago = (d: string) => {
   const ms = Date.now() - new Date(d).getTime();
   const m = Math.floor(ms / 60000);
-  if (m < 1) return 'Just now';
-  if (m < 60) return `${m}m ago`;
+  if (m < 1) return tr('Just now');
+  if (m < 60) return tr('{n}m ago', { n: m });
   const h = Math.floor(m / 60);
-  if (h < 24) return `${h}h ago`;
+  if (h < 24) return tr('{n}h ago', { n: h });
   const days = Math.floor(h / 24);
-  return days === 1 ? 'Yesterday' : `${days}d ago`;
+  return days === 1 ? tr('Yesterday') : tr('{n}d ago', { n: days });
 };
 
 export const initials = (fn: string, ln: string) =>
@@ -32,21 +33,21 @@ export const AVATAR_COLORS = [
 export const avatarColor = (id: string) => AVATAR_COLORS[id.charCodeAt(0) % AVATAR_COLORS.length];
 
 export const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string; dot: string }> = {
-  NEW: { label: 'New', color: 'text-blue-400', bg: 'bg-blue-500/10 border-blue-500/20', dot: 'bg-blue-400' },
-  CONTACTED: { label: 'Contacted', color: 'text-violet-400', bg: 'bg-violet-500/10 border-violet-500/20', dot: 'bg-violet-400' },
-  INTERESTED: { label: 'Interested', color: 'text-amber-400', bg: 'bg-amber-500/10 border-amber-500/20', dot: 'bg-amber-400' },
-  DEMO: { label: 'Demo', color: 'text-cyan-400', bg: 'bg-cyan-500/10 border-cyan-500/20', dot: 'bg-cyan-400' },
-  FTD: { label: 'FTD', color: 'text-emerald-400', bg: 'bg-emerald-500/10 border-emerald-500/20', dot: 'bg-emerald-400' },
-  CONVERTED: { label: 'Converted', color: 'text-green-400', bg: 'bg-green-500/10 border-green-500/20', dot: 'bg-green-400' },
-  LOST: { label: 'Lost', color: 'text-red-400', bg: 'bg-red-500/10 border-red-500/20', dot: 'bg-red-400' },
-  DO_NOT_CALL: { label: 'DNC', color: 'text-gray-400', bg: 'bg-gray-500/10 border-gray-500/20', dot: 'bg-gray-400' },
+  NEW: { get label() { return tr('New'); }, color: 'text-blue-400', bg: 'bg-blue-500/10 border-blue-500/20', dot: 'bg-blue-400' },
+  CONTACTED: { get label() { return tr('Contacted'); }, color: 'text-violet-400', bg: 'bg-violet-500/10 border-violet-500/20', dot: 'bg-violet-400' },
+  INTERESTED: { get label() { return tr('Interested'); }, color: 'text-amber-400', bg: 'bg-amber-500/10 border-amber-500/20', dot: 'bg-amber-400' },
+  DEMO: { get label() { return tr('Demo'); }, color: 'text-cyan-400', bg: 'bg-cyan-500/10 border-cyan-500/20', dot: 'bg-cyan-400' },
+  FTD: { get label() { return tr('FTD'); }, color: 'text-emerald-400', bg: 'bg-emerald-500/10 border-emerald-500/20', dot: 'bg-emerald-400' },
+  CONVERTED: { get label() { return tr('Converted'); }, color: 'text-green-400', bg: 'bg-green-500/10 border-green-500/20', dot: 'bg-green-400' },
+  LOST: { get label() { return tr('Lost'); }, color: 'text-red-400', bg: 'bg-red-500/10 border-red-500/20', dot: 'bg-red-400' },
+  DO_NOT_CALL: { get label() { return tr('DNC'); }, color: 'text-gray-400', bg: 'bg-gray-500/10 border-gray-500/20', dot: 'bg-gray-400' },
 };
 
 export const PRIORITY_CONFIG: Record<string, { label: string; color: string; bg: string }> = {
-  LOW: { label: 'Low', color: 'text-slate-400', bg: 'bg-slate-500/10' },
-  MEDIUM: { label: 'Medium', color: 'text-blue-400', bg: 'bg-blue-500/10' },
-  HIGH: { label: 'High', color: 'text-orange-400', bg: 'bg-orange-500/10' },
-  VIP: { label: 'VIP', color: 'text-yellow-300', bg: 'bg-yellow-500/15' },
+  LOW: { get label() { return tr('Low'); }, color: 'text-slate-400', bg: 'bg-slate-500/10' },
+  MEDIUM: { get label() { return tr('Medium'); }, color: 'text-blue-400', bg: 'bg-blue-500/10' },
+  HIGH: { get label() { return tr('High'); }, color: 'text-orange-400', bg: 'bg-orange-500/10' },
+  VIP: { get label() { return tr('VIP'); }, color: 'text-yellow-300', bg: 'bg-yellow-500/15' },
 };
 
 export const COUNTRY_FLAGS: Record<string, string> = {

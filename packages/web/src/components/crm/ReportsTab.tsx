@@ -1,4 +1,5 @@
 'use client';
+import { tr } from '@/lib/crm-tr';
 import { crmApi } from '@/lib/api';
 import { fmt } from './helpers';
 
@@ -11,7 +12,7 @@ export function ReportsTab({ reports, reportsLoading, token, tenantId, setReport
   setReportsLoading: (b: boolean) => void;
   T: (key: string) => string;
 }) {
-  if (reportsLoading || !reports) return <div className="flex items-center justify-center h-64 text-muted-foreground text-sm">Loading reports...</div>;
+  if (reportsLoading || !reports) return <div className="flex items-center justify-center h-64 text-muted-foreground text-sm">{tr('Loading reports...')}</div>;
   const r = reports;
   const maxDailyVol = Math.max(...(r.daily_stats || []).map((d: any) => d.volume), 1);
   const maxDailyPnl = Math.max(...(r.daily_stats || []).map((d: any) => Math.abs(d.pnl)), 1);
@@ -39,7 +40,7 @@ export function ReportsTab({ reports, reportsLoading, token, tenantId, setReport
         <div className="bg-card border border-border rounded-2xl p-6">
           <h3 className="text-sm font-bold mb-4">{T('reports.topInstruments')}</h3>
           {(r.top_instruments || []).length === 0 ? (
-            <div className="text-xs text-muted-foreground text-center py-6">No trade data yet</div>
+            <div className="text-xs text-muted-foreground text-center py-6">{tr('No trade data yet')}</div>
           ) : (
             <div className="space-y-2">
               {(r.top_instruments || []).map((inst: any) => {
@@ -64,7 +65,7 @@ export function ReportsTab({ reports, reportsLoading, token, tenantId, setReport
         <div className="bg-card border border-border rounded-2xl p-6">
           <h3 className="text-sm font-bold mb-4">{T('reports.dailyVolume')}</h3>
           {(r.daily_stats || []).length === 0 ? (
-            <div className="text-xs text-muted-foreground text-center py-6">No data</div>
+            <div className="text-xs text-muted-foreground text-center py-6">{tr('No data')}</div>
           ) : (
             <div className="flex items-end gap-[2px] h-40">
               {(r.daily_stats || []).map((d: any) => {
@@ -87,7 +88,7 @@ export function ReportsTab({ reports, reportsLoading, token, tenantId, setReport
       <div className="bg-card border border-border rounded-2xl p-6">
         <h3 className="text-sm font-bold mb-4">{T('reports.dailyPnl')}</h3>
         {(r.daily_stats || []).length === 0 ? (
-          <div className="text-xs text-muted-foreground text-center py-6">No data</div>
+          <div className="text-xs text-muted-foreground text-center py-6">{tr('No data')}</div>
         ) : (
           <div className="flex items-center gap-[2px] h-32">
             {(r.daily_stats || []).map((d: any) => {

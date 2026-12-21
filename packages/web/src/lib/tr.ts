@@ -11,8 +11,9 @@
 import type { Lang } from './i18n';
 import { CRM_FR } from './crm-fr';
 import { CLIENT_FR } from './client-fr';
+import { ADMIN_FR } from './admin-fr';
 
-const FR: Record<string, string> = { ...CRM_FR, ...CLIENT_FR };
+const FR: Record<string, string> = { ...CRM_FR, ...CLIENT_FR, ...ADMIN_FR };
 
 let current: Lang = 'en';
 

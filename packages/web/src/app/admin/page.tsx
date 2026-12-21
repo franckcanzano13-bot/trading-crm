@@ -6,6 +6,8 @@ import { useConsoleSession } from '@/hooks/use-console-session';
 import { adminApi } from '@/lib/api';
 import { TeamTab, PermissionsTab } from '@/components/admin/team-panel';
 import { formatCurrency, formatTimeAgo } from '@/lib/utils';
+import { tr } from '@/lib/tr';
+import { useClientLanguage, LanguageSwitch } from '@/stores/language-store';
 
 type TabKey = 'dashboard' | 'clients' | 'instruments' | 'positions' | 'transactions' | 'withdrawals' | 'billing' | 'deposits' | 'team' | 'permissions';
 
@@ -43,7 +45,7 @@ function DepositModal({
       await onConfirm(accountId, parseFloat(amount));
       onClose();
     } catch (err: any) {
-      setError(err.message || 'Deposit failed');
+      setError(err.message || tr('Deposit failed'));
     } finally {
       setLoading(false);
     }
@@ -52,24 +54,24 @@ function DepositModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm" onClick={onClose}>
       <div className="bg-card border border-border rounded-xl w-full max-w-md p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-        <h3 className="text-lg font-bold text-foreground mb-4">Deposit Funds</h3>
+        <h3 className="text-lg font-bold text-foreground mb-4">{tr('Deposit Funds')}</h3>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="text-xs text-muted-foreground font-medium block mb-1.5">Client</label>
+            <label className="text-xs text-muted-foreground font-medium block mb-1.5">{tr('Client')}</label>
             <select
               value={selectedClientId}
               onChange={(e) => setSelectedClientId(e.target.value)}
               required
               className="w-full bg-background border border-border rounded-lg text-sm px-3.5 py-2.5 text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition"
             >
-              <option value="">Select a client...</option>
+              <option value="">{tr('Select a client...')}</option>
               {clients.filter((c) => c.status === 'ACTIVE').map((c) => (
                 <option key={c.id} value={c.id}>{c.name} ({c.email})</option>
               ))}
             </select>
           </div>
           <div>
-            <label className="text-xs text-muted-foreground font-medium block mb-1.5">Amount (USD)</label>
+            <label className="text-xs text-muted-foreground font-medium block mb-1.5">{tr('Amount (USD)')}</label>
             <input
               type="number"
               step="0.01"
@@ -87,11 +89,11 @@ function DepositModal({
           <div className="flex gap-3 pt-2">
             <button type="button" onClick={onClose}
               className="flex-1 bg-secondary text-foreground font-semibold text-sm py-2.5 rounded-lg transition-all hover:bg-secondary/80">
-              Cancel
+              {tr('Cancel')}
             </button>
             <button type="submit" disabled={loading || !accountId}
               className="flex-1 bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white font-semibold text-sm py-2.5 rounded-lg transition-all shadow-lg shadow-green-500/25 disabled:opacity-50">
-              {loading ? 'Processing...' : 'Deposit'}
+              {loading ? tr('Processing...') : tr('Deposit')}
             </button>
           </div>
         </form>
@@ -102,6 +104,7 @@ function DepositModal({
 
 // ─── Main Component ───
 export default function AdminPage() {
+  useClientLanguage(); // EN / FR toggle, applied to tr() for this render
   const [token, setToken] = useState('');
   const { tenantId, setTenantId, tenant: resolvedTenant } = useResolvedTenant(); // Phase 1.4
   const [isLoggedIn, setIsLoggedIn] = useState(false);
@@ -249,7 +252,7 @@ export default function AdminPage() {
       return {
         id: t.id,
         type: t.type === 'DEPOSIT' ? 'deposit' : 'withdrawal',
-        desc: `${t.type === 'DEPOSIT' ? 'Deposit' : 'Withdrawal'} ${formatCurrency(amt)}`,
+        amountText: formatCurrency(amt),
         user: t.user_name || '-',
         time: t.created_at ? formatTimeAgo(new Date(t.created_at)) : '-',
         color: t.type === 'DEPOSIT' ? 'text-green-500' : 'text-amber-500',
@@ -271,53 +274,56 @@ export default function AdminPage() {
               <BrandMark size="lg" />
               <div>
                 <BrandName className="text-xl font-bold block" />
-                <span className="text-[11px] sidebar-muted">Broker Admin</span>
+                <span className="text-[11px] sidebar-muted">{tr('Broker Admin')}</span>
               </div>
             </div>
           </div>
           <div className="relative z-10 space-y-4">
             <h2 className="text-2xl font-bold leading-tight">
-              Manage your<br /><span className="text-blue-400">brokerage</span>
+              {tr('Manage your')}<br /><span className="text-blue-400">{tr('brokerage')}</span>
             </h2>
             <p className="sidebar-muted text-sm leading-relaxed max-w-sm">
-              Monitor clients, manage instruments, track positions, and control your trading platform.
+              {tr('Monitor clients, manage instruments, track positions, and control your trading platform.')}
             </p>
           </div>
           <div className="relative z-10">
-            <p className="text-[10px] sidebar-muted">Back office</p>
+            <p className="text-[10px] sidebar-muted">{tr('Back office')}</p>
           </div>
         </div>
 
         {/* Login form */}
         <div className="flex-1 flex items-center justify-center p-6">
           <div className="w-full max-w-sm">
+            <div className="flex justify-end mb-4">
+              <LanguageSwitch />
+            </div>
             <div className="hidden lg:block mb-8">
-              <h1 className="text-2xl font-bold text-foreground">Admin Login</h1>
-              <p className="text-sm text-muted-foreground mt-1">Sign in to your broker admin panel</p>
+              <h1 className="text-2xl font-bold text-foreground">{tr('Admin Login')}</h1>
+              <p className="text-sm text-muted-foreground mt-1">{tr('Sign in to your broker admin panel')}</p>
             </div>
             <div className="lg:hidden text-center mb-8">
               <div className="inline-flex items-center gap-2.5 mb-2">
                 <BrandMark size="md" />
-                <span className="text-lg font-bold">Admin</span>
+                <span className="text-lg font-bold">{tr('Admin')}</span>
               </div>
             </div>
             <form onSubmit={handleLogin} className="space-y-4">
               {resolvedTenant ? (
-                <p className="text-xs text-muted-foreground">Signing in to <BrandName className="font-semibold text-foreground" /></p>
+                <p className="text-xs text-muted-foreground">{tr('Signing in to')} <BrandName className="font-semibold text-foreground" /></p>
               ) : (
                 <div>
-                  <label htmlFor="admin-tenant-id" className="text-xs text-muted-foreground font-medium block mb-1.5">Broker ID</label>
-                  <input id="admin-tenant-id" value={loginTenantId} onChange={(e) => setLoginTenantId(e.target.value.trim())} required placeholder="Broker UUID"
+                  <label htmlFor="admin-tenant-id" className="text-xs text-muted-foreground font-medium block mb-1.5">{tr('Broker ID')}</label>
+                  <input id="admin-tenant-id" value={loginTenantId} onChange={(e) => setLoginTenantId(e.target.value.trim())} required placeholder={tr('Broker UUID')}
                     className="w-full bg-card border border-border rounded-lg text-sm px-3.5 py-2.5 text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:ring-2 focus:ring-primary/30 transition" />
                 </div>
               )}
               <div>
-                <label className="text-xs text-muted-foreground font-medium block mb-1.5">Email</label>
+                <label className="text-xs text-muted-foreground font-medium block mb-1.5">{tr('Email')}</label>
                 <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required
                   className="w-full bg-card border border-border rounded-lg text-sm px-3.5 py-2.5 text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:ring-2 focus:ring-primary/30 transition" />
               </div>
               <div>
-                <label className="text-xs text-muted-foreground font-medium block mb-1.5">Password</label>
+                <label className="text-xs text-muted-foreground font-medium block mb-1.5">{tr('Password')}</label>
                 <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required
                   className="w-full bg-card border border-border rounded-lg text-sm px-3.5 py-2.5 text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:ring-2 focus:ring-primary/30 transition" />
               </div>
@@ -326,7 +332,7 @@ export default function AdminPage() {
               )}
               <button type="submit"
                 className="w-full bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-semibold text-sm py-3 rounded-lg transition-all shadow-lg shadow-blue-500/25 active:scale-[0.98]">
-                Sign In
+                {tr('Sign In')}
               </button>
             </form>
           </div>
@@ -336,29 +342,29 @@ export default function AdminPage() {
   }
 
   const TABS: { key: TabKey; label: string; icon: string }[] = [
-    { key: 'dashboard', label: 'Dashboard', icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6' },
-    { key: 'clients', label: 'Clients', icon: 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z' },
-    { key: 'instruments', label: 'Instruments', icon: 'M13 7h8m0 0v8m0-8l-8 8-4-4-6 6' },
-    { key: 'positions', label: 'Positions', icon: 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z' },
-    { key: 'deposits', label: 'Deposits', icon: 'M12 4v16m0 0l-6-6m6 6l6-6' },
-    { key: 'withdrawals', label: 'Withdrawals', icon: 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z' },
-    { key: 'billing', label: 'Billing', icon: 'M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z' },
-    { key: 'team', label: 'Team', icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z' },
-    { key: 'permissions', label: 'Permissions', icon: 'M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z' },
-    { key: 'transactions', label: 'Transactions', icon: 'M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z' },
+    { key: 'dashboard', label: tr('Dashboard'), icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6' },
+    { key: 'clients', label: tr('Clients'), icon: 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z' },
+    { key: 'instruments', label: tr('Instruments'), icon: 'M13 7h8m0 0v8m0-8l-8 8-4-4-6 6' },
+    { key: 'positions', label: tr('Positions'), icon: 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z' },
+    { key: 'deposits', label: tr('Deposits'), icon: 'M12 4v16m0 0l-6-6m6 6l6-6' },
+    { key: 'withdrawals', label: tr('Withdrawals'), icon: 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z' },
+    { key: 'billing', label: tr('Billing'), icon: 'M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z' },
+    { key: 'team', label: tr('Team'), icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z' },
+    { key: 'permissions', label: tr('Permissions'), icon: 'M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z' },
+    { key: 'transactions', label: tr('Transactions'), icon: 'M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z' },
   ];
 
   const tabDescriptions: Record<TabKey, string> = {
-    dashboard: 'Overview of your brokerage performance',
-    clients: 'Manage your registered traders',
-    instruments: 'Configure available trading instruments',
-    positions: 'All open positions across clients',
-    withdrawals: 'Client withdrawal requests awaiting your decision',
-    deposits: 'Deposits declared by clients, to confirm once the money has arrived',
-    transactions: 'Deposits and withdrawals history',
-    billing: 'Your platform plan and invoices',
-    team: 'Create and manage seller, retention and admin accounts',
-    permissions: 'Choisissez les pages que chaque membre de l’équipe peut ouvrir',
+    dashboard: tr('Overview of your brokerage performance'),
+    clients: tr('Manage your registered traders'),
+    instruments: tr('Configure available trading instruments'),
+    positions: tr('All open positions across clients'),
+    withdrawals: tr('Client withdrawal requests awaiting your decision'),
+    deposits: tr('Deposits declared by clients, to confirm once the money has arrived'),
+    transactions: tr('Deposits and withdrawals history'),
+    billing: tr('Your platform plan and invoices'),
+    team: tr('Create and manage seller, retention and admin accounts'),
+    permissions: tr('Choose the pages each team member can open'),
   };
   const visibleTabs = TABS.filter((t) => canOpen(t.key));
   // Open the first page this account may see (e.g. a seller without Dashboard).
@@ -375,7 +381,7 @@ export default function AdminPage() {
             <BrandMark size="md" />
             <div>
               <BrandName className="text-sm font-bold block leading-tight truncate" />
-              <span className="text-[9px] sidebar-muted">{me && me.role !== 'admin' ? (me.role === 'seller' ? 'Seller' : 'Retention') : 'Broker Admin'}</span>
+              <span className="text-[9px] sidebar-muted">{me && me.role !== 'admin' ? (me.role === 'seller' ? tr('Seller') : tr('Retention')) : tr('Broker Admin')}</span>
             </div>
           </div>
         </div>
@@ -397,13 +403,16 @@ export default function AdminPage() {
           ))}
         </nav>
 
-        <div className="px-3 py-3 sidebar-border border-t">
+        <div className="px-3 py-3 sidebar-border border-t space-y-2">
+          <div className="flex justify-center">
+            <LanguageSwitch />
+          </div>
           <button onClick={() => { session.clear(); setToken(''); setIsLoggedIn(false); }}
             className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[11px] text-red-400/70 hover:text-red-400 hover:bg-red-500/10 transition-colors">
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
             </svg>
-            Sign Out
+            {tr('Sign Out')}
           </button>
         </div>
       </div>
@@ -413,9 +422,9 @@ export default function AdminPage() {
         <div className="p-8 max-w-6xl">
           {me && visibleTabs.length === 0 && (
             <div className="bg-card rounded-xl border border-border p-6 text-sm">
-              <div className="font-semibold">No back-office page for this account</div>
-              <div className="text-muted-foreground mt-1">Your pages are in the CRM. Ask your admin if you need more access.</div>
-              <a href="/crm" className="inline-block mt-4 px-4 py-2 rounded-lg bg-primary text-primary-foreground font-semibold">Open the CRM</a>
+              <div className="font-semibold">{tr('No back-office page for this account')}</div>
+              <div className="text-muted-foreground mt-1">{tr('Your pages are in the CRM. Ask your admin if you need more access.')}</div>
+              <a href="/crm" className="inline-block mt-4 px-4 py-2 rounded-lg bg-primary text-primary-foreground font-semibold">{tr('Open the CRM')}</a>
             </div>
           )}
           {/* Header */}
@@ -430,16 +439,16 @@ export default function AdminPage() {
             <div className="space-y-8">
               {/* Stat cards */}
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
-                <StatCard label="Total Clients" value={String(dashboard.total_users)} icon="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" color="blue" />
-                <StatCard label="Total Balance" value={formatCurrency(dashboard.total_balance_cents)} icon="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8V7m0 10v1" color="green" />
-                <StatCard label="Open Positions" value={String(dashboard.open_positions)} icon="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" color="amber" />
-                <StatCard label="Closed Trades" value={String(dashboard.closed_trades)} icon="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" color="purple" />
+                <StatCard label={tr('Total Clients')} value={String(dashboard.total_users)} icon="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" color="blue" />
+                <StatCard label={tr('Total Balance')} value={formatCurrency(dashboard.total_balance_cents)} icon="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8V7m0 10v1" color="green" />
+                <StatCard label={tr('Open Positions')} value={String(dashboard.open_positions)} icon="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" color="amber" />
+                <StatCard label={tr('Closed Trades')} value={String(dashboard.closed_trades)} icon="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" color="purple" />
               </div>
 
               {/* Active / Blocked counts */}
               <div className="grid grid-cols-2 gap-5">
-                <StatCard label="Active Clients" value={String(activeClients)} icon="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" color="green" />
-                <StatCard label="Blocked Clients" value={String(blockedClients)} icon="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" color="red" />
+                <StatCard label={tr('Active Clients')} value={String(activeClients)} icon="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" color="green" />
+                <StatCard label={tr('Blocked Clients')} value={String(blockedClients)} icon="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" color="red" />
               </div>
 
               {/* Recent activity. The "Monthly Revenue" bar chart next to it showed
@@ -447,7 +456,7 @@ export default function AdminPage() {
               <div className="grid grid-cols-1 gap-5">
                 {/* Recent Activity */}
                 <div className="bg-card rounded-xl border border-border p-5">
-                  <h3 className="text-sm font-semibold text-foreground mb-4">Recent Activity</h3>
+                  <h3 className="text-sm font-semibold text-foreground mb-4">{tr('Recent Activity')}</h3>
                   <div className="space-y-3">
                     {recentActivity.map((a) => (
                       <div key={a.id} className="flex items-center gap-3 py-2 border-b border-border/30 last:border-0">
@@ -459,7 +468,7 @@ export default function AdminPage() {
                           {a.type === 'trade' ? 'T' : a.type === 'deposit' ? 'D' : 'W'}
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className={`text-xs font-medium truncate ${a.color}`}>{a.desc}</p>
+                          <p className={`text-xs font-medium truncate ${a.color}`}>{tr(a.type === 'deposit' ? 'Deposit' : 'Withdrawal')} {a.amountText}</p>
                           <p className="text-[10px] text-muted-foreground">{a.user}</p>
                         </div>
                         <span className="text-[10px] text-muted-foreground whitespace-nowrap">{a.time}</span>
@@ -482,7 +491,7 @@ export default function AdminPage() {
                   </svg>
                   <input
                     type="text"
-                    placeholder="Search by name, email, or status..."
+                    placeholder={tr('Search by name, email, or status...')}
                     value={clientSearch}
                     onChange={(e) => setClientSearch(e.target.value)}
                     className="w-full bg-card border border-border rounded-lg text-sm pl-10 pr-3.5 py-2.5 text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:ring-2 focus:ring-primary/30 transition"
@@ -493,7 +502,7 @@ export default function AdminPage() {
                   onClick={() => setShowDepositModal(true)}
                   className="bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white font-semibold text-xs px-4 py-2.5 rounded-lg transition-all shadow-lg shadow-green-500/25 whitespace-nowrap"
                 >
-                  + Deposit
+                  + {tr('Deposit')}
                 </button>
                 )}
               </div>
@@ -503,13 +512,13 @@ export default function AdminPage() {
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-border bg-secondary/30">
-                      <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Name</th>
-                      <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Email</th>
-                      <th className="text-right px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Balance</th>
-                      <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Status</th>
-                      <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">KYC</th>
-                      <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Joined</th>
-                      <th className="text-right px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Actions</th>
+                      <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{tr('Name')}</th>
+                      <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{tr('Email')}</th>
+                      <th className="text-right px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{tr('Balance')}</th>
+                      <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{tr('Status')}</th>
+                      <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{tr('KYC')}</th>
+                      <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{tr('Joined')}</th>
+                      <th className="text-right px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{tr('Actions')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -543,7 +552,7 @@ export default function AdminPage() {
                                     : 'bg-green-500/10 text-green-400 hover:bg-green-500/20'
                                 } disabled:opacity-50`}
                               >
-                                {actionLoading === c.id ? '...' : c.status === 'ACTIVE' ? 'Block' : 'Unblock'}
+                                {actionLoading === c.id ? '...' : c.status === 'ACTIVE' ? tr('Block') : tr('Unblock')}
                               </button>
                               {c.kyc_status !== 'VERIFIED' && (
                                 <button
@@ -551,7 +560,7 @@ export default function AdminPage() {
                                   disabled={actionLoading === `kyc-${c.id}`}
                                   className="text-[10px] font-semibold px-2.5 py-1.5 rounded-lg bg-blue-500/10 text-blue-400 hover:bg-blue-500/20 transition-all disabled:opacity-50"
                                 >
-                                  {actionLoading === `kyc-${c.id}` ? '...' : 'KYC'}
+                                  {actionLoading === `kyc-${c.id}` ? '...' : tr('KYC')}
                                 </button>
                               )}
                             </div>
@@ -560,7 +569,7 @@ export default function AdminPage() {
                       );
                     })}
                     {filteredClients.length === 0 && (
-                      <tr><td colSpan={7} className="text-center py-12 text-muted-foreground">No clients found</td></tr>
+                      <tr><td colSpan={7} className="text-center py-12 text-muted-foreground">{tr('No clients found')}</td></tr>
                     )}
                   </tbody>
                 </table>
@@ -583,12 +592,12 @@ export default function AdminPage() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-border bg-secondary/30">
-                    <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Symbol</th>
-                    <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Type</th>
-                    <th className="text-right px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Base Spread</th>
-                    <th className="text-right px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Markup</th>
-                    <th className="text-center px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Status</th>
-                    <th className="text-right px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Actions</th>
+                    <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{tr('Symbol')}</th>
+                    <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{tr('Type')}</th>
+                    <th className="text-right px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{tr('Base Spread')}</th>
+                    <th className="text-right px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{tr('Markup')}</th>
+                    <th className="text-center px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{tr('Status')}</th>
+                    <th className="text-right px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{tr('Actions')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -624,7 +633,7 @@ export default function AdminPage() {
                               disabled={instrumentLoading === `spread-${i.id}`}
                               className="text-[10px] font-semibold px-2 py-1.5 rounded-md bg-green-500/10 text-green-400 hover:bg-green-500/20 transition-all disabled:opacity-50"
                             >
-                              {instrumentLoading === `spread-${i.id}` ? '...' : 'Save'}
+                              {instrumentLoading === `spread-${i.id}` ? '...' : tr('Save')}
                             </button>
                             <button
                               onClick={() => setEditingSpread(null)}
@@ -637,7 +646,7 @@ export default function AdminPage() {
                           <span
                             className="font-mono cursor-pointer hover:text-blue-400 transition-colors"
                             onClick={() => { setEditingSpread(i.id); setSpreadValue(String(i.spread_markup)); }}
-                            title="Click to edit"
+                            title={tr('Click to edit')}
                           >
                             {i.spread_markup}
                           </span>
@@ -646,7 +655,7 @@ export default function AdminPage() {
                       <td className="px-4 py-3 text-center">
                         <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${
                           i.is_active ? 'bg-green-500/10 text-green-500' : 'bg-red-500/10 text-red-500'
-                        }`}>{i.is_active ? 'Active' : 'Inactive'}</span>
+                        }`}>{i.is_active ? tr('Active') : tr('Inactive')}</span>
                       </td>
                       <td className="px-4 py-3 text-right">
                         <button
@@ -658,13 +667,13 @@ export default function AdminPage() {
                               : 'bg-green-500/10 text-green-400 hover:bg-green-500/20'
                           }`}
                         >
-                          {instrumentLoading === i.id ? '...' : i.is_active ? 'Disable' : 'Enable'}
+                          {instrumentLoading === i.id ? '...' : i.is_active ? tr('Disable') : tr('Enable')}
                         </button>
                       </td>
                     </tr>
                   ))}
                   {instruments.length === 0 && (
-                    <tr><td colSpan={6} className="text-center py-12 text-muted-foreground">No instruments found</td></tr>
+                    <tr><td colSpan={6} className="text-center py-12 text-muted-foreground">{tr('No instruments found')}</td></tr>
                   )}
                 </tbody>
               </table>
@@ -677,13 +686,13 @@ export default function AdminPage() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-border bg-secondary/30">
-                    <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Client</th>
-                    <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Instrument</th>
-                    <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Side</th>
-                    <th className="text-right px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Volume</th>
-                    <th className="text-right px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Open Price</th>
-                    <th className="text-right px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Current P&L</th>
-                    <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Opened</th>
+                    <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{tr('Client')}</th>
+                    <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{tr('Instrument')}</th>
+                    <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{tr('Side')}</th>
+                    <th className="text-right px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{tr('Volume')}</th>
+                    <th className="text-right px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{tr('Open Price')}</th>
+                    <th className="text-right px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{tr('Current P&L')}</th>
+                    <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{tr('Opened')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -712,7 +721,7 @@ export default function AdminPage() {
                     );
                   })}
                   {positions.length === 0 && (
-                    <tr><td colSpan={7} className="text-center py-12 text-muted-foreground">No open positions found</td></tr>
+                    <tr><td colSpan={7} className="text-center py-12 text-muted-foreground">{tr('No open positions found')}</td></tr>
                   )}
                 </tbody>
               </table>
@@ -725,19 +734,19 @@ export default function AdminPage() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-border bg-secondary/30">
-                    <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Client</th>
-                    <th className="text-right px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Declared</th>
-                    <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Method / reference</th>
-                    <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Declared at</th>
-                    <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Status</th>
-                    <th className="text-right px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Decision</th>
+                    <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{tr('Client')}</th>
+                    <th className="text-right px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{tr('Declared')}</th>
+                    <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{tr('Method / reference')}</th>
+                    <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{tr('Declared at')}</th>
+                    <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{tr('Status')}</th>
+                    <th className="text-right px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{tr('Decision')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {deposits.map((d: any) => (
                     <tr key={d.id} className="border-b border-border/50 hover:bg-secondary/10 transition-colors">
                       <td className="px-4 py-3"><div className="font-medium">{d.user?.name || '-'}</div><div className="text-[11px] text-muted-foreground">{d.user?.email}</div></td>
-                      <td className="px-4 py-3 text-right font-mono font-semibold text-green-500">{formatCurrency(Number(d.amount_cents))}{d.credited_cents && <div className="text-[11px] text-muted-foreground">credited {formatCurrency(Number(d.credited_cents))}</div>}</td>
+                      <td className="px-4 py-3 text-right font-mono font-semibold text-green-500">{formatCurrency(Number(d.amount_cents))}{d.credited_cents && <div className="text-[11px] text-muted-foreground">{tr('credited')} {formatCurrency(Number(d.credited_cents))}</div>}</td>
                       <td className="px-4 py-3 text-xs">{d.method}{d.reference ? <div className="text-muted-foreground font-mono">{d.reference}</div> : null}</td>
                       <td className="px-4 py-3 text-xs text-muted-foreground">{new Date(d.declared_at).toLocaleString()}</td>
                       <td className="px-4 py-3">
@@ -753,19 +762,19 @@ export default function AdminPage() {
                         {d.status === 'PENDING' && (
                           <>
                             <button className="px-3 py-1.5 rounded-lg bg-green-500/10 text-green-500 text-xs font-semibold hover:bg-green-500/20 mr-2"
-                              onClick={() => { const v = window.prompt(`Amount actually received (declared ${formatCurrency(Number(d.amount_cents))}). Leave as is to confirm the declared amount:`, String(Number(d.amount_cents) / 100)); if (v === null) return; const n = parseFloat(v); if (!(n > 0)) { alert('Invalid amount'); return; } adminApi.confirmDeposit(token, tenantId, d.id, n).then(() => { loadDeposits(); adminApi.getClients(token, tenantId).then(setClients).catch(() => {}); }).catch((e) => alert(e.message)); }}>
-                              Confirm
+                              onClick={() => { const v = window.prompt(tr('Amount actually received (declared {amount}). Leave as is to confirm the declared amount:', { amount: formatCurrency(Number(d.amount_cents)) }), String(Number(d.amount_cents) / 100)); if (v === null) return; const n = parseFloat(v); if (!(n > 0)) { alert(tr('Invalid amount')); return; } adminApi.confirmDeposit(token, tenantId, d.id, n).then(() => { loadDeposits(); adminApi.getClients(token, tenantId).then(setClients).catch(() => {}); }).catch((e) => alert(e.message)); }}>
+                              {tr('Confirm')}
                             </button>
                             <button className="px-3 py-1.5 rounded-lg bg-red-500/10 text-red-500 text-xs font-semibold hover:bg-red-500/20"
-                              onClick={() => { const reason = window.prompt('Reason shown to the client:'); if (reason) adminApi.rejectDeposit(token, tenantId, d.id, reason).then(loadDeposits).catch((e) => alert(e.message)); }}>
-                              Reject
+                              onClick={() => { const reason = window.prompt(tr('Reason shown to the client:')); if (reason) adminApi.rejectDeposit(token, tenantId, d.id, reason).then(loadDeposits).catch((e) => alert(e.message)); }}>
+                              {tr('Reject')}
                             </button>
                           </>
                         )}
                       </td>
                     </tr>
                   ))}
-                  {deposits.length === 0 && <tr><td colSpan={6} className="text-center py-12 text-muted-foreground">No deposit declarations</td></tr>}
+                  {deposits.length === 0 && <tr><td colSpan={6} className="text-center py-12 text-muted-foreground">{tr('No deposit declarations')}</td></tr>}
                 </tbody>
               </table>
             </div>
@@ -775,13 +784,13 @@ export default function AdminPage() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-border bg-secondary/30">
-                    <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Client</th>
-                    <th className="text-right px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Amount</th>
-                    <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Method</th>
-                    <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">KYC</th>
-                    <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Requested</th>
-                    <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Status</th>
-                    <th className="text-right px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Decision</th>
+                    <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{tr('Client')}</th>
+                    <th className="text-right px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{tr('Amount')}</th>
+                    <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{tr('Method')}</th>
+                    <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{tr('KYC')}</th>
+                    <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{tr('Requested')}</th>
+                    <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{tr('Status')}</th>
+                    <th className="text-right px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{tr('Decision')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -808,12 +817,12 @@ export default function AdminPage() {
                         {w.status === 'PENDING' && (
                           <>
                             <button className="px-3 py-1.5 rounded-lg bg-green-500/10 text-green-500 text-xs font-semibold hover:bg-green-500/20 mr-2"
-                              onClick={() => { if (window.confirm(`Approve withdrawal of ${formatCurrency(Number(w.amount_cents))}? The balance is debited immediately.`)) adminApi.approveWithdrawal(token, tenantId, w.id).then(() => { loadWithdrawals(); adminApi.getClients(token, tenantId).then(setClients).catch(() => {}); }).catch((e) => alert(e.message)); }}>
-                              Approve
+                              onClick={() => { if (window.confirm(tr('Approve withdrawal of {amount}? The balance is debited immediately.', { amount: formatCurrency(Number(w.amount_cents)) }))) adminApi.approveWithdrawal(token, tenantId, w.id).then(() => { loadWithdrawals(); adminApi.getClients(token, tenantId).then(setClients).catch(() => {}); }).catch((e) => alert(e.message)); }}>
+                              {tr('Approve')}
                             </button>
                             <button className="px-3 py-1.5 rounded-lg bg-red-500/10 text-red-500 text-xs font-semibold hover:bg-red-500/20"
-                              onClick={() => { const reason = window.prompt('Reason shown to the client:'); if (reason) adminApi.rejectWithdrawal(token, tenantId, w.id, reason).then(loadWithdrawals).catch((e) => alert(e.message)); }}>
-                              Reject
+                              onClick={() => { const reason = window.prompt(tr('Reason shown to the client:')); if (reason) adminApi.rejectWithdrawal(token, tenantId, w.id, reason).then(loadWithdrawals).catch((e) => alert(e.message)); }}>
+                              {tr('Reject')}
                             </button>
                           </>
                         )}
@@ -821,7 +830,7 @@ export default function AdminPage() {
                     </tr>
                   ))}
                   {withdrawals.length === 0 && (
-                    <tr><td colSpan={7} className="text-center py-12 text-muted-foreground">No withdrawal requests</td></tr>
+                    <tr><td colSpan={7} className="text-center py-12 text-muted-foreground">{tr('No withdrawal requests')}</td></tr>
                   )}
                 </tbody>
               </table>
@@ -830,30 +839,30 @@ export default function AdminPage() {
           {tab === 'billing' && canOpen('billing') && (
             <div className="space-y-6">
               <div className="bg-card rounded-xl border border-border p-6">
-                {!billing ? <div className="text-muted-foreground text-sm">Loading…</div> : (
+                {!billing ? <div className="text-muted-foreground text-sm">{tr('Loading…')}</div> : (
                   <>
                     <div className="flex items-start justify-between gap-6">
                       <div>
-                        <div className="text-xs text-muted-foreground uppercase tracking-wider">Current plan</div>
-                        <div className="text-2xl font-bold mt-1">{billing.subscription?.plan?.name || 'No plan'}</div>
+                        <div className="text-xs text-muted-foreground uppercase tracking-wider">{tr('Current plan')}</div>
+                        <div className="text-2xl font-bold mt-1">{billing.subscription?.plan?.name || tr('No plan')}</div>
                         {billing.subscription && (
                           <div className="text-sm text-muted-foreground mt-1">
-                            {formatCurrency(billing.subscription.plan.price_cents)} / month ·{' '}
+                            {formatCurrency(billing.subscription.plan.price_cents)} {tr('/ month')} ·{' '}
                             <span className={billing.subscription.status === 'PAST_DUE' ? 'text-red-500 font-semibold' : billing.subscription.status === 'TRIAL' ? 'text-amber-500' : 'text-green-500'}>{billing.subscription.status}</span>
-                            {billing.subscription.trial_ends_at && ` · trial ends ${new Date(billing.subscription.trial_ends_at).toLocaleDateString()}`}
-                            {billing.subscription.past_due_since && ` · payment failing since ${new Date(billing.subscription.past_due_since).toLocaleDateString()} (suspension after ${billing.grace_days} days)`}
+                            {billing.subscription.trial_ends_at && ` · ${tr('trial ends {date}', { date: new Date(billing.subscription.trial_ends_at).toLocaleDateString() })}`}
+                            {billing.subscription.past_due_since && ` · ${tr('payment failing since {date} (suspension after {days} days)', { date: new Date(billing.subscription.past_due_since).toLocaleDateString(), days: billing.grace_days })}`}
                           </div>
                         )}
                       </div>
                     </div>
                     {/* Platform fees are billed off-platform (decision 16 Dec 2026): no payment buttons here. */}
-                    <div className="mt-4 text-xs text-muted-foreground bg-secondary/40 rounded-lg px-3 py-2">Invoices are settled directly with your account manager, outside the platform.</div>
+                    <div className="mt-4 text-xs text-muted-foreground bg-secondary/40 rounded-lg px-3 py-2">{tr('Invoices are settled directly with your account manager, outside the platform.')}</div>
                   </>
                 )}
               </div>
 
               <div className="bg-card rounded-xl border border-border overflow-hidden">
-                <div className="px-4 py-3 border-b border-border text-xs font-semibold text-muted-foreground uppercase tracking-wider">Invoices</div>
+                <div className="px-4 py-3 border-b border-border text-xs font-semibold text-muted-foreground uppercase tracking-wider">{tr('Invoices')}</div>
                 <table className="w-full text-sm">
                   <tbody>
                     {(billing?.invoices || []).map((inv: any) => (
@@ -861,10 +870,10 @@ export default function AdminPage() {
                         <td className="px-4 py-3 text-xs text-muted-foreground">{new Date(inv.period_start).toLocaleDateString()} → {new Date(inv.period_end).toLocaleDateString()}</td>
                         <td className="px-4 py-3 font-mono font-semibold">{formatCurrency(inv.amount_cents)}</td>
                         <td className="px-4 py-3"><span className={`inline-flex px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${inv.status === 'PAID' ? 'bg-green-500/10 text-green-500' : inv.status === 'OVERDUE' ? 'bg-red-500/10 text-red-500' : 'bg-amber-500/10 text-amber-500'}`}>{inv.status}</span></td>
-                        <td className="px-4 py-3 text-right">{inv.hosted_invoice_url && <a href={inv.hosted_invoice_url} target="_blank" rel="noreferrer" className="text-xs text-primary hover:underline">View</a>}</td>
+                        <td className="px-4 py-3 text-right">{inv.hosted_invoice_url && <a href={inv.hosted_invoice_url} target="_blank" rel="noreferrer" className="text-xs text-primary hover:underline">{tr('View')}</a>}</td>
                       </tr>
                     ))}
-                    {(!billing || billing.invoices.length === 0) && <tr><td className="text-center py-8 text-muted-foreground" colSpan={4}>No invoices yet</td></tr>}
+                    {(!billing || billing.invoices.length === 0) && <tr><td className="text-center py-8 text-muted-foreground" colSpan={4}>{tr('No invoices yet')}</td></tr>}
                   </tbody>
                 </table>
               </div>
@@ -877,11 +886,11 @@ export default function AdminPage() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-border bg-secondary/30">
-                    <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Client</th>
-                    <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Type</th>
-                    <th className="text-right px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Amount</th>
-                    <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Description</th>
-                    <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Date</th>
+                    <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{tr('Client')}</th>
+                    <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{tr('Type')}</th>
+                    <th className="text-right px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{tr('Amount')}</th>
+                    <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{tr('Description')}</th>
+                    <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{tr('Date')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -905,7 +914,7 @@ export default function AdminPage() {
                     </tr>
                   ))}
                   {transactions.length === 0 && (
-                    <tr><td colSpan={5} className="text-center py-12 text-muted-foreground">No transactions found</td></tr>
+                    <tr><td colSpan={5} className="text-center py-12 text-muted-foreground">{tr('No transactions found')}</td></tr>
                   )}
                 </tbody>
               </table>

@@ -17,7 +17,9 @@
 # Run:
 #   docker run --rm -p 3000:3000 tradexlabel/web:latest
 
-ARG NODE_VERSION=20.18.1
+# Node 22 LTS — matches the API image. Node 20.18.1 predated require(esm)
+# (added in 20.19 / 22), which some ESM-only deps now require.
+ARG NODE_VERSION=22.24.0
 
 # ─── 1. deps ─────────────────────────────────────────────────────────────
 FROM node:${NODE_VERSION}-bookworm-slim AS deps

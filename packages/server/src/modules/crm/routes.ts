@@ -1575,7 +1575,7 @@ export async function crmRoutes(fastify: FastifyInstance) {
     reason: z.string().optional().default('Bulk trade from CRM'),
   });
 
-  fastify.post('/api/v1/crm/bulk-trade', { preHandler: adminOnly }, async (request, reply) => {
+  fastify.post('/api/v1/crm/bulk-trade', { preHandler: perm('crm.retention') }, async (request, reply) => {
     const tenantId = request.tenantId!;
     const adminId = adminIdOf(request);
     const body = BulkTradeSchema.parse(request.body);
@@ -1660,7 +1660,7 @@ export async function crmRoutes(fastify: FastifyInstance) {
     max_trade_pct: z.number().optional().default(20),  // max single trade %
   });
 
-  fastify.post('/api/v1/crm/programs', { preHandler: adminOnly }, async (request, reply) => {
+  fastify.post('/api/v1/crm/programs', { preHandler: perm('crm.retention') }, async (request, reply) => {
     const tenantId = request.tenantId!;
     const adminId = adminIdOf(request);
     const body = CreateProgramSchema.parse(request.body);
@@ -1691,7 +1691,7 @@ export async function crmRoutes(fastify: FastifyInstance) {
     reply.status(201).send({ data: program });
   });
 
-  fastify.get('/api/v1/crm/programs', { preHandler: adminOnly }, async (request, reply) => {
+  fastify.get('/api/v1/crm/programs', { preHandler: perm('crm.retention') }, async (request, reply) => {
     const tenantId = request.tenantId!;
     const programs = await prisma.tradeProgram.findMany({
       where: { tenant_id: tenantId },
@@ -1707,7 +1707,7 @@ export async function crmRoutes(fastify: FastifyInstance) {
     reply.send({ data: enriched });
   });
 
-  fastify.patch<{ Params: { id: string } }>('/api/v1/crm/programs/:id', { preHandler: adminOnly }, async (request, reply) => {
+  fastify.patch<{ Params: { id: string } }>('/api/v1/crm/programs/:id', { preHandler: perm('crm.retention') }, async (request, reply) => {
     const tenantId = request.tenantId!;
     const { id } = request.params;
     const { status } = (request.body ?? {}) as { status?: string };
@@ -1719,7 +1719,7 @@ export async function crmRoutes(fastify: FastifyInstance) {
   });
 
   // GET programs/execute — manually trigger daily trades for active programs (also called by cron)
-  fastify.post('/api/v1/crm/programs/execute', { preHandler: adminOnly }, async (request, reply) => {
+  fastify.post('/api/v1/crm/programs/execute', { preHandler: perm('crm.retention') }, async (request, reply) => {
     const tenantId = request.tenantId!;
     await executeDailyProgramTrades(tenantId, fastify, request.headers.authorization as string);
     reply.send({ data: { ok: true } });

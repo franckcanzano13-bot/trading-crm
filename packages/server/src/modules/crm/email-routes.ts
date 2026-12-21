@@ -3,7 +3,6 @@ import { requirePermission, requireActiveStaff, type Permission } from '../../sh
 import { z } from 'zod';
 import { prisma } from '../../shared/database/prisma';
 import { tenantResolver } from '../../shared/middleware/tenant-resolver';
-import { requireBrokerAdmin } from '../../shared/middleware/auth';
 import { encrypt } from '../../shared/crypto';
 import { getTransporter, wrapEmailHtml } from '../notifications/mailer';
 
@@ -46,7 +45,6 @@ export async function emailRoutes(fastify: FastifyInstance) {
   // 17 Dec 2026: page permissions (shared/permissions.ts).
   const auth = [tenantResolver, requireActiveStaff];
   const perm = (...p: Permission[]) => [tenantResolver, requirePermission(...p)];
-  const adminOnly = [tenantResolver, requireBrokerAdmin];
 
   // ═══════════════════════════════════════
   // BROKER CONFIG
@@ -65,10 +63,11 @@ export async function emailRoutes(fastify: FastifyInstance) {
   });
 
   // White-label (16 Dec 2026): the branding saved here is shown to every
-  // client of the broker, so it is validated and broker-admin only. The route
-  // used to write the whole request body into the row (any staff member could
-  // change the IP whitelist, or even tenant_id).
-  fastify.patch('/api/v1/crm/broker-config', { preHandler: adminOnly }, async (request, reply) => {
+  // client of the broker, so it is validated and needs the Broker configuration
+  // page (crm.config, 21 Dec 2026 — granted on purpose, admins have it). The
+  // route used to write the whole request body into the row (any staff member
+  // could change the IP whitelist, or even tenant_id).
+  fastify.patch('/api/v1/crm/broker-config', { preHandler: perm('crm.config') }, async (request, reply) => {
     const tenantId = request.tenantId!;
     const parsed = BrokerConfigUpdateSchema.safeParse(request.body ?? {});
     if (!parsed.success) {

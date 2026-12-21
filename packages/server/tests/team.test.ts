@@ -90,13 +90,24 @@ describe('Broker team and page permissions', () => {
     expect((await call('/api/v1/crm/dashboard', { token })).statusCode).toBe(403);
   });
 
-  it('unknown pages are refused; outcome-setting trades are not in the catalogue', async () => {
-    const bad = await call(`/api/v1/admin/team/${sellerId}`, { method: 'PATCH', token: adminToken, payload: { permissions: ['crm.bulk_trade'] } });
+  it('every page is grantable now (retention desk included); unknown keys are refused', async () => {
+    // A key that is not in the catalogue is still refused, nothing is written.
+    const bad = await call(`/api/v1/admin/team/${sellerId}`, { method: 'PATCH', token: adminToken, payload: { permissions: ['crm.bogus'] } });
     expect(bad.statusCode).toBe(400);
     const catalogue = await call('/api/v1/admin/team/permissions', { token: adminToken });
     const keys: string[] = catalogue.json().data.permissions.map((p: { key: string }) => p.key);
     expect(keys).toContain('crm.leads');
-    expect(keys.some((k) => /retention|bulk|program|dealer/.test(k))).toBe(false);
+    // 21 Dec 2026: the retention desk and the pages that used to be admin-only are grantable.
+    expect(keys).toEqual(expect.arrayContaining(['crm.retention', 'crm.config', 'admin.billing', 'admin.team', 'admin.permissions']));
+  });
+
+  it('granting the retention desk lets a seller reach the outcome-setting trades', async () => {
+    // Keep crm.leads (a later test relies on it) and add the retention desk.
+    await call(`/api/v1/admin/team/${sellerId}`, { method: 'PATCH', token: adminToken, payload: { permissions: ['crm.leads', 'crm.retention'] } });
+    const token = tokenFor(sellerId, 'seller');
+    expect((await call('/api/v1/crm/programs', { token })).statusCode).toBe(200);
+    // The permission guard lets the request through (400 = reached, invalid body); it is not 403.
+    expect((await call('/api/v1/crm/bulk-trade', { method: 'POST', token, payload: {} })).statusCode).not.toBe(403);
   });
 
   it('deactivating a member locks it out at once; reactivating restores it', async () => {

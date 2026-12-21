@@ -7,8 +7,9 @@ import { prisma } from '../src/shared/database/prisma';
 /**
  * White-label (16 Dec 2026). Postgres-only.
  * - GET /tenant/:id/branding exposes only the public brand fields.
- * - PATCH /crm/broker-config is broker-admin only and accepts a closed,
- *   validated list of fields (it used to write the whole request body).
+ * - PATCH /crm/broker-config needs the Broker configuration page (crm.config,
+ *   21 Dec 2026 — admins have it, staff only when granted) and accepts a
+ *   closed, validated list of fields (it used to write the whole request body).
  */
 describe('White-label branding', () => {
   let app: FastifyInstance;
@@ -36,6 +37,7 @@ describe('White-label branding', () => {
 
   afterAll(async () => {
     await prisma.brokerConfig.deleteMany({ where: { tenant_id: { in: [tenantId, otherTenantId] } } }).catch(() => {});
+    await prisma.tenantAdmin.deleteMany({ where: { tenant_id: { in: [tenantId, otherTenantId] } } }).catch(() => {});
     await prisma.tenant.deleteMany({ where: { id: { in: [tenantId, otherTenantId] } } }).catch(() => {});
     await app.close();
   });
@@ -65,10 +67,22 @@ describe('White-label branding', () => {
     expect((await app.inject({ method: 'GET', url: `/api/v1/tenant/${otherTenantId}/branding` })).statusCode).toBe(404);
   });
 
-  it('a seller can no longer change the broker configuration', async () => {
-    const r = await patch('seller', { company_name: 'Hijacked' });
-    expect(r.statusCode).toBe(403);
-    expect(r.json().code).toBe('BROKER_ADMIN_REQUIRED');
+  it('a seller without the Broker configuration page cannot change it; granting crm.config lets them', async () => {
+    const seller = await prisma.tenantAdmin.create({
+      data: { tenant_id: tenantId, email: `seller-${stamp}@x.test`, name: 'Seller', role: 'seller', password_hash: 'x', permissions: [] },
+    });
+    const token = app.jwt.sign({ sub: seller.id, email: seller.email, role: 'seller', tenantId });
+    const sellerPatch = (payload: unknown) =>
+      app.inject({ method: 'PATCH', url: '/api/v1/crm/broker-config', headers: { 'x-tenant-id': tenantId, authorization: `Bearer ${token}` }, payload: payload as object });
+
+    const denied = await sellerPatch({ company_name: 'Hijacked' });
+    expect(denied.statusCode).toBe(403);
+    expect(denied.json().code).toBe('PERMISSION_REQUIRED');
+
+    // 21 Dec 2026: Broker configuration is a grantable page.
+    await prisma.tenantAdmin.update({ where: { id: seller.id }, data: { permissions: { set: ['crm.config'] } } });
+    const allowed = await sellerPatch({ company_name: 'Acme Markets' });
+    expect(allowed.statusCode).toBe(200);
   });
 
   it('rejects unknown fields (tenant_id, id) and invalid values', async () => {

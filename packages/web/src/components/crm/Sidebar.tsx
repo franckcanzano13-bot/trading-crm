@@ -23,8 +23,8 @@ const ALL_NAV_ITEMS = [
 /** The CRM pages an account may open, in menu order. */
 export function crmPagesFor(role: string, permissions: string[] | null) {
   return ALL_NAV_ITEMS.filter((n) => {
-    if (n.key === 'retention') return role === 'admin';
     if (role === 'admin') return true;
+    // 21 Dec 2026: the retention desk follows crm.retention like any other page.
     return !!permissions?.includes(`crm.${n.key}`);
   });
 }
@@ -51,8 +51,8 @@ export function Sidebar({
   T: (key: string) => string;
   onLogout: () => void;
 }) {
-  // 17 Dec 2026: pages follow the permissions the admin granted. The
-  // retention desk is never grantable: admins only.
+  // Pages follow the permissions the admin granted (21 Dec 2026: the retention
+  // desk is grantable too, via crm.retention).
   const navItems = crmPagesFor(userRole, permissions);
 
   return (

@@ -449,7 +449,7 @@ function CRMPageInner() {
                 T={T}
               />
             )}
-            {tab === 'retention' && userRole === 'admin' && (
+            {tab === 'retention' && allowedTabs.includes('retention') && (
               <RetentionTab
                 token={token}
                 tenantId={tenantId}
@@ -512,7 +512,7 @@ function CRMPageInner() {
                 setEmailTemplates={setEmailTemplates}
                 brokerConfig={brokerConfig}
                 setBrokerConfig={setBrokerConfig}
-                userRole={userRole}
+                canEditConfig={userRole === 'admin' || !!me?.permissions?.includes('crm.config')}
                 token={tokenRef.current}
                 tenantId={tenantIdRef.current}
                 onShowTemplateEditor={(tpl) => { setEditingTemplate(tpl); setShowTemplateEditor(true); }}

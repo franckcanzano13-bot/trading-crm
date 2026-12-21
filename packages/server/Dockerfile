@@ -17,7 +17,11 @@
 
 # Pinned to bookworm-slim — Prisma's recommended Linux base. Alpine has
 # recurring OpenSSL/libc issues with Prisma engines.
-ARG NODE_VERSION=20.18.1
+# Node 22 LTS: @fastify/static@10 (pulled in by @fastify/swagger-ui) does a
+# CommonJS require() of content-disposition@3, which is ESM-only and declares
+# engines node>=22. require(esm) landed in Node 20.19 / 22, so the previous
+# 20.18.1 pin crashed at boot with ERR_REQUIRE_ESM. Keep this at >=22.
+ARG NODE_VERSION=22.24.0
 
 # Sprint 7.5: BUILD_PROFILE=regulated strips the dealer module from the
 # source tree BEFORE tsc compiles. The resulting image has no dealer code

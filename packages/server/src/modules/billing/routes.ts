@@ -23,7 +23,7 @@ import { z } from 'zod';
 import type Stripe from 'stripe';
 import { prisma } from '../../shared/database/prisma';
 import { tenantResolver } from '../../shared/middleware/tenant-resolver';
-import { requireBrokerAdmin } from '../../shared/middleware/auth';
+import { requirePermission } from '../../shared/permissions';
 import { audit } from '../../shared/audit';
 import { logger } from '../../shared/utils/index';
 import { config } from '../../config/index';
@@ -151,7 +151,7 @@ async function handleEvent(event: Stripe.Event): Promise<string> {
 
 export async function billingRoutes(fastify: FastifyInstance) {
   // ── Broker admin ──────────────────────────────────────────────────────────
-  fastify.get('/api/v1/admin/billing', { preHandler: [tenantResolver, requireBrokerAdmin] }, async (request, reply) => {
+  fastify.get('/api/v1/admin/billing', { preHandler: [tenantResolver, requirePermission('admin.billing')] }, async (request, reply) => {
     const tenantId = request.tenantId!;
     const sub = await currentSubscription(tenantId);
     const invoices = await prisma.invoice.findMany({ where: { tenant_id: tenantId }, orderBy: { created_at: 'desc' }, take: 12 });
@@ -167,7 +167,7 @@ export async function billingRoutes(fastify: FastifyInstance) {
     });
   });
 
-  fastify.post('/api/v1/admin/billing/checkout', { preHandler: [tenantResolver, requireBrokerAdmin] }, async (request, reply) => {
+  fastify.post('/api/v1/admin/billing/checkout', { preHandler: [tenantResolver, requirePermission('admin.billing')] }, async (request, reply) => {
     const stripe = getStripe();
     if (!stripe) return reply.status(503).send({ error: 'Online billing is not enabled on this platform', code: 'BILLING_NOT_CONFIGURED' });
     const parsed = CheckoutSchema.safeParse(request.body);
@@ -195,7 +195,7 @@ export async function billingRoutes(fastify: FastifyInstance) {
     return reply.send({ data: { url: session.url, session_id: session.id } });
   });
 
-  fastify.post('/api/v1/admin/billing/portal', { preHandler: [tenantResolver, requireBrokerAdmin] }, async (request, reply) => {
+  fastify.post('/api/v1/admin/billing/portal', { preHandler: [tenantResolver, requirePermission('admin.billing')] }, async (request, reply) => {
     const stripe = getStripe();
     if (!stripe) return reply.status(503).send({ error: 'Online billing is not enabled on this platform', code: 'BILLING_NOT_CONFIGURED' });
     const tenantId = request.tenantId!;

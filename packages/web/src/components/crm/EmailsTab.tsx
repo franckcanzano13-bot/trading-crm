@@ -6,13 +6,14 @@ import { fmtDate, PlusIcon } from './helpers';
 
 export function EmailsTab({
   emailTemplates, setEmailTemplates, brokerConfig, setBrokerConfig,
-  userRole, token, tenantId, onShowTemplateEditor,
+  canEditConfig, token, tenantId, onShowTemplateEditor,
 }: {
   emailTemplates: any[];
   setEmailTemplates: (t: any[]) => void;
   brokerConfig: any;
   setBrokerConfig: (c: any) => void;
-  userRole: string;
+  /** May edit broker branding & SMTP (admins, or the crm.config page). */
+  canEditConfig: boolean;
   token: string;
   tenantId: string;
   onShowTemplateEditor: (template: any | null) => void;
@@ -33,8 +34,8 @@ export function EmailsTab({
         </div>
       </div>
 
-      {/* Broker Config Card (admin only) */}
-      {userRole === 'admin' && brokerConfig && (
+      {/* Broker Config Card — admins, or the Broker configuration page (crm.config) */}
+      {canEditConfig && brokerConfig && (
         <div className="bg-card border border-border rounded-2xl p-5">
           <h4 className="text-xs font-bold mb-3">{tr('Broker Branding & SMTP')}</h4>
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 text-xs">

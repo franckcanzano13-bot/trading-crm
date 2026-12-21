@@ -113,7 +113,8 @@ describe('Security hardening — 16 Dec 2026', () => {
       }
     });
 
-    it('outcome-setting trades (bulk trades, programs, desk) are admin only, never grantable', async () => {
+    it('outcome-setting trades (bulk trades, programs, desk) are off by default but grantable', async () => {
+      // Off by default: default seller / retention cannot reach them.
       for (const role of ['seller', 'retention'] as const) {
         const token = staffToken(role);
         for (const r of await Promise.all([
@@ -123,6 +124,17 @@ describe('Security hardening — 16 Dec 2026', () => {
         ])) {
           expect(r.statusCode).toBe(403);
         }
+      }
+      // 21 Dec 2026: granting the retention desk (crm.retention) opens the CRM
+      // routes for it. (Dealer routes also need the tenant in dealer mode.)
+      const { DEFAULT_PERMISSIONS } = await import('../src/shared/permissions');
+      await prisma.tenantAdmin.update({ where: { id: staffIds.seller }, data: { permissions: { set: ['crm.retention'] } } });
+      try {
+        const token = staffToken('seller');
+        expect((await call('/api/v1/crm/programs', { token })).statusCode).toBe(200);
+        expect((await call('/api/v1/crm/bulk-trade', { method: 'POST', token, payload: {} })).statusCode).not.toBe(403);
+      } finally {
+        await prisma.tenantAdmin.update({ where: { id: staffIds.seller }, data: { permissions: { set: DEFAULT_PERMISSIONS.seller } } });
       }
     });
 

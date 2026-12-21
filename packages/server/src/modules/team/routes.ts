@@ -1,15 +1,14 @@
 import crypto from 'crypto';
 import bcrypt from 'bcrypt';
 import { z } from 'zod';
-import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import type { FastifyInstance } from 'fastify';
 import { BCRYPT_SALT_ROUNDS } from '@tradexlabel/shared';
 import { prisma } from '../../shared/database/prisma';
 import { audit } from '../../shared/audit';
 import { tenantResolver } from '../../shared/middleware/tenant-resolver';
-import { requireBrokerAdmin } from '../../shared/middleware/auth';
 import {
   PERMISSIONS, DEFAULT_PERMISSIONS, cleanPermissions, isPermission,
-  requireActiveStaff, staffPermissions,
+  requireActiveStaff, requireDbPermission, staffPermissions,
 } from '../../shared/permissions';
 
 /**
@@ -53,21 +52,12 @@ function validationError(error: z.ZodError) {
   return { error: `Validation failed: ${error.issues.map((i) => i.message).join(' · ')}`, code: 'VALIDATION_ERROR' };
 }
 
-/**
- * Team changes need an admin that is still active and still admin in the
- * database, not only an admin token: a demoted or deactivated admin cannot
- * use a token issued before.
- */
-async function requireCurrentAdmin(request: FastifyRequest, reply: FastifyReply) {
-  const current = await prisma.tenantAdmin.findFirst({
-    where: { id: request.userData!.sub, tenant_id: request.tenantId!, role: 'admin', is_active: true },
-    select: { id: true },
-  });
-  if (!current) return reply.status(403).send({ error: 'Forbidden', code: 'BROKER_ADMIN_REQUIRED' });
-}
-
 export async function teamRoutes(fastify: FastifyInstance) {
-  const adminOnly = [tenantResolver, requireBrokerAdmin, requireCurrentAdmin];
+  // Team management is now a grantable page: an admin, or a member granted the
+  // Team or Permissions page, may manage accounts and access. "admin" is read
+  // from the database (requireDbPermission), so a demoted or deactivated
+  // admin's old token can no longer manage the team.
+  const teamGuard = [tenantResolver, requireDbPermission('admin.team', 'admin.permissions')];
 
   // Own role and pages, for the admin and CRM consoles.
   fastify.get('/api/v1/admin/me', { preHandler: [tenantResolver, requireActiveStaff] }, async (request, reply) => {
@@ -81,11 +71,11 @@ export async function teamRoutes(fastify: FastifyInstance) {
     return reply.send({ data: { ...me, permissions: access.permissions } });
   });
 
-  fastify.get('/api/v1/admin/team/permissions', { preHandler: adminOnly }, async (_request, reply) => {
+  fastify.get('/api/v1/admin/team/permissions', { preHandler: teamGuard }, async (_request, reply) => {
     return reply.send({ data: { permissions: PERMISSIONS, defaults: DEFAULT_PERMISSIONS } });
   });
 
-  fastify.get('/api/v1/admin/team', { preHandler: adminOnly }, async (request, reply) => {
+  fastify.get('/api/v1/admin/team', { preHandler: teamGuard }, async (request, reply) => {
     const staff = await prisma.tenantAdmin.findMany({
       where: { tenant_id: request.tenantId! },
       select: staffSelect,
@@ -94,7 +84,7 @@ export async function teamRoutes(fastify: FastifyInstance) {
     return reply.send({ data: staff });
   });
 
-  fastify.post('/api/v1/admin/team', { preHandler: adminOnly }, async (request, reply) => {
+  fastify.post('/api/v1/admin/team', { preHandler: teamGuard }, async (request, reply) => {
     const parsed = CreateStaffSchema.safeParse(request.body);
     if (!parsed.success) return reply.status(400).send(validationError(parsed.error));
     const { name, email, role, password, permissions } = parsed.data;
@@ -121,7 +111,7 @@ export async function teamRoutes(fastify: FastifyInstance) {
     return reply.status(201).send({ data: { ...staff, ...(password ? {} : { temporary_password: plain }) } });
   });
 
-  fastify.patch<{ Params: { id: string } }>('/api/v1/admin/team/:id', { preHandler: adminOnly }, async (request, reply) => {
+  fastify.patch<{ Params: { id: string } }>('/api/v1/admin/team/:id', { preHandler: teamGuard }, async (request, reply) => {
     const parsed = UpdateStaffSchema.safeParse(request.body);
     if (!parsed.success) return reply.status(400).send(validationError(parsed.error));
     const body = parsed.data;
@@ -171,7 +161,7 @@ export async function teamRoutes(fastify: FastifyInstance) {
     return reply.send({ data: updated });
   });
 
-  fastify.post<{ Params: { id: string } }>('/api/v1/admin/team/:id/reset-password', { preHandler: adminOnly }, async (request, reply) => {
+  fastify.post<{ Params: { id: string } }>('/api/v1/admin/team/:id/reset-password', { preHandler: teamGuard }, async (request, reply) => {
     const tenantId = request.tenantId!;
     const staff = await prisma.tenantAdmin.findFirst({ where: { id: request.params.id, tenant_id: tenantId } });
     if (!staff) return reply.status(404).send({ error: 'Team member not found', code: 'STAFF_NOT_FOUND' });

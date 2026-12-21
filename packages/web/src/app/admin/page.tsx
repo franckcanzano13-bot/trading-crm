@@ -9,8 +9,12 @@ import { formatCurrency, formatTimeAgo } from '@/lib/utils';
 
 type TabKey = 'dashboard' | 'clients' | 'instruments' | 'positions' | 'transactions' | 'withdrawals' | 'billing' | 'deposits' | 'team' | 'permissions';
 
-/** Pages only a broker admin sees; the others follow the account's permissions. */
-const ADMIN_ONLY_TABS: TabKey[] = ['billing', 'team', 'permissions'];
+/**
+ * 21 Dec 2026: every page follows the account's permissions. Billing, Team and
+ * Permissions used to be admin-only; they are now grantable (admin.billing,
+ * admin.team, admin.permissions). Admins still have every page.
+ */
+const ADMIN_ONLY_TABS: TabKey[] = [];
 
 // ─── Deposit Modal ───
 function DepositModal({
@@ -823,7 +827,7 @@ export default function AdminPage() {
               </table>
             </div>
           )}
-          {tab === 'billing' && (
+          {tab === 'billing' && canOpen('billing') && (
             <div className="space-y-6">
               <div className="bg-card rounded-xl border border-border p-6">
                 {!billing ? <div className="text-muted-foreground text-sm">Loading…</div> : (

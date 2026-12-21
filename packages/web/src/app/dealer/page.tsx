@@ -3,6 +3,8 @@ import { useState, useEffect, useMemo } from 'react';
 import { useResolvedTenant } from '@/hooks/use-resolved-tenant';
 import { useConsoleSession } from '@/hooks/use-console-session';
 import { formatCurrency, formatTimeAgo } from '@/lib/utils';
+import { tr } from '@/lib/tr';
+import { useClientLanguage, LanguageSwitch } from '@/stores/language-store';
 
 const API = process.env.NEXT_PUBLIC_API_URL || '';
 
@@ -24,6 +26,7 @@ async function dealerFetch(path: string, token: string, tenantId: string, opts: 
 }
 
 export default function DealerPage() {
+  useClientLanguage(); // EN / FR toggle, applied to tr() for this render
   const [token, setToken] = useState('');
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const { tenantId, setTenantId, tenant: resolvedTenant } = useResolvedTenant(); // Phase 1.4
@@ -74,7 +77,7 @@ export default function DealerPage() {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoginError('');
-    if (!tenantId.trim()) { setLoginError('Tenant ID required'); return; }
+    if (!tenantId.trim()) { setLoginError(tr('Tenant ID required')); return; }
     try {
       const data = await dealerFetch('/api/v1/admin/login', '', tenantId, {
         method: 'POST',
@@ -139,11 +142,13 @@ export default function DealerPage() {
         }),
       });
 
-      const clientName = clients.find(c => c.id === selectedClient)?.name || 'Client';
-      const investStr = investAmount ? ` — Investissement: $${investAmount}` : '';
-      const durationStr = closeAfterSeconds ? ` — Fermeture dans ${tradeDuration}${tradeDurationUnit}` : '';
-      const outcome = tradeOutcome === 'win' ? `GAGNANT +$${tradePnl}` : tradeOutcome === 'lose' ? `PERDANT -$${tradePnl}` : 'OUVERT';
-      setCreateResult({ ok: true, msg: `Trade ${tradeSide} ${tradeVolume} lot ${selectedSymbol} pour ${clientName} — ${outcome}${investStr}${durationStr}` });
+      const clientName = clients.find(c => c.id === selectedClient)?.name || tr('Client');
+      const investStr = investAmount ? tr(' — Investment: ${amount}', { amount: investAmount }) : '';
+      const durationStr = closeAfterSeconds ? tr(' — Closes in {dur}{unit}', { dur: tradeDuration, unit: tradeDurationUnit }) : '';
+      const outcome = tradeOutcome === 'win' ? tr('WINNING +${pnl}', { pnl: tradePnl })
+        : tradeOutcome === 'lose' ? tr('LOSING -${pnl}', { pnl: tradePnl })
+        : tr('OPEN');
+      setCreateResult({ ok: true, msg: tr('Trade {side} {vol} lot {symbol} for {client} — {outcome}', { side: tradeSide, vol: tradeVolume, symbol: selectedSymbol, client: clientName, outcome }) + investStr + durationStr });
 
       // Reset form
       setSelectedClient('');
@@ -200,49 +205,52 @@ export default function DealerPage() {
                 <span className="text-sm font-black text-white">DX</span>
               </div>
               <div>
-                <span className="text-xl font-bold text-white block">Dealing Desk</span>
-                <span className="text-[11px] text-red-300/60">B-Book Dealer Mode</span>
+                <span className="text-xl font-bold text-white block">{tr('Dealing Desk')}</span>
+                <span className="text-[11px] text-red-300/60">{tr('B-Book Dealer Mode')}</span>
               </div>
             </div>
           </div>
           <div className="relative z-10 space-y-4">
             <h2 className="text-2xl font-bold text-white leading-tight">
-              Control your<br /><span className="text-red-400">execution</span>
+              {tr('Control your')}<br /><span className="text-red-400">{tr('execution')}</span>
             </h2>
             <p className="text-red-200/50 text-sm leading-relaxed max-w-sm">
-              Create trades for clients, decide P&L outcomes, manage positions and interventions.
+              {tr('Create trades for clients, decide P&L outcomes, manage positions and interventions.')}
             </p>
           </div>
           <div className="relative z-10">
-            <p className="text-[10px] text-red-300/30">Dealer desk — confidential</p>
+            <p className="text-[10px] text-red-300/30">{tr('Dealer desk — confidential')}</p>
           </div>
         </div>
 
         <div className="flex-1 flex items-center justify-center p-6">
           <div className="w-full max-w-sm">
-            <h1 className="text-2xl font-bold text-foreground mb-1">Dealer Login</h1>
-            <p className="text-sm text-muted-foreground mb-8">Access the dealing desk</p>
+            <div className="flex justify-end mb-4">
+              <LanguageSwitch />
+            </div>
+            <h1 className="text-2xl font-bold text-foreground mb-1">{tr('Dealer Login')}</h1>
+            <p className="text-sm text-muted-foreground mb-8">{tr('Access the dealing desk')}</p>
             <form onSubmit={handleLogin} className="space-y-4">
               <div>
-                <label className="text-xs text-muted-foreground font-medium block mb-1.5">Tenant ID</label>
+                <label className="text-xs text-muted-foreground font-medium block mb-1.5">{tr('Tenant ID')}</label>
                 <input type="text" value={tenantId} onChange={e => setTenantId(e.target.value)} required
-                  placeholder="Broker tenant UUID"
+                  placeholder={tr('Broker tenant UUID')}
                   className="w-full bg-card border border-border rounded-lg text-sm px-3.5 py-2.5 text-foreground font-mono focus:outline-none focus:ring-2 focus:ring-red-500/30 transition" />
               </div>
               <div>
-                <label className="text-xs text-muted-foreground font-medium block mb-1.5">Email</label>
+                <label className="text-xs text-muted-foreground font-medium block mb-1.5">{tr('Email')}</label>
                 <input type="email" value={email} onChange={e => setEmail(e.target.value)} required
                   className="w-full bg-card border border-border rounded-lg text-sm px-3.5 py-2.5 text-foreground focus:outline-none focus:ring-2 focus:ring-red-500/30 transition" />
               </div>
               <div>
-                <label className="text-xs text-muted-foreground font-medium block mb-1.5">Password</label>
+                <label className="text-xs text-muted-foreground font-medium block mb-1.5">{tr('Password')}</label>
                 <input type="password" value={password} onChange={e => setPassword(e.target.value)} required
                   className="w-full bg-card border border-border rounded-lg text-sm px-3.5 py-2.5 text-foreground focus:outline-none focus:ring-2 focus:ring-red-500/30 transition" />
               </div>
               {loginError && <div className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3.5 py-2.5">{loginError}</div>}
               <button type="submit"
                 className="w-full bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 text-white font-semibold text-sm py-3 rounded-lg transition-all shadow-lg shadow-red-500/25 active:scale-[0.98]">
-                Access Dealing Desk
+                {tr('Access Dealing Desk')}
               </button>
             </form>
           </div>
@@ -252,11 +260,11 @@ export default function DealerPage() {
   }
 
   const TABS: { key: TabKey; label: string }[] = [
-    { key: 'desk', label: 'Dealing Desk' },
-    { key: 'create', label: 'Create Trade' },
-    { key: 'positions', label: 'Open Positions' },
-    { key: 'interventions', label: 'Audit Log' },
-    { key: 'settings', label: 'Settings' },
+    { key: 'desk', label: tr('Dealing Desk') },
+    { key: 'create', label: tr('Create Trade') },
+    { key: 'positions', label: tr('Open Positions') },
+    { key: 'interventions', label: tr('Audit Log') },
+    { key: 'settings', label: tr('Settings') },
   ];
 
   return (
@@ -269,7 +277,7 @@ export default function DealerPage() {
               <span className="text-[10px] font-black text-white">DX</span>
             </div>
             <div>
-              <span className="text-sm font-bold text-white block leading-tight">Dealing Desk</span>
+              <span className="text-sm font-bold text-white block leading-tight">{tr('Dealing Desk')}</span>
               <span className="text-[9px] text-red-400/60">B_BOOK_DEALER</span>
             </div>
           </div>
@@ -289,23 +297,26 @@ export default function DealerPage() {
         {/* Stats */}
         <div className="px-4 py-4 border-t border-white/5 space-y-3">
           <div>
-            <div className="text-[10px] text-white/30 uppercase tracking-wider">Active Clients</div>
+            <div className="text-[10px] text-white/30 uppercase tracking-wider">{tr('Active Clients')}</div>
             <div className="text-lg font-bold text-white">{activeClients.length}</div>
           </div>
           <div>
-            <div className="text-[10px] text-white/30 uppercase tracking-wider">Open Positions</div>
+            <div className="text-[10px] text-white/30 uppercase tracking-wider">{tr('Open Positions')}</div>
             <div className="text-lg font-bold text-red-400">{positions.length}</div>
           </div>
           <div>
-            <div className="text-[10px] text-white/30 uppercase tracking-wider">Total Exposure</div>
+            <div className="text-[10px] text-white/30 uppercase tracking-wider">{tr('Total Exposure')}</div>
             <div className="text-lg font-bold text-amber-400">{totalExposure.toFixed(2)} lots</div>
           </div>
         </div>
 
-        <div className="px-3 py-3 border-t border-white/5">
+        <div className="px-3 py-3 border-t border-white/5 space-y-2">
+          <div className="flex justify-center">
+            <LanguageSwitch />
+          </div>
           <button onClick={() => { session.clear(); setToken(''); setIsLoggedIn(false); }}
             className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[11px] text-red-400/70 hover:text-red-400 hover:bg-red-500/10 transition-colors">
-            Sign Out
+            {tr('Sign Out')}
           </button>
         </div>
       </div>
@@ -318,31 +329,31 @@ export default function DealerPage() {
           {tab === 'desk' && (
             <div className="space-y-6">
               <div>
-                <h1 className="text-2xl font-bold text-foreground">Dealing Desk</h1>
-                <p className="text-sm text-muted-foreground mt-1">Vue d&apos;ensemble des positions et clients</p>
+                <h1 className="text-2xl font-bold text-foreground">{tr('Dealing Desk')}</h1>
+                <p className="text-sm text-muted-foreground mt-1">{tr('Overview of positions and clients')}</p>
               </div>
 
               {/* Quick stats */}
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                <DealerStat label="Clients actifs" value={String(activeClients.length)} color="blue" />
-                <DealerStat label="Positions ouvertes" value={String(positions.length)} color="red" />
-                <DealerStat label="Interventions" value={String(interventions.length)} color="amber" />
-                <DealerStat label="Exposition totale" value={`${totalExposure.toFixed(2)} lots`} color="purple" />
+                <DealerStat label={tr('Active Clients')} value={String(activeClients.length)} color="blue" />
+                <DealerStat label={tr('Open Positions')} value={String(positions.length)} color="red" />
+                <DealerStat label={tr('Interventions')} value={String(interventions.length)} color="amber" />
+                <DealerStat label={tr('Total Exposure')} value={`${totalExposure.toFixed(2)} lots`} color="purple" />
               </div>
 
               {/* Clients with balances */}
               <div className="bg-card rounded-xl border border-border overflow-hidden">
                 <div className="px-5 py-3 border-b border-border bg-secondary/20">
-                  <h3 className="text-sm font-semibold text-foreground">Clients</h3>
+                  <h3 className="text-sm font-semibold text-foreground">{tr('Clients')}</h3>
                 </div>
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-border bg-secondary/10">
-                      <th className="text-left px-4 py-2.5 text-xs font-semibold text-muted-foreground uppercase">Nom</th>
-                      <th className="text-left px-4 py-2.5 text-xs font-semibold text-muted-foreground uppercase">Email</th>
-                      <th className="text-right px-4 py-2.5 text-xs font-semibold text-muted-foreground uppercase">Balance</th>
-                      <th className="text-left px-4 py-2.5 text-xs font-semibold text-muted-foreground uppercase">Status</th>
-                      <th className="text-right px-4 py-2.5 text-xs font-semibold text-muted-foreground uppercase">Action</th>
+                      <th className="text-left px-4 py-2.5 text-xs font-semibold text-muted-foreground uppercase">{tr('Name')}</th>
+                      <th className="text-left px-4 py-2.5 text-xs font-semibold text-muted-foreground uppercase">{tr('Email')}</th>
+                      <th className="text-right px-4 py-2.5 text-xs font-semibold text-muted-foreground uppercase">{tr('Balance')}</th>
+                      <th className="text-left px-4 py-2.5 text-xs font-semibold text-muted-foreground uppercase">{tr('Status')}</th>
+                      <th className="text-right px-4 py-2.5 text-xs font-semibold text-muted-foreground uppercase">{tr('Action')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -361,7 +372,7 @@ export default function DealerPage() {
                           <td className="px-4 py-2.5 text-right">
                             <button onClick={() => { setTab('create'); setSelectedClient(c.id); }}
                               className="text-[10px] font-semibold px-3 py-1.5 rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500/20 transition-all">
-                              + Trade
+                              {tr('+ Trade')}
                             </button>
                           </td>
                         </tr>
@@ -387,17 +398,17 @@ export default function DealerPage() {
             return (
             <div className="space-y-6">
               <div>
-                <h1 className="text-2xl font-bold text-foreground">Creer un Trade</h1>
-                <p className="text-sm text-muted-foreground mt-1">Ouvrir une position pour un client et choisir le resultat</p>
+                <h1 className="text-2xl font-bold text-foreground">{tr('Create a Trade')}</h1>
+                <p className="text-sm text-muted-foreground mt-1">{tr('Open a position for a client and choose the outcome')}</p>
               </div>
 
               <form onSubmit={handleCreateTrade} className="bg-card rounded-xl border border-border p-6 space-y-5 max-w-2xl">
                 {/* Client */}
                 <div>
-                  <label className="text-xs text-muted-foreground font-semibold block mb-1.5">Client</label>
+                  <label className="text-xs text-muted-foreground font-semibold block mb-1.5">{tr('Client')}</label>
                   <select value={selectedClient} onChange={e => { setSelectedClient(e.target.value); setInvestAmount(''); }} required
                     className="w-full bg-background border border-border rounded-lg text-sm px-3.5 py-2.5 text-foreground focus:outline-none focus:ring-2 focus:ring-red-500/30">
-                    <option value="">Selectionner un client...</option>
+                    <option value="">{tr('Select a client...')}</option>
                     {activeClients.map(c => (
                       <option key={c.id} value={c.id}>{c.name} — {formatCurrency(c.accounts?.[0]?.balance ?? 0)}</option>
                     ))}
@@ -409,19 +420,19 @@ export default function DealerPage() {
                   <div className="rounded-xl border border-border/50 bg-secondary/20 p-4">
                     <div className="flex items-center justify-between mb-3">
                       <div className="text-xs font-semibold text-foreground">{clientData.name}</div>
-                      <div className="text-[10px] text-muted-foreground">Levier: 1:{clientLeverage}</div>
+                      <div className="text-[10px] text-muted-foreground">{tr('Leverage: 1:{n}', { n: clientLeverage })}</div>
                     </div>
                     <div className="grid grid-cols-3 gap-3">
                       <div>
-                        <div className="text-[10px] text-muted-foreground">Balance</div>
+                        <div className="text-[10px] text-muted-foreground">{tr('Balance')}</div>
                         <div className="text-sm font-bold text-foreground">{formatCurrency(clientBalance)}</div>
                       </div>
                       <div>
-                        <div className="text-[10px] text-muted-foreground">Marge utilisee</div>
+                        <div className="text-[10px] text-muted-foreground">{tr('Margin used')}</div>
                         <div className="text-sm font-bold text-amber-400">{formatCurrency(clientMargin)}</div>
                       </div>
                       <div>
-                        <div className="text-[10px] text-muted-foreground">Disponible</div>
+                        <div className="text-[10px] text-muted-foreground">{tr('Available')}</div>
                         <div className="text-sm font-bold text-green-400">{formatCurrency(availableBalance)}</div>
                       </div>
                     </div>
@@ -430,10 +441,10 @@ export default function DealerPage() {
 
                 {/* Instrument */}
                 <div>
-                  <label className="text-xs text-muted-foreground font-semibold block mb-1.5">Instrument</label>
+                  <label className="text-xs text-muted-foreground font-semibold block mb-1.5">{tr('Instrument')}</label>
                   <select value={selectedSymbol} onChange={e => setSelectedSymbol(e.target.value)} required
                     className="w-full bg-background border border-border rounded-lg text-sm px-3.5 py-2.5 text-foreground focus:outline-none focus:ring-2 focus:ring-red-500/30">
-                    <option value="">Selectionner un instrument...</option>
+                    <option value="">{tr('Select an instrument...')}</option>
                     {instruments.filter((i: any) => i.is_active).map((i: any) => (
                       <option key={i.id} value={i.symbol}>{i.display_name} ({i.symbol})</option>
                     ))}
@@ -442,11 +453,11 @@ export default function DealerPage() {
 
                 {/* Investment Amount */}
                 <div>
-                  <label className="text-xs text-muted-foreground font-semibold block mb-1.5">Montant a investir (USD)</label>
+                  <label className="text-xs text-muted-foreground font-semibold block mb-1.5">{tr('Amount to invest (USD)')}</label>
                   <div className="relative">
                     <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">$</span>
                     <input type="number" step="0.01" min="0" value={investAmount} onChange={e => setInvestAmount(e.target.value)}
-                      placeholder={availableBalance > 0 ? `Max: ${(availableBalance / 100).toFixed(2)}` : '0.00'}
+                      placeholder={availableBalance > 0 ? tr('Max: {max}', { max: (availableBalance / 100).toFixed(2) }) : '0.00'}
                       className="w-full bg-background border border-border rounded-lg text-sm pl-8 pr-3.5 py-2.5 text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:ring-2 focus:ring-red-500/30" />
                   </div>
                   {/* Quick amount buttons */}
@@ -474,8 +485,8 @@ export default function DealerPage() {
                         }`} style={{ width: `${Math.min(investPercent, 100)}%` }} />
                       </div>
                       <div className="flex justify-between mt-1">
-                        <span className="text-[10px] text-muted-foreground">{investPercent.toFixed(1)}% du disponible</span>
-                        <span className="text-[10px] text-muted-foreground">Reste: {formatCurrency(Math.max(availableBalance - investAmountNum, 0))}</span>
+                        <span className="text-[10px] text-muted-foreground">{tr('{pct}% of available', { pct: investPercent.toFixed(1) })}</span>
+                        <span className="text-[10px] text-muted-foreground">{tr('Left: {amount}', { amount: formatCurrency(Math.max(availableBalance - investAmountNum, 0)) })}</span>
                       </div>
                     </div>
                   )}
@@ -484,7 +495,7 @@ export default function DealerPage() {
                 {/* Side + Volume + Price */}
                 <div className="grid grid-cols-3 gap-4">
                   <div>
-                    <label className="text-xs text-muted-foreground font-semibold block mb-1.5">Direction</label>
+                    <label className="text-xs text-muted-foreground font-semibold block mb-1.5">{tr('Direction')}</label>
                     <div className="flex gap-2">
                       <button type="button" onClick={() => setTradeSide('BUY')}
                         className={`flex-1 py-2.5 rounded-lg text-xs font-bold transition-all ${
@@ -497,12 +508,12 @@ export default function DealerPage() {
                     </div>
                   </div>
                   <div>
-                    <label className="text-xs text-muted-foreground font-semibold block mb-1.5">Volume (lots)</label>
+                    <label className="text-xs text-muted-foreground font-semibold block mb-1.5">{tr('Volume (lots)')}</label>
                     <input type="number" step="0.01" min="0.01" value={tradeVolume} onChange={e => setTradeVolume(e.target.value)} required
                       className="w-full bg-background border border-border rounded-lg text-sm px-3.5 py-2.5 text-foreground focus:outline-none focus:ring-2 focus:ring-red-500/30" />
                   </div>
                   <div>
-                    <label className="text-xs text-muted-foreground font-semibold block mb-1.5">Prix d&apos;ouverture</label>
+                    <label className="text-xs text-muted-foreground font-semibold block mb-1.5">{tr('Open Price')}</label>
                     <input type="number" step="any" value={tradePrice} onChange={e => setTradePrice(e.target.value)} placeholder="Auto"
                       className="w-full bg-background border border-border rounded-lg text-sm px-3.5 py-2.5 text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:ring-2 focus:ring-red-500/30" />
                   </div>
@@ -510,28 +521,28 @@ export default function DealerPage() {
 
                 {/* Outcome selector */}
                 <div>
-                  <label className="text-xs text-muted-foreground font-semibold block mb-2">Resultat du trade</label>
+                  <label className="text-xs text-muted-foreground font-semibold block mb-2">{tr('Trade outcome')}</label>
                   <div className="grid grid-cols-3 gap-3">
                     <button type="button" onClick={() => setTradeOutcome('open')}
                       className={`py-3 rounded-xl text-xs font-bold border-2 transition-all ${
                         tradeOutcome === 'open' ? 'border-blue-500 bg-blue-500/10 text-blue-400' : 'border-border bg-secondary/30 text-muted-foreground'
                       }`}>
                       <div className="text-lg mb-1">&#8644;</div>
-                      Laisser ouvert
+                      {tr('Leave open')}
                     </button>
                     <button type="button" onClick={() => setTradeOutcome('win')}
                       className={`py-3 rounded-xl text-xs font-bold border-2 transition-all ${
                         tradeOutcome === 'win' ? 'border-green-500 bg-green-500/10 text-green-400' : 'border-border bg-secondary/30 text-muted-foreground'
                       }`}>
                       <div className="text-lg mb-1">&#x2191;</div>
-                      Client GAGNE
+                      {tr('Client WINS')}
                     </button>
                     <button type="button" onClick={() => setTradeOutcome('lose')}
                       className={`py-3 rounded-xl text-xs font-bold border-2 transition-all ${
                         tradeOutcome === 'lose' ? 'border-red-500 bg-red-500/10 text-red-400' : 'border-border bg-secondary/30 text-muted-foreground'
                       }`}>
                       <div className="text-lg mb-1">&#x2193;</div>
-                      Client PERD
+                      {tr('Client LOSES')}
                     </button>
                   </div>
                 </div>
@@ -540,7 +551,7 @@ export default function DealerPage() {
                 {tradeOutcome !== 'open' && (
                   <div>
                     <label className="text-xs text-muted-foreground font-semibold block mb-1.5">
-                      Montant P&L (USD) — {tradeOutcome === 'win' ? 'profit pour le client' : 'perte pour le client'}
+                      {tr('P&L amount (USD) — {kind}', { kind: tradeOutcome === 'win' ? tr('profit for the client') : tr('loss for the client') })}
                     </label>
                     <div className="relative">
                       <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">$</span>
@@ -555,26 +566,26 @@ export default function DealerPage() {
                 {tradeOutcome !== 'open' && (
                   <div>
                     <label className="text-xs text-muted-foreground font-semibold block mb-1.5">
-                      Duree avant fermeture
+                      {tr('Duration before close')}
                     </label>
                     <p className="text-[10px] text-muted-foreground/60 mb-2">
-                      Le trade s&apos;ouvre, le P&L fluctue en temps reel, puis se ferme automatiquement au resultat choisi.
+                      {tr('The trade opens, P&L fluctuates in real time, then closes automatically at the chosen outcome.')}
                     </p>
                     <div className="flex gap-2">
                       <div className="relative flex-1">
                         <input type="number" step="1" min="1" value={tradeDuration} onChange={e => setTradeDuration(e.target.value)}
-                          placeholder="Ex: 5"
+                          placeholder={tr('Ex: 5')}
                           className="w-full bg-background border border-border rounded-lg text-sm px-3.5 py-2.5 text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:ring-2 focus:ring-red-500/30" />
                       </div>
                       <div className="flex rounded-lg border border-border overflow-hidden">
-                        {([['s', 'Sec'], ['m', 'Min'], ['h', 'Heure']] as const).map(([val, label]) => (
+                        {([['s', 'Sec'], ['m', 'Min'], ['h', 'Hour']] as const).map(([val, label]) => (
                           <button key={val} type="button" onClick={() => setTradeDurationUnit(val as any)}
                             className={`px-3 py-2 text-[11px] font-medium transition-colors ${
                               tradeDurationUnit === val
                                 ? 'bg-red-500/20 text-red-400'
                                 : 'bg-background text-muted-foreground hover:bg-secondary/20'
                             }`}>
-                            {label}
+                            {tr(label)}
                           </button>
                         ))}
                       </div>
@@ -612,7 +623,7 @@ export default function DealerPage() {
                     </div>
                     {!tradeDuration && (
                       <p className="text-[10px] text-amber-400/80 mt-1.5">
-                        Sans duree, le trade sera ferme instantanement.
+                        {tr('Without a duration, the trade will be closed instantly.')}
                       </p>
                     )}
                   </div>
@@ -620,9 +631,9 @@ export default function DealerPage() {
 
                 {/* Reason */}
                 <div>
-                  <label className="text-xs text-muted-foreground font-semibold block mb-1.5">Raison (audit)</label>
+                  <label className="text-xs text-muted-foreground font-semibold block mb-1.5">{tr('Reason (audit)')}</label>
                   <input type="text" value={tradeReason} onChange={e => setTradeReason(e.target.value)}
-                    placeholder="Ex: Client VIP, bonus de bienvenue..."
+                    placeholder={tr('Ex: VIP client, welcome bonus...')}
                     className="w-full bg-background border border-border rounded-lg text-sm px-3.5 py-2.5 text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:ring-2 focus:ring-red-500/30" />
                 </div>
 
@@ -636,37 +647,37 @@ export default function DealerPage() {
                 {/* Trade Summary */}
                 {selectedClient && selectedSymbol && (
                   <div className="rounded-xl border border-border/50 bg-secondary/10 p-4 space-y-1.5">
-                    <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">Resume du trade</div>
+                    <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">{tr('Trade summary')}</div>
                     <div className="flex justify-between text-xs">
-                      <span className="text-muted-foreground">Client</span>
+                      <span className="text-muted-foreground">{tr('Client')}</span>
                       <span className="font-medium text-foreground">{clientData?.name}</span>
                     </div>
                     <div className="flex justify-between text-xs">
-                      <span className="text-muted-foreground">Instrument</span>
+                      <span className="text-muted-foreground">{tr('Instrument')}</span>
                       <span className="font-medium text-foreground">{selectedSymbol} — {tradeSide} {tradeVolume} lot</span>
                     </div>
                     {investAmount && (
                       <div className="flex justify-between text-xs">
-                        <span className="text-muted-foreground">Investissement</span>
+                        <span className="text-muted-foreground">{tr('Investment')}</span>
                         <span className="font-bold text-foreground">${investAmount} ({investPercent.toFixed(1)}%)</span>
                       </div>
                     )}
                     <div className="flex justify-between text-xs">
-                      <span className="text-muted-foreground">Resultat</span>
+                      <span className="text-muted-foreground">{tr('Outcome')}</span>
                       <span className={`font-bold ${tradeOutcome === 'win' ? 'text-green-400' : tradeOutcome === 'lose' ? 'text-red-400' : 'text-blue-400'}`}>
-                        {tradeOutcome === 'win' ? `GAGNANT +$${tradePnl || '0'}` : tradeOutcome === 'lose' ? `PERDANT -$${tradePnl || '0'}` : 'Position ouverte'}
+                        {tradeOutcome === 'win' ? tr('WINNING +${pnl}', { pnl: tradePnl || '0' }) : tradeOutcome === 'lose' ? tr('LOSING -${pnl}', { pnl: tradePnl || '0' }) : tr('Open position')}
                       </span>
                     </div>
                     {tradeOutcome !== 'open' && tradeDuration && (
                       <div className="flex justify-between text-xs">
-                        <span className="text-muted-foreground">Fermeture dans</span>
-                        <span className="font-bold text-amber-400">{tradeDuration} {tradeDurationUnit === 'h' ? 'heure(s)' : tradeDurationUnit === 'm' ? 'minute(s)' : 'seconde(s)'}</span>
+                        <span className="text-muted-foreground">{tr('Closes in')}</span>
+                        <span className="font-bold text-amber-400">{tradeDuration} {tradeDurationUnit === 'h' ? tr('hour(s)') : tradeDurationUnit === 'm' ? tr('minute(s)') : tr('second(s)')}</span>
                       </div>
                     )}
                     {tradeOutcome !== 'open' && !tradeDuration && (
                       <div className="flex justify-between text-xs">
-                        <span className="text-muted-foreground">Fermeture</span>
-                        <span className="font-bold text-muted-foreground">Instantanee</span>
+                        <span className="text-muted-foreground">{tr('Closing')}</span>
+                        <span className="font-bold text-muted-foreground">{tr('Instant')}</span>
                       </div>
                     )}
                   </div>
@@ -681,12 +692,12 @@ export default function DealerPage() {
                         ? 'bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white shadow-red-500/25'
                         : 'bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white shadow-blue-500/25'
                   }`}>
-                  {createLoading ? 'Creation en cours...' :
+                  {createLoading ? tr('Creating...') :
                     tradeOutcome === 'win'
-                      ? (tradeDuration ? `Ouvrir Trade — GAGNANT dans ${tradeDuration}${tradeDurationUnit}` : `Creer Trade GAGNANT (+$${tradePnl || '0'})`)
+                      ? (tradeDuration ? tr('Open Trade — WINNING in {dur}{unit}', { dur: tradeDuration, unit: tradeDurationUnit }) : tr('Create WINNING Trade (+${pnl})', { pnl: tradePnl || '0' }))
                       : tradeOutcome === 'lose'
-                        ? (tradeDuration ? `Ouvrir Trade — PERDANT dans ${tradeDuration}${tradeDurationUnit}` : `Creer Trade PERDANT (-$${tradePnl || '0'})`)
-                        : investAmount ? `Investir $${investAmount} — Trade Ouvert` : 'Creer Trade Ouvert'}
+                        ? (tradeDuration ? tr('Open Trade — LOSING in {dur}{unit}', { dur: tradeDuration, unit: tradeDurationUnit }) : tr('Create LOSING Trade (-${pnl})', { pnl: tradePnl || '0' }))
+                        : investAmount ? tr('Invest ${amount} — Open Trade', { amount: investAmount }) : tr('Create Open Trade')}
                 </button>
               </form>
             </div>
@@ -697,20 +708,20 @@ export default function DealerPage() {
           {tab === 'positions' && (
             <div className="space-y-6">
               <div>
-                <h1 className="text-2xl font-bold text-foreground">Positions Ouvertes</h1>
-                <p className="text-sm text-muted-foreground mt-1">Cliquez sur &quot;Fermer&quot; pour choisir le P&L</p>
+                <h1 className="text-2xl font-bold text-foreground">{tr('Open Positions')}</h1>
+                <p className="text-sm text-muted-foreground mt-1">{tr('Click "Close" to choose the P&L')}</p>
               </div>
 
               <div className="bg-card rounded-xl border border-border overflow-hidden">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-border bg-secondary/20">
-                      <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase">Client</th>
-                      <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase">Instrument</th>
-                      <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase">Side</th>
-                      <th className="text-right px-4 py-3 text-xs font-semibold text-muted-foreground uppercase">Volume</th>
-                      <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase">Ouvert</th>
-                      <th className="text-right px-4 py-3 text-xs font-semibold text-muted-foreground uppercase">Action</th>
+                      <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase">{tr('Client')}</th>
+                      <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase">{tr('Instrument')}</th>
+                      <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase">{tr('Side')}</th>
+                      <th className="text-right px-4 py-3 text-xs font-semibold text-muted-foreground uppercase">{tr('Volume')}</th>
+                      <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase">{tr('Opened')}</th>
+                      <th className="text-right px-4 py-3 text-xs font-semibold text-muted-foreground uppercase">{tr('Action')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -731,11 +742,11 @@ export default function DealerPage() {
                             <div className="flex items-center justify-end gap-1.5">
                               <button onClick={() => { setClosingTrade(p); setClosePnl('500'); setCloseReason(''); }}
                                 className="text-[10px] font-semibold px-2.5 py-1.5 rounded-lg bg-green-500/10 text-green-400 hover:bg-green-500/20 transition-all">
-                                Win
+                                {tr('Win')}
                               </button>
                               <button onClick={() => { setClosingTrade(p); setClosePnl('-300'); setCloseReason(''); }}
                                 className="text-[10px] font-semibold px-2.5 py-1.5 rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500/20 transition-all">
-                                Lose
+                                {tr('Lose')}
                               </button>
                             </div>
                           </td>
@@ -743,7 +754,7 @@ export default function DealerPage() {
                       );
                     })}
                     {positions.length === 0 && (
-                      <tr><td colSpan={6} className="text-center py-12 text-muted-foreground">Aucune position ouverte</td></tr>
+                      <tr><td colSpan={6} className="text-center py-12 text-muted-foreground">{tr('No open positions')}</td></tr>
                     )}
                   </tbody>
                 </table>
@@ -753,13 +764,13 @@ export default function DealerPage() {
               {closingTrade && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm" onClick={() => setClosingTrade(null)}>
                   <div className="bg-card border border-border rounded-xl w-full max-w-md p-6 shadow-2xl" onClick={e => e.stopPropagation()}>
-                    <h3 className="text-lg font-bold text-foreground mb-1">Fermer la position</h3>
+                    <h3 className="text-lg font-bold text-foreground mb-1">{tr('Close the position')}</h3>
                     <p className="text-xs text-muted-foreground mb-4">
                       {closingTrade.display_name || closingTrade.symbol} — {closingTrade.side} {closingTrade.volume} lot
                     </p>
                     <div className="space-y-4">
                       <div>
-                        <label className="text-xs text-muted-foreground font-semibold block mb-1.5">P&L (USD) — positif = client gagne, negatif = client perd</label>
+                        <label className="text-xs text-muted-foreground font-semibold block mb-1.5">{tr('P&L (USD) — positive = client wins, negative = client loses')}</label>
                         <div className="relative">
                           <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">$</span>
                           <input type="number" step="0.01" value={closePnl} onChange={e => setClosePnl(e.target.value)}
@@ -767,14 +778,14 @@ export default function DealerPage() {
                         </div>
                       </div>
                       <div>
-                        <label className="text-xs text-muted-foreground font-semibold block mb-1.5">Raison</label>
-                        <input type="text" value={closeReason} onChange={e => setCloseReason(e.target.value)} placeholder="Market correction..."
+                        <label className="text-xs text-muted-foreground font-semibold block mb-1.5">{tr('Reason')}</label>
+                        <input type="text" value={closeReason} onChange={e => setCloseReason(e.target.value)} placeholder={tr('Market correction...')}
                           className="w-full bg-background border border-border rounded-lg text-sm px-3.5 py-2.5 text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:ring-2 focus:ring-red-500/30" />
                       </div>
                       <div className="flex gap-3">
                         <button onClick={() => setClosingTrade(null)}
                           className="flex-1 bg-secondary text-foreground font-semibold text-sm py-2.5 rounded-lg transition-all hover:bg-secondary/80">
-                          Annuler
+                          {tr('Cancel')}
                         </button>
                         <button onClick={handleCloseTrade} disabled={closeLoading}
                           className={`flex-1 font-semibold text-sm py-2.5 rounded-lg transition-all shadow-lg disabled:opacity-50 ${
@@ -782,7 +793,7 @@ export default function DealerPage() {
                               ? 'bg-gradient-to-r from-green-500 to-green-600 text-white shadow-green-500/25'
                               : 'bg-gradient-to-r from-red-500 to-red-600 text-white shadow-red-500/25'
                           }`}>
-                          {closeLoading ? '...' : parseFloat(closePnl) >= 0 ? `Fermer +$${closePnl}` : `Fermer -$${Math.abs(parseFloat(closePnl))}`}
+                          {closeLoading ? '...' : parseFloat(closePnl) >= 0 ? tr('Close +${pnl}', { pnl: closePnl }) : tr('Close -${pnl}', { pnl: Math.abs(parseFloat(closePnl)) })}
                         </button>
                       </div>
                     </div>
@@ -796,18 +807,18 @@ export default function DealerPage() {
           {tab === 'interventions' && (
             <div className="space-y-6">
               <div>
-                <h1 className="text-2xl font-bold text-foreground">Audit Log</h1>
-                <p className="text-sm text-muted-foreground mt-1">Historique de toutes les interventions dealer</p>
+                <h1 className="text-2xl font-bold text-foreground">{tr('Audit Log')}</h1>
+                <p className="text-sm text-muted-foreground mt-1">{tr('History of all dealer interventions')}</p>
               </div>
 
               <div className="bg-card rounded-xl border border-border overflow-hidden">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-border bg-secondary/20">
-                      <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase">Date</th>
-                      <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase">Action</th>
+                      <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase">{tr('Date')}</th>
+                      <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase">{tr('Action')}</th>
                       <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase">Trade</th>
-                      <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase">Raison</th>
+                      <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase">{tr('Reason')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -828,7 +839,7 @@ export default function DealerPage() {
                       </tr>
                     ))}
                     {interventions.length === 0 && (
-                      <tr><td colSpan={4} className="text-center py-12 text-muted-foreground">Aucune intervention</td></tr>
+                      <tr><td colSpan={4} className="text-center py-12 text-muted-foreground">{tr('No interventions')}</td></tr>
                     )}
                   </tbody>
                 </table>
@@ -840,29 +851,29 @@ export default function DealerPage() {
           {tab === 'settings' && (
             <div className="space-y-6">
               <div>
-                <h1 className="text-2xl font-bold text-foreground">Dealer Settings</h1>
-                <p className="text-sm text-muted-foreground mt-1">Configuration du module dealer</p>
+                <h1 className="text-2xl font-bold text-foreground">{tr('Dealer Settings')}</h1>
+                <p className="text-sm text-muted-foreground mt-1">{tr('Dealer module configuration')}</p>
               </div>
 
               <div className="bg-card rounded-xl border border-border p-6 max-w-lg space-y-4">
                 <div>
-                  <label className="text-xs text-muted-foreground font-semibold block mb-1.5">Max Slippage (pips)</label>
+                  <label className="text-xs text-muted-foreground font-semibold block mb-1.5">{tr('Max Slippage (pips)')}</label>
                   <input type="number" defaultValue={settings?.max_slippage ?? 3}
                     className="w-full bg-background border border-border rounded-lg text-sm px-3.5 py-2.5 text-foreground focus:outline-none focus:ring-2 focus:ring-red-500/30" />
                 </div>
                 <div className="flex items-center justify-between">
-                  <label className="text-xs text-muted-foreground font-semibold">Requote Enabled</label>
+                  <label className="text-xs text-muted-foreground font-semibold">{tr('Requote Enabled')}</label>
                   <div className={`w-10 h-5 rounded-full cursor-pointer transition-colors ${settings?.requote_enabled ? 'bg-red-500' : 'bg-secondary'}`}>
                     <div className={`w-4 h-4 rounded-full bg-white mt-0.5 transition-transform ${settings?.requote_enabled ? 'translate-x-5' : 'translate-x-0.5'}`} />
                   </div>
                 </div>
                 <div>
-                  <label className="text-xs text-muted-foreground font-semibold block mb-1.5">Spread Multiplier</label>
+                  <label className="text-xs text-muted-foreground font-semibold block mb-1.5">{tr('Spread Multiplier')}</label>
                   <input type="number" step="0.1" defaultValue={settings?.spread_multiplier ?? 1.0}
                     className="w-full bg-background border border-border rounded-lg text-sm px-3.5 py-2.5 text-foreground focus:outline-none focus:ring-2 focus:ring-red-500/30" />
                 </div>
                 <div>
-                  <label className="text-xs text-muted-foreground font-semibold block mb-1.5">Auto Delay (ms)</label>
+                  <label className="text-xs text-muted-foreground font-semibold block mb-1.5">{tr('Auto Delay (ms)')}</label>
                   <input type="number" defaultValue={settings?.auto_delay_ms ?? 0}
                     className="w-full bg-background border border-border rounded-lg text-sm px-3.5 py-2.5 text-foreground focus:outline-none focus:ring-2 focus:ring-red-500/30" />
                 </div>

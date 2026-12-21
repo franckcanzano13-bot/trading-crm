@@ -13,8 +13,9 @@ import { CRM_FR } from './crm-fr';
 import { CLIENT_FR } from './client-fr';
 import { ADMIN_FR } from './admin-fr';
 import { SUPERADMIN_FR } from './superadmin-fr';
+import { DEALER_FR } from './dealer-fr';
 
-const FR: Record<string, string> = { ...CRM_FR, ...CLIENT_FR, ...ADMIN_FR, ...SUPERADMIN_FR };
+const FR: Record<string, string> = { ...CRM_FR, ...CLIENT_FR, ...ADMIN_FR, ...SUPERADMIN_FR, ...DEALER_FR };
 
 let current: Lang = 'en';
 

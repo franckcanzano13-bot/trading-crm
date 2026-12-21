@@ -4,8 +4,11 @@ import { superAdminApi } from '@/lib/api';
 import { useThemeStore } from '@/stores/theme-store';
 import { SuperAdminTwoFactor } from '@/components/superadmin/two-factor';
 import { useConsoleSession } from '@/hooks/use-console-session';
+import { tr } from '@/lib/tr';
+import { useClientLanguage, LanguageSwitch } from '@/stores/language-store';
 
 export default function SuperAdminPage() {
+  useClientLanguage(); // EN / FR toggle, applied to tr() for this render
   const [token, setToken] = useState('');
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [email, setEmail] = useState('');
@@ -86,7 +89,7 @@ export default function SuperAdminPage() {
       await superAdminApi.updateTenant(token, tenant.id, { is_active: !tenant.is_active });
       const data = await superAdminApi.getTenants(token);
       setTenants(data);
-      setSuccess(`Broker "${tenant.name}" ${tenant.is_active ? 'disabled' : 'enabled'} successfully`);
+      setSuccess(tr(tenant.is_active ? 'Broker "{name}" disabled successfully' : 'Broker "{name}" enabled successfully', { name: tenant.name }));
       setTimeout(() => setSuccess(''), 3000);
     } catch (err: any) {
       setError(err.message);
@@ -109,7 +112,7 @@ export default function SuperAdminPage() {
       await superAdminApi.createTenant(token, { ...newTenant, plan_id: newTenant.plan_id || undefined });
       const data = await superAdminApi.getTenants(token);
       setTenants(data);
-      setSuccess('Broker created successfully!');
+      setSuccess(tr('Broker created successfully!'));
       setTimeout(() => setSuccess(''), 3000);
       setTab('tenants');
       setNewTenant({ name: '', domain: '', slug: '', execution_mode: 'B_BOOK', admin_email: '', admin_password: '', admin_name: '', plan_id: '', trial: true });
@@ -140,10 +143,10 @@ export default function SuperAdminPage() {
           </div>
           <div className="relative z-10 space-y-4">
             <h2 className="text-2xl font-bold leading-tight">
-              Platform<br /><span className="text-purple-400">Control Center</span>
+              {tr('Platform')}<br /><span className="text-purple-400">{tr('Control Center')}</span>
             </h2>
             <p className="sidebar-muted text-sm leading-relaxed max-w-sm">
-              Manage brokers, monitor system health, and configure the entire platform from a single dashboard.
+              {tr('Manage brokers, monitor system health, and configure the entire platform from a single dashboard.')}
             </p>
           </div>
           <div className="relative z-10">
@@ -154,24 +157,27 @@ export default function SuperAdminPage() {
         {/* Login */}
         <div className="flex-1 flex items-center justify-center p-6">
           <div className="w-full max-w-sm">
+            <div className="flex justify-end mb-4">
+              <LanguageSwitch />
+            </div>
             <div className="hidden lg:block mb-8">
               <h1 className="text-2xl font-bold text-foreground">SuperAdmin</h1>
-              <p className="text-sm text-muted-foreground mt-1">Platform-level administration</p>
+              <p className="text-sm text-muted-foreground mt-1">{tr('Platform-level administration')}</p>
             </div>
             <form onSubmit={handleLogin} className="space-y-4">
               <div>
-                <label className="text-xs text-muted-foreground font-medium block mb-1.5">Email</label>
+                <label className="text-xs text-muted-foreground font-medium block mb-1.5">{tr('Email')}</label>
                 <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required
                   className="w-full bg-card border border-border rounded-lg text-sm px-3.5 py-2.5 text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition" />
               </div>
               <div>
-                <label className="text-xs text-muted-foreground font-medium block mb-1.5">Password</label>
+                <label className="text-xs text-muted-foreground font-medium block mb-1.5">{tr('Password')}</label>
                 <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required
                   className="w-full bg-card border border-border rounded-lg text-sm px-3.5 py-2.5 text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition" />
               </div>
               {needsCode && (
                 <div>
-                  <label htmlFor="sa-login-code" className="text-xs text-muted-foreground font-medium block mb-1.5">2FA code or backup code</label>
+                  <label htmlFor="sa-login-code" className="text-xs text-muted-foreground font-medium block mb-1.5">{tr('2FA code or backup code')}</label>
                   <input id="sa-login-code" autoFocus autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value.trim())} required
                     className="w-full bg-card border border-border rounded-lg text-sm px-3.5 py-2.5 text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition tracking-widest" />
                 </div>
@@ -179,7 +185,7 @@ export default function SuperAdminPage() {
               {error && <div className="text-xs text-sell bg-sell/10 border border-sell/20 rounded-lg px-3.5 py-2.5">{error}</div>}
               <button type="submit"
                 className="w-full bg-gradient-to-r from-purple-500 to-blue-600 hover:from-purple-600 hover:to-blue-700 text-white font-semibold text-sm py-3 rounded-lg transition-all shadow-lg shadow-purple-500/25 active:scale-[0.98]">
-                Sign In
+                {tr('Sign In')}
               </button>
             </form>
           </div>
@@ -189,13 +195,13 @@ export default function SuperAdminPage() {
   }
 
   const TABS = [
-    { key: 'tenants' as const, label: 'Brokers', icon: 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4' },
-    { key: 'analytics' as const, label: 'Analytics', icon: 'M16 8v8m-4-5v5m-4-2v2m-2 4h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z' },
-    { key: 'billing' as const, label: 'Billing', icon: 'M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z' },
-    { key: 'monitoring' as const, label: 'Monitoring', icon: 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z' },
-    { key: 'audit' as const, label: 'Audit Log', icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z' },
-    { key: 'create' as const, label: 'New Broker', icon: 'M12 6v6m0 0v6m0-6h6m-6 0H6' },
-    { key: 'settings' as const, label: 'Settings', icon: 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z M15 12a3 3 0 11-6 0 3 3 0 016 0z' },
+    { key: 'tenants' as const, label: tr('Brokers'), icon: 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4' },
+    { key: 'analytics' as const, label: tr('Analytics'), icon: 'M16 8v8m-4-5v5m-4-2v2m-2 4h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z' },
+    { key: 'billing' as const, label: tr('Billing'), icon: 'M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z' },
+    { key: 'monitoring' as const, label: tr('Monitoring'), icon: 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z' },
+    { key: 'audit' as const, label: tr('Audit Log'), icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z' },
+    { key: 'create' as const, label: tr('New Broker'), icon: 'M12 6v6m0 0v6m0-6h6m-6 0H6' },
+    { key: 'settings' as const, label: tr('Settings'), icon: 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z M15 12a3 3 0 11-6 0 3 3 0 016 0z' },
   ];
 
   const totalUsers = tenants.reduce((sum: number, t: any) => sum + (t.user_count || 0), 0);
@@ -235,14 +241,17 @@ export default function SuperAdminPage() {
           ))}
         </nav>
 
-        <div className="px-3 py-3 sidebar-border border-t space-y-1">
+        <div className="px-3 py-3 sidebar-border border-t space-y-2">
+          <div className="flex justify-center">
+            <LanguageSwitch />
+          </div>
           <ThemeToggle />
           <button onClick={() => { session.clear(); setToken(''); setIsLoggedIn(false); }}
             className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[11px] text-red-400/70 hover:text-red-400 hover:bg-red-500/10 transition-colors">
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
             </svg>
-            Sign Out
+            {tr('Sign Out')}
           </button>
         </div>
       </div>
@@ -253,17 +262,17 @@ export default function SuperAdminPage() {
           <div className="mb-8">
             <h1 className="text-2xl font-bold text-foreground">{TABS.find(t => t.key === tab)?.label}</h1>
             <p className="text-sm text-muted-foreground mt-1">
-              {tab === 'tenants' && 'All registered brokers on the platform'}
-              {tab === 'monitoring' && 'System health and performance metrics'}
-              {tab === 'create' && 'Register a new broker on the platform'}
-              {tab === 'settings' && 'Platform configuration and defaults'}
+              {tab === 'tenants' && tr('All registered brokers on the platform')}
+              {tab === 'monitoring' && tr('System health and performance metrics')}
+              {tab === 'create' && tr('Register a new broker on the platform')}
+              {tab === 'settings' && tr('Platform configuration and defaults')}
             </p>
           </div>
 
           {!twoFactorOn && tab !== 'settings' && (
             <div role="status" className="mb-6 flex flex-wrap items-center justify-between gap-3 text-sm text-sell bg-sell/10 border border-sell/20 rounded-lg px-4 py-3">
-              <span>Two-factor authentication is not enabled on this superadmin account.</span>
-              <button type="button" onClick={() => setTab('settings')} className="font-semibold underline">Enable it in Settings</button>
+              <span>{tr('Two-factor authentication is not enabled on this superadmin account.')}</span>
+              <button type="button" onClick={() => setTab('settings')} className="font-semibold underline">{tr('Enable it in Settings')}</button>
             </div>
           )}
           {success && (
@@ -279,19 +288,19 @@ export default function SuperAdminPage() {
               {/* Summary cards */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="bg-card rounded-xl border border-border p-4">
-                  <div className="text-xs text-muted-foreground font-medium">Total Brokers</div>
+                  <div className="text-xs text-muted-foreground font-medium">{tr('Total Brokers')}</div>
                   <div className="text-xl font-bold price-value mt-1">{tenants.length}</div>
-                  <div className="text-[10px] text-muted-foreground mt-0.5">{activeBrokers.length} active</div>
+                  <div className="text-[10px] text-muted-foreground mt-0.5">{tr('{n} active', { n: activeBrokers.length })}</div>
                 </div>
                 <div className="bg-card rounded-xl border border-border p-4">
-                  <div className="text-xs text-muted-foreground font-medium">Total Users</div>
+                  <div className="text-xs text-muted-foreground font-medium">{tr('Total Users')}</div>
                   <div className="text-xl font-bold price-value mt-1">{totalUsers.toLocaleString()}</div>
-                  <div className="text-[10px] text-muted-foreground mt-0.5">across all brokers</div>
+                  <div className="text-[10px] text-muted-foreground mt-0.5">{tr('across all brokers')}</div>
                 </div>
                 <div className="bg-card rounded-xl border border-border p-4">
-                  <div className="text-xs text-muted-foreground font-medium">Total Balance</div>
+                  <div className="text-xs text-muted-foreground font-medium">{tr('Total Balance')}</div>
                   <div className="text-xl font-bold price-value mt-1">${(totalBalance / 100).toLocaleString(undefined, { minimumFractionDigits: 2 })}</div>
-                  <div className="text-[10px] text-muted-foreground mt-0.5">platform-wide</div>
+                  <div className="text-[10px] text-muted-foreground mt-0.5">{tr('platform-wide')}</div>
                 </div>
               </div>
 
@@ -300,13 +309,13 @@ export default function SuperAdminPage() {
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-border bg-secondary/30">
-                      <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Name</th>
-                      <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Slug</th>
-                      <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Mode</th>
-                      <th className="text-center px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Users</th>
-                      <th className="text-right px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Balance</th>
-                      <th className="text-center px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Status</th>
-                      <th className="text-center px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Actions</th>
+                      <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{tr('Name')}</th>
+                      <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{tr('Slug')}</th>
+                      <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{tr('Mode')}</th>
+                      <th className="text-center px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{tr('Users')}</th>
+                      <th className="text-right px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{tr('Balance')}</th>
+                      <th className="text-center px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{tr('Status')}</th>
+                      <th className="text-center px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{tr('Actions')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -328,7 +337,7 @@ export default function SuperAdminPage() {
                         <td className="px-4 py-3 text-center">
                           <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${
                             t.is_active ? 'bg-green-500/10 text-green-500' : 'bg-red-500/10 text-red-500'
-                          }`}>{t.is_active ? 'Active' : 'Inactive'}</span>
+                          }`}>{t.is_active ? tr('Active') : tr('Inactive')}</span>
                         </td>
                         <td className="px-4 py-3 text-center">
                           <div className="flex items-center justify-center gap-1.5">
@@ -351,7 +360,7 @@ export default function SuperAdminPage() {
                                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={t.is_active ? 'M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636' : 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z'} />
                                 </svg>
                               )}
-                              {t.is_active ? 'Disable' : 'Enable'}
+                              {t.is_active ? tr('Disable') : tr('Enable')}
                             </button>
                             <button
                               onClick={() => handleCopyId(t.id)}
@@ -360,14 +369,14 @@ export default function SuperAdminPage() {
                               <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={copiedId === t.id ? 'M5 13l4 4L19 7' : 'M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z'} />
                               </svg>
-                              {copiedId === t.id ? 'Copied' : 'Copy ID'}
+                              {copiedId === t.id ? tr('Copied') : tr('Copy ID')}
                             </button>
                           </div>
                         </td>
                       </tr>
                     ))}
                     {tenants.length === 0 && (
-                      <tr><td colSpan={7} className="text-center py-12 text-muted-foreground">No brokers registered</td></tr>
+                      <tr><td colSpan={7} className="text-center py-12 text-muted-foreground">{tr('No brokers registered')}</td></tr>
                     )}
                   </tbody>
                 </table>
@@ -389,7 +398,7 @@ export default function SuperAdminPage() {
                     </div>
                   </div>
                   <div className="text-2xl font-bold price-value">{monitoring.total_tenants}</div>
-                  <div className="text-xs text-muted-foreground mt-1">Total Brokers</div>
+                  <div className="text-xs text-muted-foreground mt-1">{tr('Total Brokers')}</div>
                 </div>
 
                 <div className="bg-card rounded-xl border border-border p-5">
@@ -401,7 +410,7 @@ export default function SuperAdminPage() {
                     </div>
                   </div>
                   <div className="text-2xl font-bold price-value">{totalUsers.toLocaleString()}</div>
-                  <div className="text-xs text-muted-foreground mt-1">Total Users</div>
+                  <div className="text-xs text-muted-foreground mt-1">{tr('Total Users')}</div>
                 </div>
 
                 <div className="bg-card rounded-xl border border-border p-5">
@@ -413,11 +422,11 @@ export default function SuperAdminPage() {
                     </div>
                     <div className="flex items-center gap-1.5">
                       <div className="w-1.5 h-1.5 rounded-full bg-green-500 pulse-live" />
-                      <span className="text-[10px] text-green-500 font-medium">ONLINE</span>
+                      <span className="text-[10px] text-green-500 font-medium">{tr('ONLINE')}</span>
                     </div>
                   </div>
                   <div className="text-2xl font-bold price-value">{formatUptime(monitoring.uptime)}</div>
-                  <div className="text-xs text-muted-foreground mt-1">Server Uptime</div>
+                  <div className="text-xs text-muted-foreground mt-1">{tr('Server Uptime')}</div>
                 </div>
 
                 <div className="bg-card rounded-xl border border-border p-5">
@@ -429,7 +438,7 @@ export default function SuperAdminPage() {
                     </div>
                   </div>
                   <div className="text-2xl font-bold price-value">{formatUptime(monitoring.uptime)}</div>
-                  <div className="text-xs text-muted-foreground mt-1">Since Last Restart</div>
+                  <div className="text-xs text-muted-foreground mt-1">{tr('Since Last Restart')}</div>
                 </div>
               </div>
 
@@ -443,7 +452,7 @@ export default function SuperAdminPage() {
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
                         </svg>
                       </div>
-                      <span className="text-sm font-semibold text-foreground">Memory Usage</span>
+                      <span className="text-sm font-semibold text-foreground">{tr('Memory Usage')}</span>
                     </div>
                     <span className="text-xs font-mono text-muted-foreground">
                       {(monitoring.memory?.heapUsed / 1024 / 1024).toFixed(0)} / {(monitoring.memory?.heapTotal / 1024 / 1024).toFixed(0)} MB
@@ -455,7 +464,7 @@ export default function SuperAdminPage() {
                     }} />
                   </div>
                   <div className="text-[10px] text-muted-foreground mt-2">
-                    {Math.round((monitoring.memory?.heapUsed / monitoring.memory?.heapTotal) * 100)}% used - RSS: {(monitoring.memory?.rss / 1024 / 1024).toFixed(0)} MB
+                    {tr('{used}% used - RSS: {rss} MB', { used: Math.round((monitoring.memory?.heapUsed / monitoring.memory?.heapTotal) * 100), rss: (monitoring.memory?.rss / 1024 / 1024).toFixed(0) })}
                   </div>
                 </div>
 
@@ -467,10 +476,10 @@ export default function SuperAdminPage() {
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
                         </svg>
                       </div>
-                      <span className="text-sm font-semibold text-foreground">CPU / External Memory</span>
+                      <span className="text-sm font-semibold text-foreground">{tr('CPU / External Memory')}</span>
                     </div>
                     <span className="text-xs font-mono text-muted-foreground">
-                      {(monitoring.memory?.external / 1024 / 1024).toFixed(1)} MB ext
+                      {tr('{ext} MB ext', { ext: (monitoring.memory?.external / 1024 / 1024).toFixed(1) })}
                     </span>
                   </div>
                   <div className="h-3 rounded-full bg-secondary overflow-hidden">
@@ -479,7 +488,7 @@ export default function SuperAdminPage() {
                     }} />
                   </div>
                   <div className="text-[10px] text-muted-foreground mt-2">
-                    External memory relative to heap total
+                    {tr('External memory relative to heap total')}
                   </div>
                 </div>
               </div>
@@ -488,30 +497,30 @@ export default function SuperAdminPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 {/* System info */}
                 <div className="bg-card rounded-xl border border-border p-5">
-                  <h3 className="text-sm font-semibold text-foreground mb-4">System Information</h3>
+                  <h3 className="text-sm font-semibold text-foreground mb-4">{tr('System Information')}</h3>
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs text-muted-foreground">Node.js Version</span>
+                      <span className="text-xs text-muted-foreground">{tr('Node.js Version')}</span>
                       <span className="text-xs font-mono text-foreground">{monitoring.node_version || process.env.NODE_VERSION || 'v20.x'}</span>
                     </div>
                     <div className="border-t border-border/50" />
                     <div className="flex items-center justify-between">
-                      <span className="text-xs text-muted-foreground">Platform</span>
+                      <span className="text-xs text-muted-foreground">{tr('Platform')}</span>
                       <span className="text-xs font-mono text-foreground">{monitoring.platform || 'linux-x64'}</span>
                     </div>
                     <div className="border-t border-border/50" />
                     <div className="flex items-center justify-between">
-                      <span className="text-xs text-muted-foreground">Environment</span>
+                      <span className="text-xs text-muted-foreground">{tr('Environment')}</span>
                       <span className="text-xs font-mono text-foreground">{monitoring.environment || 'production'}</span>
                     </div>
                     <div className="border-t border-border/50" />
                     <div className="flex items-center justify-between">
-                      <span className="text-xs text-muted-foreground">Heap Total</span>
+                      <span className="text-xs text-muted-foreground">{tr('Heap Total')}</span>
                       <span className="text-xs font-mono text-foreground">{(monitoring.memory?.heapTotal / 1024 / 1024).toFixed(0)} MB</span>
                     </div>
                     <div className="border-t border-border/50" />
                     <div className="flex items-center justify-between">
-                      <span className="text-xs text-muted-foreground">RSS Memory</span>
+                      <span className="text-xs text-muted-foreground">{tr('RSS Memory')}</span>
                       <span className="text-xs font-mono text-foreground">{(monitoring.memory?.rss / 1024 / 1024).toFixed(0)} MB</span>
                     </div>
                   </div>
@@ -519,7 +528,7 @@ export default function SuperAdminPage() {
 
                 {/* Active brokers list */}
                 <div className="bg-card rounded-xl border border-border p-5">
-                  <h3 className="text-sm font-semibold text-foreground mb-4">Active Brokers ({activeBrokers.length})</h3>
+                  <h3 className="text-sm font-semibold text-foreground mb-4">{tr('Active Brokers ({n})', { n: activeBrokers.length })}</h3>
                   {activeBrokers.length > 0 ? (
                     <div className="space-y-2.5 max-h-[280px] overflow-y-auto">
                       {activeBrokers.map((t: any) => (
@@ -535,13 +544,13 @@ export default function SuperAdminPage() {
                           </div>
                           <div className="text-right">
                             <div className="text-xs font-semibold text-foreground">{t.user_count ?? 0}</div>
-                            <div className="text-[10px] text-muted-foreground">users</div>
+                            <div className="text-[10px] text-muted-foreground">{tr('users')}</div>
                           </div>
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <div className="text-center py-8 text-muted-foreground text-xs">No active brokers</div>
+                    <div className="text-center py-8 text-muted-foreground text-xs">{tr('No active brokers')}</div>
                   )}
                 </div>
               </div>
@@ -553,9 +562,9 @@ export default function SuperAdminPage() {
             <div className="bg-card rounded-xl border border-border p-6 max-w-lg">
               <form onSubmit={handleCreateTenant} className="space-y-5">
                 <div className="space-y-4">
-                  <h3 className="text-sm font-semibold text-foreground">Broker Details</h3>
+                  <h3 className="text-sm font-semibold text-foreground">{tr('Broker Details')}</h3>
                   <div>
-                    <label className="text-xs text-muted-foreground font-medium block mb-1.5">Broker Name</label>
+                    <label className="text-xs text-muted-foreground font-medium block mb-1.5">{tr('Broker Name')}</label>
                     <input value={newTenant.name} onChange={(e) => {
                       const name = e.target.value;
                       // Fill the slug from the name until the slug is edited by hand.
@@ -566,59 +575,59 @@ export default function SuperAdminPage() {
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="text-xs text-muted-foreground font-medium block mb-1.5">Slug <span className="opacity-60">(a-z, 0-9, _ or -)</span></label>
+                      <label className="text-xs text-muted-foreground font-medium block mb-1.5">{tr('Slug')} <span className="opacity-60">{tr('(a-z, 0-9, _ or -)')}</span></label>
                       <input value={newTenant.slug} onChange={(e) => setNewTenant({ ...newTenant, slug: e.target.value.toLowerCase() })} required placeholder="alphafx"
-                        pattern="[a-z0-9][a-z0-9_\-]{1,49}" title="2 to 50 characters: lowercase letters, digits, _ or -"
+                        pattern="[a-z0-9][a-z0-9_\-]{1,49}" title={tr('2 to 50 characters: lowercase letters, digits, _ or -')}
                         className="w-full bg-background border border-border rounded-lg text-sm px-3.5 py-2.5 text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:ring-2 focus:ring-primary/30 transition" />
                     </div>
                     <div>
-                      <label className="text-xs text-muted-foreground font-medium block mb-1.5">Domain <span className="opacity-60">(e.g. alphafx.com)</span></label>
+                      <label className="text-xs text-muted-foreground font-medium block mb-1.5">{tr('Domain')} <span className="opacity-60">{tr('(e.g. alphafx.com)')}</span></label>
                       <input value={newTenant.domain} onChange={(e) => setNewTenant({ ...newTenant, domain: e.target.value })} required placeholder="alphafx.com"
-                        title="The broker's host name, e.g. alphafx.com (https:// is removed automatically)"
+                        title={tr('The broker\'s host name, e.g. alphafx.com (https:// is removed automatically)')}
                         className="w-full bg-background border border-border rounded-lg text-sm px-3.5 py-2.5 text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:ring-2 focus:ring-primary/30 transition" />
                     </div>
                   </div>
                   <div>
-                    <label className="text-xs text-muted-foreground font-medium block mb-1.5">Execution Mode</label>
+                    <label className="text-xs text-muted-foreground font-medium block mb-1.5">{tr('Execution Mode')}</label>
                     <select value={newTenant.execution_mode} onChange={(e) => setNewTenant({ ...newTenant, execution_mode: e.target.value })}
                       className="w-full bg-background border border-border rounded-lg text-sm px-3.5 py-2.5 text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition">
-                      <option value="A_BOOK">A-Book (STP)</option>
-                      <option value="B_BOOK">B-Book (Market Maker)</option>
-                      <option value="B_BOOK_DEALER">B-Book + Dealer Desk</option>
+                      <option value="A_BOOK">{tr('A-Book (STP)')}</option>
+                      <option value="B_BOOK">{tr('B-Book (Market Maker)')}</option>
+                      <option value="B_BOOK_DEALER">{tr('B-Book + Dealer Desk')}</option>
                     </select>
                   </div>
                   <div>
-                    <label className="text-xs text-muted-foreground font-medium block mb-1.5">Plan (optional)</label>
+                    <label className="text-xs text-muted-foreground font-medium block mb-1.5">{tr('Plan (optional)')}</label>
                     <select value={newTenant.plan_id} onChange={(e) => setNewTenant({ ...newTenant, plan_id: e.target.value })}
                       className="w-full bg-background border border-border rounded-lg text-sm px-3.5 py-2.5 text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30">
-                      <option value="">No plan (unlimited, sandbox)</option>
-                      {plans.map((p: any) => <option key={p.id} value={p.id}>{p.name} — ${(p.price_cents / 100).toFixed(0)}/mo · {p.max_users} users · {p.max_instruments} instruments</option>)}
+                      <option value="">{tr('No plan (unlimited, sandbox)')}</option>
+                      {plans.map((p: any) => <option key={p.id} value={p.id}>{p.name} — ${(p.price_cents / 100).toFixed(0)}{tr('/mo')} · {p.max_users} {tr('users')} · {p.max_instruments} {tr('instruments')}</option>)}
                     </select>
                     {newTenant.plan_id && (
                       <label className="flex items-center gap-2 mt-2 text-xs text-muted-foreground">
                         <input type="checkbox" checked={newTenant.trial} onChange={(e) => setNewTenant({ ...newTenant, trial: e.target.checked })} className="accent-primary" />
-                        Start with a 14-day trial
+                        {tr('Start with a 14-day trial')}
                       </label>
                     )}
                   </div>
                 </div>
 
                 <div className="border-t border-border pt-5 space-y-4">
-                  <h3 className="text-sm font-semibold text-foreground">Admin Account</h3>
+                  <h3 className="text-sm font-semibold text-foreground">{tr('Admin Account')}</h3>
                   <div>
-                    <label className="text-xs text-muted-foreground font-medium block mb-1.5">Admin Name</label>
+                    <label className="text-xs text-muted-foreground font-medium block mb-1.5">{tr('Admin Name')}</label>
                     <input value={newTenant.admin_name} onChange={(e) => setNewTenant({ ...newTenant, admin_name: e.target.value })} required
                       className="w-full bg-background border border-border rounded-lg text-sm px-3.5 py-2.5 text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:ring-2 focus:ring-primary/30 transition" />
                   </div>
                   <div>
-                    <label className="text-xs text-muted-foreground font-medium block mb-1.5">Admin Email</label>
+                    <label className="text-xs text-muted-foreground font-medium block mb-1.5">{tr('Admin Email')}</label>
                     <input type="email" value={newTenant.admin_email} onChange={(e) => setNewTenant({ ...newTenant, admin_email: e.target.value })} required
                       className="w-full bg-background border border-border rounded-lg text-sm px-3.5 py-2.5 text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:ring-2 focus:ring-primary/30 transition" />
                   </div>
                   <div>
-                    <label className="text-xs text-muted-foreground font-medium block mb-1.5">Admin Password <span className="opacity-60">(min. 8 characters)</span></label>
+                    <label className="text-xs text-muted-foreground font-medium block mb-1.5">{tr('Admin Password')} <span className="opacity-60">{tr('(min. 8 characters)')}</span></label>
                     <input type="password" value={newTenant.admin_password} onChange={(e) => setNewTenant({ ...newTenant, admin_password: e.target.value })} required minLength={8}
-                      title="At least 8 characters"
+                      title={tr('At least 8 characters')}
                       className="w-full bg-background border border-border rounded-lg text-sm px-3.5 py-2.5 text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:ring-2 focus:ring-primary/30 transition" />
                   </div>
                 </div>
@@ -627,7 +636,7 @@ export default function SuperAdminPage() {
 
                 <button type="submit"
                   className="w-full bg-gradient-to-r from-purple-500 to-blue-600 hover:from-purple-600 hover:to-blue-700 text-white font-semibold text-sm py-3 rounded-lg transition-all shadow-lg shadow-purple-500/25 active:scale-[0.98]">
-                  Create Broker
+                  {tr('Create Broker')}
                 </button>
               </form>
             </div>
@@ -639,24 +648,24 @@ export default function SuperAdminPage() {
               <SuperAdminTwoFactor token={token} />
               {/* Platform config */}
               <div className="bg-card rounded-xl border border-border p-6">
-                <h3 className="text-sm font-semibold text-foreground mb-5">Platform Configuration</h3>
+                <h3 className="text-sm font-semibold text-foreground mb-5">{tr('Platform Configuration')}</h3>
                 <div className="space-y-4">
                   <div>
-                    <label className="text-xs text-muted-foreground font-medium block mb-1.5">Platform Name</label>
+                    <label className="text-xs text-muted-foreground font-medium block mb-1.5">{tr('Platform Name')}</label>
                     <input value={settings.platform_name} onChange={(e) => setSettings({ ...settings, platform_name: e.target.value })}
                       className="w-full bg-background border border-border rounded-lg text-sm px-3.5 py-2.5 text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition" />
                   </div>
                   <div>
-                    <label className="text-xs text-muted-foreground font-medium block mb-1.5">Default Execution Mode</label>
+                    <label className="text-xs text-muted-foreground font-medium block mb-1.5">{tr('Default Execution Mode')}</label>
                     <select value={settings.default_execution_mode} onChange={(e) => setSettings({ ...settings, default_execution_mode: e.target.value })}
                       className="w-full bg-background border border-border rounded-lg text-sm px-3.5 py-2.5 text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition">
-                      <option value="A_BOOK">A-Book (STP)</option>
-                      <option value="B_BOOK">B-Book (Market Maker)</option>
-                      <option value="B_BOOK_DEALER">B-Book + Dealer Desk</option>
+                      <option value="A_BOOK">{tr('A-Book (STP)')}</option>
+                      <option value="B_BOOK">{tr('B-Book (Market Maker)')}</option>
+                      <option value="B_BOOK_DEALER">{tr('B-Book + Dealer Desk')}</option>
                     </select>
                   </div>
                   <div>
-                    <label className="text-xs text-muted-foreground font-medium block mb-1.5">Max Leverage</label>
+                    <label className="text-xs text-muted-foreground font-medium block mb-1.5">{tr('Max Leverage')}</label>
                     <select value={settings.max_leverage} onChange={(e) => setSettings({ ...settings, max_leverage: e.target.value })}
                       className="w-full bg-background border border-border rounded-lg text-sm px-3.5 py-2.5 text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition">
                       <option value="100">1:100</option>
@@ -667,17 +676,17 @@ export default function SuperAdminPage() {
                     </select>
                   </div>
                   <div>
-                    <label className="text-xs text-muted-foreground font-medium block mb-1.5">JWT Token Expiry</label>
+                    <label className="text-xs text-muted-foreground font-medium block mb-1.5">{tr('JWT Token Expiry')}</label>
                     <input value={settings.jwt_expiry} readOnly
                       className="w-full bg-background border border-border rounded-lg text-sm px-3.5 py-2.5 text-muted-foreground cursor-not-allowed focus:outline-none transition" />
-                    <p className="text-[10px] text-muted-foreground mt-1">Configured via environment variable JWT_EXPIRY</p>
+                    <p className="text-[10px] text-muted-foreground mt-1">{tr('Configured via environment variable JWT_EXPIRY')}</p>
                   </div>
                 </div>
               </div>
 
               {/* Runtime config display */}
               <div className="bg-card rounded-xl border border-border p-6">
-                <h3 className="text-sm font-semibold text-foreground mb-5">Runtime Configuration</h3>
+                <h3 className="text-sm font-semibold text-foreground mb-5">{tr('Runtime Configuration')}</h3>
                 <div className="space-y-2.5">
                   {[
                     { label: 'Database', value: 'PostgreSQL 16 (multi-tenant)', color: 'text-blue-400' },
@@ -690,7 +699,7 @@ export default function SuperAdminPage() {
                     { label: 'Logging', value: 'Pino (structured)', color: 'text-orange-400' },
                   ].map((item) => (
                     <div key={item.label} className="flex items-center justify-between py-2 px-3 rounded-lg bg-secondary/20">
-                      <span className="text-xs text-muted-foreground">{item.label}</span>
+                      <span className="text-xs text-muted-foreground">{tr(item.label)}</span>
                       <span className={`text-xs font-mono font-medium ${item.color}`}>{item.value}</span>
                     </div>
                   ))}
@@ -699,23 +708,23 @@ export default function SuperAdminPage() {
 
               {/* Platform stats */}
               <div className="bg-card rounded-xl border border-border p-6">
-                <h3 className="text-sm font-semibold text-foreground mb-5">Platform Overview</h3>
+                <h3 className="text-sm font-semibold text-foreground mb-5">{tr('Platform Overview')}</h3>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                   <div className="text-center p-3 rounded-lg bg-secondary/20">
                     <div className="text-lg font-bold price-value">{tenants.length}</div>
-                    <div className="text-[10px] text-muted-foreground mt-0.5">Brokers</div>
+                    <div className="text-[10px] text-muted-foreground mt-0.5">{tr('Brokers')}</div>
                   </div>
                   <div className="text-center p-3 rounded-lg bg-secondary/20">
                     <div className="text-lg font-bold price-value">{activeBrokers.length}</div>
-                    <div className="text-[10px] text-muted-foreground mt-0.5">Active</div>
+                    <div className="text-[10px] text-muted-foreground mt-0.5">{tr('Active')}</div>
                   </div>
                   <div className="text-center p-3 rounded-lg bg-secondary/20">
                     <div className="text-lg font-bold price-value">{totalUsers.toLocaleString()}</div>
-                    <div className="text-[10px] text-muted-foreground mt-0.5">Users</div>
+                    <div className="text-[10px] text-muted-foreground mt-0.5">{tr('Users')}</div>
                   </div>
                   <div className="text-center p-3 rounded-lg bg-secondary/20">
                     <div className="text-lg font-bold price-value">{monitoring ? formatUptime(monitoring.uptime) : '--'}</div>
-                    <div className="text-[10px] text-muted-foreground mt-0.5">Uptime</div>
+                    <div className="text-[10px] text-muted-foreground mt-0.5">{tr('Uptime')}</div>
                   </div>
                 </div>
               </div>
@@ -727,19 +736,19 @@ export default function SuperAdminPage() {
               {/* Summary cards */}
               <div className="grid grid-cols-4 gap-4">
                 <div className="bg-card border border-border rounded-xl p-4">
-                  <div className="text-[10px] text-muted-foreground uppercase tracking-wider">Total Revenue</div>
-                  <div className="text-2xl font-bold mt-1">${(analytics.reduce((s, a) => s + (a.plan_price_cents || 0), 0) / 100).toLocaleString()}<span className="text-sm text-muted-foreground">/mo</span></div>
+                  <div className="text-[10px] text-muted-foreground uppercase tracking-wider">{tr('Total Revenue')}</div>
+                  <div className="text-2xl font-bold mt-1">${(analytics.reduce((s, a) => s + (a.plan_price_cents || 0), 0) / 100).toLocaleString()}<span className="text-sm text-muted-foreground">{tr('/mo')}</span></div>
                 </div>
                 <div className="bg-card border border-border rounded-xl p-4">
-                  <div className="text-[10px] text-muted-foreground uppercase tracking-wider">Total Users</div>
+                  <div className="text-[10px] text-muted-foreground uppercase tracking-wider">{tr('Total Users')}</div>
                   <div className="text-2xl font-bold mt-1">{analytics.reduce((s, a) => s + a.users, 0).toLocaleString()}</div>
                 </div>
                 <div className="bg-card border border-border rounded-xl p-4">
-                  <div className="text-[10px] text-muted-foreground uppercase tracking-wider">Open Positions</div>
+                  <div className="text-[10px] text-muted-foreground uppercase tracking-wider">{tr('Open Positions')}</div>
                   <div className="text-2xl font-bold mt-1">{analytics.reduce((s, a) => s + a.open_positions, 0).toLocaleString()}</div>
                 </div>
                 <div className="bg-card border border-border rounded-xl p-4">
-                  <div className="text-[10px] text-muted-foreground uppercase tracking-wider">Total Balance</div>
+                  <div className="text-[10px] text-muted-foreground uppercase tracking-wider">{tr('Total Balance')}</div>
                   <div className="text-2xl font-bold mt-1">${(analytics.reduce((s, a) => s + parseInt(a.total_balance_cents || '0'), 0) / 100).toLocaleString()}</div>
                 </div>
               </div>
@@ -747,20 +756,20 @@ export default function SuperAdminPage() {
               {/* Per-broker analytics table */}
               <div className="bg-card border border-border rounded-xl overflow-hidden">
                 <div className="px-5 py-3 border-b border-border">
-                  <h3 className="text-sm font-bold">Broker Analytics</h3>
+                  <h3 className="text-sm font-bold">{tr('Broker Analytics')}</h3>
                 </div>
                 <table className="w-full text-[12px]">
                   <thead>
                     <tr className="text-muted-foreground text-left border-b border-border/50">
-                      <th className="px-4 py-2.5 font-medium">Broker</th>
-                      <th className="px-3 py-2.5 font-medium">Mode</th>
-                      <th className="px-3 py-2.5 font-medium">Plan</th>
-                      <th className="px-3 py-2.5 font-medium text-right">Users</th>
-                      <th className="px-3 py-2.5 font-medium text-right">Balance</th>
-                      <th className="px-3 py-2.5 font-medium text-right">Open</th>
-                      <th className="px-3 py-2.5 font-medium text-right">Closed</th>
-                      <th className="px-3 py-2.5 font-medium text-right">Broker P&L</th>
-                      <th className="px-3 py-2.5 font-medium text-right">Status</th>
+                      <th className="px-4 py-2.5 font-medium">{tr('Broker')}</th>
+                      <th className="px-3 py-2.5 font-medium">{tr('Mode')}</th>
+                      <th className="px-3 py-2.5 font-medium">{tr('Plan')}</th>
+                      <th className="px-3 py-2.5 font-medium text-right">{tr('Users')}</th>
+                      <th className="px-3 py-2.5 font-medium text-right">{tr('Balance')}</th>
+                      <th className="px-3 py-2.5 font-medium text-right">{tr('Open')}</th>
+                      <th className="px-3 py-2.5 font-medium text-right">{tr('Closed')}</th>
+                      <th className="px-3 py-2.5 font-medium text-right">{tr('Broker P&L')}</th>
+                      <th className="px-3 py-2.5 font-medium text-right">{tr('Status')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -784,7 +793,7 @@ export default function SuperAdminPage() {
                         </td>
                         <td className="px-3 py-2.5 text-right">
                           <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${a.is_active ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400'}`}>
-                            {a.is_active ? 'Active' : 'Disabled'}
+                            {a.is_active ? tr('Active') : tr('Disabled')}
                           </span>
                         </td>
                       </tr>
@@ -801,7 +810,7 @@ export default function SuperAdminPage() {
               {/* Plans */}
               <div className="bg-card border border-border rounded-xl overflow-hidden">
                 <div className="px-5 py-3 border-b border-border flex items-center justify-between">
-                  <h3 className="text-sm font-bold">Plans</h3>
+                  <h3 className="text-sm font-bold">{tr('Plans')}</h3>
                 </div>
                 <div className="grid grid-cols-3 gap-4 p-5">
                   {plans.map((plan) => (
@@ -813,8 +822,8 @@ export default function SuperAdminPage() {
                         <span className="text-sm text-muted-foreground font-normal">/mo</span>
                       </div>
                       <div className="space-y-1.5 mt-3 text-[11px] text-muted-foreground">
-                        <div>Up to {plan.max_users.toLocaleString()} users</div>
-                        <div>Up to {plan.max_instruments} instruments</div>
+                        <div>{tr('Up to {n} users', { n: plan.max_users.toLocaleString() })}</div>
+                        <div>{tr('Up to {n} instruments', { n: plan.max_instruments })}</div>
                       </div>
                     </div>
                   ))}
@@ -824,56 +833,56 @@ export default function SuperAdminPage() {
               {/* Assign plan to broker */}
               <div className="bg-card border border-border rounded-xl overflow-hidden">
                 <div className="px-5 py-3 border-b border-border">
-                  <h3 className="text-sm font-bold">Assign Plan to Broker</h3>
+                  <h3 className="text-sm font-bold">{tr('Assign Plan to Broker')}</h3>
                 </div>
                 <div className="p-5 flex gap-3 items-end">
                   <div className="flex-1">
-                    <label className="text-[10px] text-muted-foreground block mb-1">Broker</label>
+                    <label className="text-[10px] text-muted-foreground block mb-1">{tr('Broker')}</label>
                     <select value={assignPlan.tenant_id} onChange={(e) => setAssignPlan({ ...assignPlan, tenant_id: e.target.value })}
                       className="w-full bg-secondary/20 border border-border rounded-lg text-sm px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary/30">
-                      <option value="">Select broker...</option>
+                      <option value="">{tr('Select broker...')}</option>
                       {tenants.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
                     </select>
                   </div>
                   <div className="flex-1">
-                    <label className="text-[10px] text-muted-foreground block mb-1">Plan</label>
+                    <label className="text-[10px] text-muted-foreground block mb-1">{tr('Plan')}</label>
                     <select value={assignPlan.plan_id} onChange={(e) => setAssignPlan({ ...assignPlan, plan_id: e.target.value })}
                       className="w-full bg-secondary/20 border border-border rounded-lg text-sm px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary/30">
-                      <option value="">Select plan...</option>
-                      {plans.map((p) => <option key={p.id} value={p.id}>{p.name} (${(p.price_cents / 100)}/mo)</option>)}
+                      <option value="">{tr('Select plan...')}</option>
+                      {plans.map((p) => <option key={p.id} value={p.id}>{p.name} (${(p.price_cents / 100)}{tr('/mo')})</option>)}
                     </select>
                   </div>
                   <label className="flex items-center gap-2 text-[11px]">
                     <input type="checkbox" checked={assignPlan.trial} onChange={(e) => setAssignPlan({ ...assignPlan, trial: e.target.checked })} />
-                    14-day trial
+                    {tr('14-day trial')}
                   </label>
                   <button
                     onClick={async () => {
                       if (!assignPlan.tenant_id || !assignPlan.plan_id) return;
                       try {
                         await superAdminApi.createSubscription(token, assignPlan);
-                        setSuccess('Plan assigned!'); setTimeout(() => setSuccess(''), 3000);
+                        setSuccess(tr('Plan assigned!')); setTimeout(() => setSuccess(''), 3000);
                         refreshData();
                       } catch (err: any) { setError(err.message); }
                     }}
                     className="px-4 py-2 bg-primary hover:bg-primary/90 text-white text-xs font-bold rounded-lg transition-colors"
-                  >Assign</button>
+                  >{tr('Assign')}</button>
                 </div>
               </div>
 
               {/* Invoices */}
               <div className="bg-card border border-border rounded-xl overflow-hidden">
                 <div className="px-5 py-3 border-b border-border">
-                  <h3 className="text-sm font-bold">Invoices</h3>
+                  <h3 className="text-sm font-bold">{tr('Invoices')}</h3>
                 </div>
                 <table className="w-full text-[12px]">
                   <thead>
                     <tr className="text-muted-foreground text-left border-b border-border/50">
-                      <th className="px-4 py-2.5 font-medium">Tenant</th>
-                      <th className="px-3 py-2.5 font-medium">Amount</th>
-                      <th className="px-3 py-2.5 font-medium">Period</th>
-                      <th className="px-3 py-2.5 font-medium">Status</th>
-                      <th className="px-3 py-2.5 font-medium">Actions</th>
+                      <th className="px-4 py-2.5 font-medium">{tr('Tenant')}</th>
+                      <th className="px-3 py-2.5 font-medium">{tr('Amount')}</th>
+                      <th className="px-3 py-2.5 font-medium">{tr('Period')}</th>
+                      <th className="px-3 py-2.5 font-medium">{tr('Status')}</th>
+                      <th className="px-3 py-2.5 font-medium">{tr('Actions')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -897,10 +906,10 @@ export default function SuperAdminPage() {
                                 try {
                                   await superAdminApi.markInvoicePaid(token, inv.id);
                                   refreshData();
-                                  setSuccess('Invoice marked as paid'); setTimeout(() => setSuccess(''), 3000);
+                                  setSuccess(tr('Invoice marked as paid')); setTimeout(() => setSuccess(''), 3000);
                                 } catch (err: any) { setError(err.message); }
                               }} className="text-[10px] px-2 py-1 bg-green-500/10 text-green-400 hover:bg-green-500/20 rounded-md font-medium">
-                                Mark Paid
+                                {tr('Mark Paid')}
                               </button>
                             )}
                           </td>
@@ -908,7 +917,7 @@ export default function SuperAdminPage() {
                       );
                     })}
                     {invoices.length === 0 && (
-                      <tr><td colSpan={5} className="px-4 py-6 text-center text-muted-foreground text-sm">No invoices yet</td></tr>
+                      <tr><td colSpan={5} className="px-4 py-6 text-center text-muted-foreground text-sm">{tr('No invoices yet')}</td></tr>
                     )}
                   </tbody>
                 </table>
@@ -920,17 +929,17 @@ export default function SuperAdminPage() {
           {tab === 'audit' && (
             <div className="bg-card border border-border rounded-xl overflow-hidden">
               <div className="px-5 py-3 border-b border-border flex items-center justify-between">
-                <h3 className="text-sm font-bold">Audit Log</h3>
-                <span className="text-[10px] text-muted-foreground">{auditLogs.length} entries</span>
+                <h3 className="text-sm font-bold">{tr('Audit Log')}</h3>
+                <span className="text-[10px] text-muted-foreground">{tr('{n} entries', { n: auditLogs.length })}</span>
               </div>
               <table className="w-full text-[12px]">
                 <thead>
                   <tr className="text-muted-foreground text-left border-b border-border/50">
-                    <th className="px-4 py-2.5 font-medium">Time</th>
-                    <th className="px-3 py-2.5 font-medium">Action</th>
-                    <th className="px-3 py-2.5 font-medium">Target</th>
-                    <th className="px-3 py-2.5 font-medium">Details</th>
-                    <th className="px-3 py-2.5 font-medium">IP</th>
+                    <th className="px-4 py-2.5 font-medium">{tr('Time')}</th>
+                    <th className="px-3 py-2.5 font-medium">{tr('Action')}</th>
+                    <th className="px-3 py-2.5 font-medium">{tr('Target')}</th>
+                    <th className="px-3 py-2.5 font-medium">{tr('Details')}</th>
+                    <th className="px-3 py-2.5 font-medium">{tr('IP')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -955,7 +964,7 @@ export default function SuperAdminPage() {
                     );
                   })}
                   {auditLogs.length === 0 && (
-                    <tr><td colSpan={5} className="px-4 py-6 text-center text-muted-foreground text-sm">No audit entries yet</td></tr>
+                    <tr><td colSpan={5} className="px-4 py-6 text-center text-muted-foreground text-sm">{tr('No audit entries yet')}</td></tr>
                   )}
                 </tbody>
               </table>
@@ -992,7 +1001,7 @@ function ThemeToggle() {
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
         </svg>
       )}
-      {theme === 'dark' ? 'Light Mode' : 'Dark Mode'}
+      {theme === 'dark' ? tr('Light Mode') : tr('Dark Mode')}
     </button>
   );
 }

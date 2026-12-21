@@ -19,8 +19,17 @@ name: tradexlabel-staging
 
 services:
   traefik:
-    image: traefik:v3.1
+    # v3.8+: v3.1's bundled Docker client negotiated API 1.24, which Docker
+    # 28+/29 daemons reject (minimum 1.40). Newer Traefik negotiates a
+    # supported version so the docker provider loads.
+    image: traefik:v3.8.3
     restart: unless-stopped
+    # Docker 28+/29 daemons reject the Traefik docker client's negotiated API
+    # floor (1.24) with "client version 1.24 is too old; minimum 1.40". Pin the
+    # client to an API version the daemon supports so the docker provider can
+    # load the router labels below (without it, no routers → no ACME cert).
+    environment:
+      - DOCKER_API_VERSION=1.44
     command:
       - --providers.docker=true
       - --providers.docker.exposedbydefault=false

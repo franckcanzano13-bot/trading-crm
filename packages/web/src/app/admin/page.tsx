@@ -358,7 +358,7 @@ export default function AdminPage() {
     transactions: 'Deposits and withdrawals history',
     billing: 'Your platform plan and invoices',
     team: 'Create and manage seller, retention and admin accounts',
-    permissions: 'Choose which pages each team member can open',
+    permissions: 'Choisissez les pages que chaque membre de l’équipe peut ouvrir',
   };
   const visibleTabs = TABS.filter((t) => canOpen(t.key));
   // Open the first page this account may see (e.g. a seller without Dashboard).

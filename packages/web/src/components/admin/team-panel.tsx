@@ -188,6 +188,39 @@ export function TeamTab({ token, tenantId, myId }: { token: string; tenantId: st
   );
 }
 
+/**
+ * French labels for the Permissions tab. The back-office console has no
+ * language toggle, and this broker's staff use it in French, so the labels are
+ * translated here (keyed by permission, independent of the English catalogue
+ * the server returns). Terms match the CRM (Prospects, Tâches, Vendeur…).
+ */
+const PERM_FR: Record<string, string> = {
+  'crm.dashboard': 'Tableau de bord',
+  'crm.pipeline': 'Pipeline',
+  'crm.leads': 'Prospects',
+  'crm.tasks': 'Tâches',
+  'crm.emails': 'Emails',
+  'crm.config': 'Configuration & marque',
+  'crm.affiliates': 'Affiliés',
+  'crm.retention': 'Bureau rétention (trades à issue choisie)',
+  'crm.reports': 'Rapports',
+  'admin.dashboard': 'Tableau de bord',
+  'admin.clients': 'Clients (KYC, blocage)',
+  'admin.instruments': 'Instruments (spreads)',
+  'admin.positions': 'Positions',
+  'admin.deposits': 'Dépôts (confirmer, créditer)',
+  'admin.withdrawals': 'Retraits (approuver)',
+  'admin.transactions': 'Transactions',
+  'admin.billing': 'Facturation (plan, Stripe)',
+  'admin.team': 'Équipe (créer & gérer les comptes)',
+  'admin.permissions': 'Permissions (attribuer les pages)',
+};
+const ROLE_FR: Record<StaffMember['role'], string> = { admin: 'Admin', seller: 'Vendeur', retention: 'Rétention' };
+/** The full French label (tooltip / aria), falling back to the server label. */
+const permFull = (key: string, fallback: string) => PERM_FR[key] ?? fallback;
+/** The French column label without any parenthetical detail. */
+const permShort = (key: string, fallback: string) => permFull(key, fallback).replace(/ \(.*\)$/, '');
+
 export function PermissionsTab({ token, tenantId }: { token: string; tenantId: string }) {
   const { team, setTeam, catalogue, error, setError } = useTeam(token, tenantId);
   const [draft, setDraft] = useState<Record<string, string[]>>({});
@@ -222,14 +255,15 @@ export function PermissionsTab({ token, tenantId }: { token: string; tenantId: s
     <div className="space-y-4">
       {error && <div className="border border-red-500/30 bg-red-500/10 text-red-400 rounded-xl px-4 py-3 text-sm">{error}</div>}
       <div className="text-xs text-muted-foreground bg-secondary/40 rounded-lg px-3 py-2">
-        Tick the pages each seller or retention account may open. Changes apply at once, even to people already signed in.
-        Admins have every page. Billing and the team are for admins only.
+        Cochez les pages que chaque compte vendeur ou rétention peut ouvrir. Les changements s’appliquent immédiatement,
+        même aux personnes déjà connectées. Les administrateurs ont accès à toutes les pages. Attention : accorder
+        « Équipe » ou « Permissions » permet à ce membre de gérer les comptes et d’attribuer des pages à son tour.
       </div>
       <div className="bg-card rounded-xl border border-border overflow-x-auto">
         <table className="text-sm min-w-full">
           <thead>
             <tr className="border-b border-border">
-              <th rowSpan={2} className="sticky left-0 z-10 bg-card text-left px-4 py-3 text-xs text-muted-foreground uppercase tracking-wider align-bottom">Team member</th>
+              <th rowSpan={2} className="sticky left-0 z-10 bg-card text-left px-4 py-3 text-xs text-muted-foreground uppercase tracking-wider align-bottom">Membre de l’équipe</th>
               {areas.map((a) => (
                 <th key={a.key} colSpan={a.perms.length} className="px-2 pt-3 text-xs text-muted-foreground uppercase tracking-wider border-l border-border">{a.title}</th>
               ))}
@@ -237,8 +271,8 @@ export function PermissionsTab({ token, tenantId }: { token: string; tenantId: s
             </tr>
             <tr className="border-b border-border">
               {areas.flatMap((a) => a.perms.map((p, i) => (
-                <th key={p.key} className={`px-2 pb-3 pt-1 text-[11px] font-medium text-muted-foreground whitespace-nowrap ${i === 0 ? 'border-l border-border' : ''}`} title={p.label}>
-                  {p.label.replace(/^.* · /, '').replace(/ \(.*\)$/, '')}
+                <th key={p.key} className={`px-2 pb-3 pt-1 text-[11px] font-medium text-muted-foreground whitespace-nowrap ${i === 0 ? 'border-l border-border' : ''}`} title={permFull(p.key, p.label)}>
+                  {permShort(p.key, p.label.replace(/^.* · /, ''))}
                 </th>
               )))}
             </tr>
@@ -248,11 +282,11 @@ export function PermissionsTab({ token, tenantId }: { token: string; tenantId: s
               <tr key={m.id} className={`border-b border-border/50 last:border-0 ${m.is_active ? '' : 'opacity-50'}`}>
                 <td className="sticky left-0 z-10 bg-card px-4 py-3">
                   <div className="font-medium whitespace-nowrap">{m.name}</div>
-                  <div className="text-xs text-muted-foreground whitespace-nowrap">{ROLE_LABEL[m.role]} · {m.email}</div>
+                  <div className="text-xs text-muted-foreground whitespace-nowrap">{ROLE_FR[m.role]} · {m.email}</div>
                 </td>
                 {areas.flatMap((a) => a.perms.map((p, i) => (
                   <td key={p.key} className={`text-center px-2 ${i === 0 ? 'border-l border-border' : ''}`}>
-                    <input type="checkbox" aria-label={`${m.name}: ${p.label}`} className="accent-primary w-4 h-4 cursor-pointer"
+                    <input type="checkbox" aria-label={`${m.name} : ${permFull(p.key, p.label)}`} className="accent-primary w-4 h-4 cursor-pointer"
                       checked={current(m).includes(p.key)} onChange={() => toggle(m, p.key)} />
                   </td>
                 )))}
@@ -260,14 +294,14 @@ export function PermissionsTab({ token, tenantId }: { token: string; tenantId: s
                   {dirty(m) ? (
                     <button type="button" disabled={saving === m.id} onClick={() => save(m)}
                       className="text-xs px-3 py-1.5 rounded-lg bg-primary text-primary-foreground font-semibold disabled:opacity-50">
-                      {saving === m.id ? 'Saving…' : 'Save'}
+                      {saving === m.id ? 'Enregistrement…' : 'Enregistrer'}
                     </button>
-                  ) : saved === m.id ? <span className="text-xs text-green-500">Saved</span> : null}
+                  ) : saved === m.id ? <span className="text-xs text-green-500">Enregistré</span> : null}
                 </td>
               </tr>
             ))}
             {staff.length === 0 && (
-              <tr><td colSpan={2 + (catalogue?.permissions.length ?? 0)} className="text-center py-8 text-muted-foreground">No seller or retention accounts yet: add them in Team.</td></tr>
+              <tr><td colSpan={2 + (catalogue?.permissions.length ?? 0)} className="text-center py-8 text-muted-foreground">Aucun compte vendeur ou rétention pour l’instant : ajoutez-les dans Équipe.</td></tr>
             )}
           </tbody>
         </table>

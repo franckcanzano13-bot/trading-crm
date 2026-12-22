@@ -50,6 +50,21 @@ export function Client360({ id, onBack }: { id: number; onBack: () => void }) {
 
   const flash = (ok: boolean, msg: string) => { setToast({ ok, msg }); window.setTimeout(() => setToast(null), 7000); };
 
+  // ── Click-to-call & contact (softphone / email / WhatsApp) ──
+  const telDigits = (c.phone || '').replace(/[^\d+]/g, '');
+  const waDigits = (c.phone || '').replace(/\D/g, '');
+  const doCall = () => {
+    if (telDigits) window.open(`sip:${telDigits}`, '_self');
+    flash(true, `Appel vers ${c.name} (${c.phone}) — ouverture du softphone. Pensez à journaliser l’appel.`);
+  };
+  const doEmail = () => { if (c.email) window.open(`mailto:${c.email}`, '_self'); };
+  const doChat = () => { if (waDigits) window.open(`https://wa.me/${waDigits}`, '_blank', 'noopener'); };
+  const CONTACT = [
+    { ic: 'phone', label: 'Appeler', color: '#22c55e', fn: doCall, title: c.phone },
+    { ic: 'mail', label: 'Email', color: '#3b82f6', fn: doEmail, title: c.email },
+    { ic: 'chat', label: 'Chat', color: '#8b5cf6', fn: doChat, title: 'WhatsApp' },
+  ];
+
   const doImpersonate = async () => {
     if (!live || !target) return;
     setBusy(true);
@@ -121,8 +136,8 @@ export function Client360({ id, onBack }: { id: number; onBack: () => void }) {
           </div>
           <div className="flex items-center gap-2">
             <div className="mr-1 flex flex-col items-center"><RiskMeter value={c.risk} size={52} /><span className="mt-1 text-[10px] text-muted-foreground">risque</span></div>
-            {[['phone', 'Appeler', '#22c55e'], ['mail', 'Email', '#3b82f6'], ['chat', 'Chat', '#8b5cf6']].map(([ic, l, col]) => (
-              <button key={l} className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-background px-3 py-2 text-sm font-medium transition-colors hover:bg-muted" style={{ color: col as string }}><Icon name={ic} size={15} />{l}</button>
+            {CONTACT.map((a) => (
+              <button key={a.label} onClick={a.fn} title={a.title} className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-background px-3 py-2 text-sm font-medium transition-colors hover:bg-muted" style={{ color: a.color }}><Icon name={a.ic} size={15} />{a.label}</button>
             ))}
             <button className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3.5 py-2 text-sm font-semibold text-primary-foreground shadow-sm transition-transform active:scale-95"><Icon name="dots" size={16} />Actions</button>
           </div>

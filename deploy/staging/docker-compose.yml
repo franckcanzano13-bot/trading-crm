@@ -144,6 +144,11 @@ services:
       ENCRYPTION_KEY: ${ENCRYPTION_KEY}
       LIVE_RATES_API_KEY: ${LIVE_RATES_API_KEY:-}
     command: ["node", "packages/server/dist/workers/position-monitor-worker.js"]
+    # Runs the api image but as a worker with no HTTP server, so the image's
+    # /api/v1/health HEALTHCHECK can never pass — disable it (this service has
+    # no routers and nothing depends_on it as healthy).
+    healthcheck:
+      disable: true
 
   web:
     image: ${IMAGE_BASE}/web:${IMAGE_TAG:-main}
@@ -178,9 +183,11 @@ services:
     environment:
       ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-http://localhost:9/}
     # alertmanager does not expand env vars itself; render the file at start.
+    # Use a literal @@TOKEN@@ placeholder and a '|' sed delimiter so neither the
+    # shell/compose '$' handling nor a '#' or '/' in the webhook URL can break it.
     entrypoint: ["/bin/sh", "-c"]
     command:
-      - sed "s#\${ALERT_WEBHOOK_URL}#$${ALERT_WEBHOOK_URL}#" /etc/alertmanager/alertmanager.tpl.yml > /tmp/alertmanager.yml && exec /bin/alertmanager --config.file=/tmp/alertmanager.yml
+      - sed "s|@@ALERT_WEBHOOK_URL@@|$${ALERT_WEBHOOK_URL}|g" /etc/alertmanager/alertmanager.tpl.yml > /tmp/alertmanager.yml && exec /bin/alertmanager --config.file=/tmp/alertmanager.yml
     volumes:
       - ./monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.tpl.yml:ro
 

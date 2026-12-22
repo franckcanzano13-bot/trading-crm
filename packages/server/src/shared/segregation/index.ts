@@ -109,6 +109,42 @@ export async function recordTradePnl(tx: TxClient, args: TradePnlArgs): Promise<
   });
 }
 
+interface BonusArgs {
+  tenantId: string;
+  accountId: string;
+  amountCents: bigint;     // positive
+  reference: string;       // e.g. `transaction:${id}`
+  description?: string;
+}
+
+/**
+ * Promotional bonus / credit — the broker funds money INTO the client's
+ * account, so it crosses the segregation boundary the same way a client win
+ * does: the client's trust pool rises, the broker operating pool falls by the
+ * same amount. Two rows, sum zero (conservation), so the drift check stays 0
+ * because account.balance and CLIENT_TRUST move together.
+ *
+ *   +amount CLIENT_TRUST,  -amount BROKER_OPERATING
+ */
+export async function recordBonus(tx: TxClient, args: BonusArgs): Promise<void> {
+  if (args.amountCents <= 0n) {
+    throw new Error('recordBonus: amount_cents must be positive');
+  }
+  const baseFields = {
+    tenant_id: args.tenantId,
+    account_id: args.accountId,
+    kind: 'BONUS',
+    reference: args.reference,
+    description: args.description ?? '',
+  };
+  await tx.clientFundsLedger.createMany({
+    data: [
+      { ...baseFields, pool: CLIENT_TRUST,     amount_cents: args.amountCents },
+      { ...baseFields, pool: BROKER_OPERATING, amount_cents: -args.amountCents },
+    ],
+  });
+}
+
 export interface PoolBalances {
   client_trust_cents: bigint;
   broker_operating_cents: bigint;

@@ -735,3 +735,30 @@ model DepositRequest {
   @@index([tenant_id, user_id])
   @@map("deposit_requests")
 }
+
+// Studio redesign (22 Dec 2026) — savings products a broker offers a client
+// (matches the competitor's "Create Saving Account"). v1 is a record only:
+// name, principal, annual interest rate and term. It does NOT move money out
+// of the trading account or touch the segregation ledger (so drift is never
+// affected); funding and interest accrual are a later sprint.
+model SavingsAccount {
+  id              String    @id @default(uuid())
+  tenant_id       String
+  user_id         String
+  account_id      String?
+  name            String    @default("")
+  principal_cents BigInt    @default(0)
+  interest_rate   Float     @default(0) // annual %, e.g. 8.5
+  term_days       Int?
+  status          String    @default("ACTIVE") // ACTIVE | CLOSED
+  note            String    @default("")
+  start_at        DateTime  @default(now())
+  end_at          DateTime?
+  created_by      String?
+  created_at      DateTime  @default(now())
+  closed_at       DateTime?
+
+  @@index([tenant_id, user_id])
+  @@index([tenant_id, status])
+  @@map("savings_accounts")
+}

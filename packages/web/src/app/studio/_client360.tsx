@@ -151,9 +151,9 @@ export function Client360({ id, onBack }: { id: number; onBack: () => void }) {
                   <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary"><Icon name="sparkles" size={18} /></span>
                   <div>
                     <p className="text-sm font-semibold text-primary">Analyse IA</p>
-                    <p className="mt-1 text-sm leading-relaxed text-foreground/90">{c.name.split(' ')[0]} est un <b>compte à fort potentiel</b> ({c.openPos} positions ouvertes, risque {c.risk}). Dépôt crypto <b>$4 000 en attente</b> depuis 10:40 — relancer pour la validation KYC avant exécution. Historique : intérêt marqué pour les actions US&nbsp;tech et la crypto. Meilleur créneau d'appel : 16&nbsp;h–18&nbsp;h.</p>
+                    <p className="mt-1 text-sm leading-relaxed text-foreground/90">{c.name.split(' ')[0]} est un <b>compte à fort potentiel</b> ({c.openPos} positions ouvertes, risque {c.risk}). Dépôt crypto <b>$4 000 en attente</b> depuis 10:40 — relancer pour la validation KYC avant exécution. Historique : intérêt marqué pour les actions US&nbsp;tech et la crypto. Meilleur créneau d’appel : 16&nbsp;h–18&nbsp;h.</p>
                     <div className="mt-2 flex gap-2">
-                      <button className="rounded-lg bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground">Générer un script d'appel</button>
+                      <button className="rounded-lg bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground">Générer un script d’appel</button>
                       <button className="rounded-lg border border-border px-2.5 py-1 text-xs font-medium text-muted-foreground hover:text-foreground">Suggérer une action</button>
                     </div>
                   </div>
@@ -232,7 +232,7 @@ export function Client360({ id, onBack }: { id: number; onBack: () => void }) {
           )}
 
           {tab === 'Documents' && (
-            <Panel><div className="flex flex-col items-center justify-center py-10 text-center text-muted-foreground"><Icon name="shield" size={28} /><p className="mt-2 text-sm">Aucun document KYC pour l'instant</p><button className="mt-3 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground">Demander les documents</button></div></Panel>
+            <Panel><div className="flex flex-col items-center justify-center py-10 text-center text-muted-foreground"><Icon name="shield" size={28} /><p className="mt-2 text-sm">Aucun document KYC pour l’instant</p><button className="mt-3 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground">Demander les documents</button></div></Panel>
           )}
         </div>
 
@@ -290,7 +290,7 @@ export function Client360({ id, onBack }: { id: number; onBack: () => void }) {
             ) : (
               <>
                 <div className="flex items-center gap-2.5"><span className="inline-flex h-9 w-9 items-center justify-center rounded-xl" style={{ background: '#10b98120', color: '#10b981' }}><Icon name="coins" size={18} /></span><div><h3 className="text-sm font-bold">Créer un compte épargne</h3><p className="text-[11px] text-muted-foreground">{target?.email}</p></div></div>
-                <label className="mt-4 block text-xs font-medium text-muted-foreground">Nom de l'offre</label>
+                <label className="mt-4 block text-xs font-medium text-muted-foreground">Nom de l’offre</label>
                 <input value={svName} onChange={(e) => setSvName(e.target.value)} className="mt-1 h-10 w-full rounded-xl border border-border bg-background px-3 text-sm outline-none ring-primary/30 focus:ring-2" />
                 <div className="mt-3 grid grid-cols-3 gap-2">
                   <div><label className="block text-xs font-medium text-muted-foreground">Capital $</label><input type="number" min={1} value={svPrincipal} onChange={(e) => setSvPrincipal(Number(e.target.value))} className="mt-1 h-10 w-full rounded-xl border border-border bg-background px-2 text-sm outline-none ring-primary/30 focus:ring-2" /></div>

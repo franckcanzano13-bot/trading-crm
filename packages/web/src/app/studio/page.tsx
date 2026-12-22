@@ -109,7 +109,7 @@ export default function StudioPage() {
             <div className="flex h-[60vh] flex-col items-center justify-center text-center">
               <span className="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10 text-primary"><Icon name="layers" size={30} /></span>
               <h2 className="mt-4 text-xl font-bold">{activeLabel}</h2>
-              <p className="mt-1 max-w-sm text-sm text-muted-foreground">Ce module s'appuie sur votre moteur back-office existant (leads, risque, dealer, RBAC). Maquette interactive disponible dans cette refonte.</p>
+              <p className="mt-1 max-w-sm text-sm text-muted-foreground">Ce module s’appuie sur votre moteur back-office existant (leads, risque, dealer, RBAC). Maquette interactive disponible dans cette refonte.</p>
             </div>
           )}
         </main>

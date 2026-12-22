@@ -1,0 +1,5 @@
+Email,First Name,Last Name,Phone,Country,KYC Status,Balance,Currency
+jane.doe@example.com,Jane,Doe,+33612345678,FR,Approved,"12,500.00",EUR
+john.smith@example.com,John,Smith,+447700900123,GB,Pending,3200.50,USD
+maria.garcia@example.com,Maria,Garcia,+34612000111,ES,Rejected,0,EUR
+sam.lee@example.com,Sam,Lee,+6598765432,SG,Verified,"1,000,000.00",USD

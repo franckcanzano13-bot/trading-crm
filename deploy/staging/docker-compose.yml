@@ -112,7 +112,9 @@ services:
       CORS_ALLOWED_ORIGINS: https://${STAGING_DOMAIN}
       RUN_AS_API_ONLY: "1"
       ENABLE_DEALER_MODULE: ${ENABLE_DEALER_MODULE:-0}
-      EXPOSE_API_DOCS: "1"
+      # EXPOSE_API_DOCS intentionally unset in prod: /api/docs (OpenAPI/Swagger)
+      # stays closed so the full endpoint map isn't handed to attackers. Set to
+      # "1" only on a gated/internal environment that needs the browsable docs.
       LIVE_RATES_API_KEY: ${LIVE_RATES_API_KEY:-}
       KYC_API_URL: ${KYC_API_URL:-}
       KYC_API_KEY: ${KYC_API_KEY:-}

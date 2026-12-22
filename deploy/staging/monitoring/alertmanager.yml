@@ -14,5 +14,5 @@ route:
 receivers:
   - name: ops-webhook
     webhook_configs:
-      - url: ${ALERT_WEBHOOK_URL}
+      - url: "@@ALERT_WEBHOOK_URL@@"
         send_resolved: true

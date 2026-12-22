@@ -1,0 +1,78 @@
+// Studio live bridge — reuses the broker-admin session already stored by the
+// /admin or /crm console (localStorage `tradexlabel-auth`, Zustand persist) so
+// the Studio's client actions hit the real API. No new auth: if there is no
+// admin session in this browser, the Studio stays in design-preview mode.
+
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || '';
+
+export interface StudioSession {
+  token: string;
+  tenantId: string;
+  role: string;
+  email: string;
+}
+
+function decodeJwt(token: string): Record<string, unknown> | null {
+  try {
+    const part = token.split('.')[1];
+    if (!part) return null;
+    const json = atob(part.replace(/-/g, '+').replace(/_/g, '/'));
+    return JSON.parse(json);
+  } catch {
+    return null;
+  }
+}
+
+/** The staff session from the shared auth store, or null in preview mode. */
+export function getSession(): StudioSession | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem('tradexlabel-auth');
+    if (!raw) return null;
+    const token: string | undefined = JSON.parse(raw)?.state?.token;
+    if (!token) return null;
+    const claims = decodeJwt(token);
+    const role = String(claims?.role ?? '');
+    const tenantId = claims?.tenantId ? String(claims.tenantId) : '';
+    if (!tenantId || !['admin', 'seller', 'retention'].includes(role)) return null;
+    return { token, tenantId, role, email: String(claims?.email ?? '') };
+  } catch {
+    return null;
+  }
+}
+
+async function call<T = any>(s: StudioSession, path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${API_BASE}${path}`, {
+    ...init,
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${s.token}`, 'X-Tenant-ID': s.tenantId, ...(init?.headers as Record<string, string>) },
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body?.error || `HTTP ${res.status}`);
+  return body as T;
+}
+
+export interface LiveClient { id: string; name: string; email: string; status?: string; kyc_status?: string; }
+
+export async function listClients(s: StudioSession): Promise<LiveClient[]> {
+  const body = await call<{ data?: LiveClient[] } | LiveClient[]>(s, '/api/v1/admin/clients');
+  const rows = Array.isArray(body) ? body : body.data ?? [];
+  return rows as LiveClient[];
+}
+
+export async function grantBonus(s: StudioSession, userId: string, amount: number, note: string) {
+  return call<{ data: { amount_cents: string; new_balance_cents: string } }>(s, `/api/v1/admin/clients/${userId}/bonus`, {
+    method: 'POST', body: JSON.stringify({ amount, note }),
+  });
+}
+
+export async function impersonate(s: StudioSession, userId: string) {
+  return call<{ data: { token: string; expires_in: string; user: { id: string; email: string; name: string } } }>(s, `/api/v1/admin/clients/${userId}/impersonate`, {
+    method: 'POST', body: '{}',
+  });
+}
+
+export async function createSavings(s: StudioSession, userId: string, body: { name: string; principal: number; interest_rate: number; term_days?: number; note?: string }) {
+  return call<{ data: { id: string } }>(s, `/api/v1/admin/clients/${userId}/savings`, {
+    method: 'POST', body: JSON.stringify(body),
+  });
+}

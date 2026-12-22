@@ -2,19 +2,20 @@
 import React from 'react';
 import { Panel, Icon, fmt, Avatar, Pill, RiskMeter, cn } from './_components';
 import { CLIENTS, DESKS, STATUS, C360_TIMELINE, C360_POSITIONS, type ActivityKind } from './_data';
+import { getSession, listClients, grantBonus, impersonate, createSavings, type StudioSession, type LiveClient } from './_api';
 
 const TACT: Record<string, { icon: string; color: string }> = {
   deposit: { icon: 'dollar', color: '#3b82f6' }, login: { icon: 'login', color: '#8b5cf6' },
   call: { icon: 'phone', color: '#22c55e' }, ftd: { icon: 'star', color: '#10b981' }, note: { icon: 'edit', color: '#f59e0b' },
 };
 
-const QUICK: { icon: string; label: string; hint?: string; color: string }[] = [
-  { icon: 'login', label: 'Connexion Trader Room', hint: 'audité', color: '#8b5cf6' },
-  { icon: 'users', label: 'Assigner agent / desk', color: '#3b82f6' },
-  { icon: 'gift', label: 'Donner un bonus', color: '#ec4899' },
-  { icon: 'coins', label: 'Créer compte épargne', color: '#10b981' },
-  { icon: 'layers', label: 'Créer contrat ICO', color: '#f59e0b' },
-  { icon: 'shieldcheck', label: 'Envoyer OTP / PIN', color: '#06b6d4' },
+const QUICK: { key: string; icon: string; label: string; hint?: string; color: string }[] = [
+  { key: 'impersonate', icon: 'login', label: 'Connexion Trader Room', hint: 'audité', color: '#8b5cf6' },
+  { key: 'assign', icon: 'users', label: 'Assigner agent / desk', color: '#3b82f6' },
+  { key: 'bonus', icon: 'gift', label: 'Donner un bonus', color: '#ec4899' },
+  { key: 'savings', icon: 'coins', label: 'Créer compte épargne', color: '#10b981' },
+  { key: 'ico', icon: 'layers', label: 'Créer contrat ICO', color: '#f59e0b' },
+  { key: 'otp', icon: 'shieldcheck', label: 'Envoyer OTP / PIN', color: '#06b6d4' },
 ];
 
 const TABS = ['Aperçu', 'Activité', 'Positions', 'Produits', 'Documents'] as const;
@@ -23,6 +24,73 @@ export function Client360({ id, onBack }: { id: number; onBack: () => void }) {
   const c = CLIENTS.find((x) => x.id === id) ?? CLIENTS[2];
   const [tab, setTab] = React.useState<typeof TABS[number]>('Aperçu');
   const d = DESKS[c.desk], st = STATUS[c.status];
+
+  // ── Live bridge: reuse the admin session from /admin to hit the real API ──
+  const [live, setLive] = React.useState<StudioSession | null>(null);
+  const [target, setTarget] = React.useState<LiveClient | null>(null);
+  const [toast, setToast] = React.useState<{ ok: boolean; msg: string } | null>(null);
+  const [modal, setModal] = React.useState<null | 'bonus' | 'savings'>(null);
+  const [busy, setBusy] = React.useState(false);
+  const [amount, setAmount] = React.useState(100);
+  const [note, setNote] = React.useState('');
+  const [svName, setSvName] = React.useState('Épargne 8%');
+  const [svPrincipal, setSvPrincipal] = React.useState(1000);
+  const [svRate, setSvRate] = React.useState(8);
+  const [svTerm, setSvTerm] = React.useState(90);
+
+  React.useEffect(() => {
+    const s = getSession();
+    if (!s) return;
+    setLive(s);
+    listClients(s).then((rows) => {
+      if (!rows.length) return;
+      setTarget(rows.find((r) => r.email === 'trader@demo.com') ?? rows[0]);
+    }).catch(() => {});
+  }, []);
+
+  const flash = (ok: boolean, msg: string) => { setToast({ ok, msg }); window.setTimeout(() => setToast(null), 7000); };
+
+  const doImpersonate = async () => {
+    if (!live || !target) return;
+    setBusy(true);
+    try {
+      const r = await impersonate(live, target.id);
+      await navigator.clipboard?.writeText(r.data.token).catch(() => {});
+      flash(true, `Session client générée pour ${r.data.user.email} — valide ${r.data.expires_in}, auditée. Token copié dans le presse-papier.`);
+    } catch (e) { flash(false, `Échec : ${(e as Error).message}`); }
+    setBusy(false);
+  };
+
+  const submitBonus = async () => {
+    if (!live || !target) return;
+    setBusy(true);
+    try {
+      const r = await grantBonus(live, target.id, amount, note);
+      flash(true, `Bonus de ${fmt.usd(amount)} crédité à ${target.email}. Nouveau solde : ${fmt.usd(Number(r.data.new_balance_cents) / 100)}.`);
+      setModal(null); setNote('');
+    } catch (e) { flash(false, `Échec : ${(e as Error).message}`); }
+    setBusy(false);
+  };
+
+  const submitSavings = async () => {
+    if (!live || !target) return;
+    setBusy(true);
+    try {
+      await createSavings(live, target.id, { name: svName, principal: svPrincipal, interest_rate: svRate, term_days: svTerm || undefined, note: '' });
+      flash(true, `Compte épargne « ${svName} » créé pour ${target.email} — ${svRate}%/an${svTerm ? `, ${svTerm} j` : ''}.`);
+      setModal(null);
+    } catch (e) { flash(false, `Échec : ${(e as Error).message}`); }
+    setBusy(false);
+  };
+
+  const dispatch = (key: string) => {
+    if (!live) { flash(false, 'Connectez-vous sur /admin (même navigateur) pour activer les actions live.'); return; }
+    if (!target) { flash(false, 'Client en cours de chargement…'); return; }
+    if (key === 'impersonate') return doImpersonate();
+    if (key === 'bonus') return setModal('bonus');
+    if (key === 'savings') return setModal('savings');
+    flash(false, 'Module bientôt disponible.');
+  };
   const kpis = [
     ['Solde CRM', fmt.usd(c.balance)], ['Équité', fmt.usd(c.equity)], ['Net déposé', fmt.usd(c.netDeposit)],
     ['FTD', c.status === 'new' || c.status === 'interested' ? '—' : '✓'], ['Agent', c.agent], ['KYC', c.kyc === 'verified' ? 'Vérifié' : c.kyc === 'pending' ? 'En attente' : 'Aucun'],
@@ -171,10 +239,15 @@ export function Client360({ id, onBack }: { id: number; onBack: () => void }) {
         {/* right rail */}
         <div className="space-y-4">
           <Panel>
-            <h3 className="text-sm font-semibold">Actions rapides</h3>
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-semibold">Actions rapides</h3>
+              {live
+                ? <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-500" title="Connecté à l'API — actions réelles"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />API · {target?.email ?? '…'}</span>
+                : <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground" title="Connectez-vous sur /admin pour activer">aperçu</span>}
+            </div>
             <div className="mt-3 space-y-1.5">
               {QUICK.map((a) => (
-                <button key={a.label} className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left text-sm transition-colors hover:bg-muted">
+                <button key={a.key} onClick={() => dispatch(a.key)} disabled={busy} className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left text-sm transition-colors hover:bg-muted disabled:opacity-50">
                   <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg" style={{ background: a.color + '1f', color: a.color }}><Icon name={a.icon} size={16} /></span>
                   <span className="flex-1 font-medium">{a.label}</span>
                   {a.hint && <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">{a.hint}</span>}
@@ -197,6 +270,53 @@ export function Client360({ id, onBack }: { id: number; onBack: () => void }) {
           </Panel>
         </div>
       </div>
+
+      {/* live action modal */}
+      {modal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={() => !busy && setModal(null)}>
+          <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-5 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            {modal === 'bonus' ? (
+              <>
+                <div className="flex items-center gap-2.5"><span className="inline-flex h-9 w-9 items-center justify-center rounded-xl" style={{ background: '#ec489920', color: '#ec4899' }}><Icon name="gift" size={18} /></span><div><h3 className="text-sm font-bold">Donner un bonus</h3><p className="text-[11px] text-muted-foreground">{target?.email}</p></div></div>
+                <label className="mt-4 block text-xs font-medium text-muted-foreground">Montant (USD)</label>
+                <input type="number" min={1} value={amount} onChange={(e) => setAmount(Number(e.target.value))} className="mt-1 h-10 w-full rounded-xl border border-border bg-background px-3 text-sm outline-none ring-primary/30 focus:ring-2" />
+                <label className="mt-3 block text-xs font-medium text-muted-foreground">Note (optionnel)</label>
+                <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Bonus de bienvenue" className="mt-1 h-10 w-full rounded-xl border border-border bg-background px-3 text-sm outline-none ring-primary/30 focus:ring-2" />
+                <div className="mt-5 flex gap-2">
+                  <button onClick={() => setModal(null)} disabled={busy} className="flex-1 rounded-xl border border-border py-2 text-sm font-medium hover:bg-muted">Annuler</button>
+                  <button onClick={submitBonus} disabled={busy || amount <= 0} className="flex-1 rounded-xl bg-primary py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50">{busy ? '…' : 'Créditer'}</button>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="flex items-center gap-2.5"><span className="inline-flex h-9 w-9 items-center justify-center rounded-xl" style={{ background: '#10b98120', color: '#10b981' }}><Icon name="coins" size={18} /></span><div><h3 className="text-sm font-bold">Créer un compte épargne</h3><p className="text-[11px] text-muted-foreground">{target?.email}</p></div></div>
+                <label className="mt-4 block text-xs font-medium text-muted-foreground">Nom de l'offre</label>
+                <input value={svName} onChange={(e) => setSvName(e.target.value)} className="mt-1 h-10 w-full rounded-xl border border-border bg-background px-3 text-sm outline-none ring-primary/30 focus:ring-2" />
+                <div className="mt-3 grid grid-cols-3 gap-2">
+                  <div><label className="block text-xs font-medium text-muted-foreground">Capital $</label><input type="number" min={1} value={svPrincipal} onChange={(e) => setSvPrincipal(Number(e.target.value))} className="mt-1 h-10 w-full rounded-xl border border-border bg-background px-2 text-sm outline-none ring-primary/30 focus:ring-2" /></div>
+                  <div><label className="block text-xs font-medium text-muted-foreground">Taux %/an</label><input type="number" min={0} step={0.5} value={svRate} onChange={(e) => setSvRate(Number(e.target.value))} className="mt-1 h-10 w-full rounded-xl border border-border bg-background px-2 text-sm outline-none ring-primary/30 focus:ring-2" /></div>
+                  <div><label className="block text-xs font-medium text-muted-foreground">Durée j</label><input type="number" min={0} value={svTerm} onChange={(e) => setSvTerm(Number(e.target.value))} className="mt-1 h-10 w-full rounded-xl border border-border bg-background px-2 text-sm outline-none ring-primary/30 focus:ring-2" /></div>
+                </div>
+                <div className="mt-5 flex gap-2">
+                  <button onClick={() => setModal(null)} disabled={busy} className="flex-1 rounded-xl border border-border py-2 text-sm font-medium hover:bg-muted">Annuler</button>
+                  <button onClick={submitSavings} disabled={busy || !svName || svPrincipal <= 0} className="flex-1 rounded-xl bg-primary py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50">{busy ? '…' : 'Créer'}</button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* result toast */}
+      {toast && (
+        <div className="fixed bottom-6 right-6 z-[60] max-w-sm">
+          <div className={cn('flex items-start gap-3 rounded-2xl border p-4 shadow-xl backdrop-blur', toast.ok ? 'border-emerald-500/30 bg-emerald-500/10' : 'border-rose-500/30 bg-rose-500/10')}>
+            <span className={cn('inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg', toast.ok ? 'bg-emerald-500/20 text-emerald-500' : 'bg-rose-500/20 text-rose-500')}><Icon name={toast.ok ? 'check' : 'shield'} size={16} /></span>
+            <p className="pt-0.5 text-sm text-foreground">{toast.msg}</p>
+            <button onClick={() => setToast(null)} className="text-muted-foreground hover:text-foreground"><Icon name="x" size={16} /></button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

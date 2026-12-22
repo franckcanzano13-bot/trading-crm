@@ -50,6 +50,28 @@ jobs:
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
 
+      # Deploy the exact commit that was just built, by its immutable 12-char sha
+      # tag (Release images publishes api:<sha> / web:<sha>). The mutable `main`
+      # tag is prone to a race where the deploy pulls before the new push lands,
+      # leaving the old image running (seen 2026-12-22). A sha tag always changes,
+      # so `up -d` always recreates.
+      - name: Resolve image tag
+        id: tag
+        if: steps.gate.outputs.skip != 'true'
+        env:
+          INPUT_TAG: ${{ github.event.inputs.image_tag }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          if [ -n "$INPUT_TAG" ]; then
+            TAG="$INPUT_TAG"
+          elif [ -n "$RUN_SHA" ]; then
+            TAG="${RUN_SHA:0:12}"
+          else
+            TAG="main"
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "Deploying image tag: $TAG"
+
       - name: Deploy over SSH
         if: steps.gate.outputs.skip != 'true'
         uses: appleboy/ssh-action@v1.2.0
@@ -60,5 +82,5 @@ jobs:
           script_stop: true
           script: |
             cd /opt/tradexlabel
-            export IMAGE_TAG="${{ github.event.inputs.image_tag || 'main' }}"
+            export IMAGE_TAG="${{ steps.tag.outputs.tag }}"
             bash deploy.sh

@@ -76,3 +76,11 @@ export async function createSavings(s: StudioSession, userId: string, body: { na
     method: 'POST', body: JSON.stringify(body),
   });
 }
+
+export interface BrokerConfig { sip_domain?: string; [k: string]: unknown }
+
+/** Broker CRM config (SMTP, SIP domain, …). Falls back to {} in preview/no-perm. */
+export async function getBrokerConfig(s: StudioSession): Promise<BrokerConfig> {
+  const body = await call<{ data?: BrokerConfig } | BrokerConfig>(s, '/api/v1/crm/broker-config');
+  return (((body as { data?: BrokerConfig })?.data) ?? body ?? {}) as BrokerConfig;
+}

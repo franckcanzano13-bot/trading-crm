@@ -82,6 +82,9 @@ terms and an API key. Partners push leads to
 `POST /api/v1/affiliate/lead` with their key, or use tracking links with UTM
 tags. Commissions are computed automatically on first deposit.
 
+Hand your partners the API reference: [`affiliate-integration.md`](affiliate-integration.md)
+(endpoints, auth, curl examples, UTM and commission rules).
+
 ## 8. Staff roles and security
 
 - **Admin**: everything in the back-office. **Seller**: leads and conversion.

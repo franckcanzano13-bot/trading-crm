@@ -2,7 +2,7 @@
 import React from 'react';
 import { Panel, Icon, fmt, Avatar, Pill, RiskMeter, cn } from './_components';
 import { CLIENTS, DESKS, STATUS, C360_TIMELINE, C360_POSITIONS, type ActivityKind } from './_data';
-import { getSession, listClients, grantBonus, impersonate, createSavings, type StudioSession, type LiveClient } from './_api';
+import { getSession, listClients, grantBonus, impersonate, createSavings, getBrokerConfig, type StudioSession, type LiveClient } from './_api';
 
 const TACT: Record<string, { icon: string; color: string }> = {
   deposit: { icon: 'dollar', color: '#3b82f6' }, login: { icon: 'login', color: '#8b5cf6' },
@@ -28,6 +28,7 @@ export function Client360({ id, onBack }: { id: number; onBack: () => void }) {
   // ── Live bridge: reuse the admin session from /admin to hit the real API ──
   const [live, setLive] = React.useState<StudioSession | null>(null);
   const [target, setTarget] = React.useState<LiveClient | null>(null);
+  const [sipDomain, setSipDomain] = React.useState('');
   const [toast, setToast] = React.useState<{ ok: boolean; msg: string } | null>(null);
   const [modal, setModal] = React.useState<null | 'bonus' | 'savings'>(null);
   const [busy, setBusy] = React.useState(false);
@@ -42,6 +43,7 @@ export function Client360({ id, onBack }: { id: number; onBack: () => void }) {
     const s = getSession();
     if (!s) return;
     setLive(s);
+    getBrokerConfig(s).then((cfg) => setSipDomain(cfg.sip_domain || '')).catch(() => {});
     listClients(s).then((rows) => {
       if (!rows.length) return;
       setTarget(rows.find((r) => r.email === 'trader@demo.com') ?? rows[0]);
@@ -54,7 +56,7 @@ export function Client360({ id, onBack }: { id: number; onBack: () => void }) {
   const telDigits = (c.phone || '').replace(/[^\d+]/g, '');
   const waDigits = (c.phone || '').replace(/\D/g, '');
   const doCall = () => {
-    if (telDigits) window.open(`sip:${telDigits}`, '_self');
+    if (telDigits) window.open(sipDomain ? `sip:${telDigits}@${sipDomain}` : `sip:${telDigits}`, '_self');
     flash(true, `Appel vers ${c.name} (${c.phone}) — ouverture du softphone. Pensez à journaliser l’appel.`);
   };
   const doEmail = () => { if (c.email) window.open(`mailto:${c.email}`, '_self'); };

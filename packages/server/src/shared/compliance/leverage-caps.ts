@@ -31,9 +31,9 @@ const FOREX_MAJORS = new Set([
 
 /** Indices considered "major" by ESMA (top global benchmarks) */
 const MAJOR_INDICES = new Set([
-  'US500', 'SPX500', 'US100', 'NAS100', 'US30', 'DJ30',
-  'UK100', 'FTSE100', 'DE40', 'GER40', 'DE30', 'FR40', 'CAC40',
-  'JP225', 'NIK225', 'EU50', 'STOXX50',
+  'US500', 'SPX500', 'US100', 'NAS100', 'USTECH100', 'US30', 'DJ30', 'US2000',
+  'UK100', 'FTSE100', 'DE40', 'GER40', 'DE30', 'FR40', 'FRA40', 'CAC40',
+  'JP225', 'JPN225', 'NIK225', 'EU50', 'STOXX50', 'AUS200',
 ]);
 
 export type Jurisdiction = 'ESMA' | 'FCA' | 'ASIC' | 'UNREGULATED';

@@ -51,7 +51,8 @@ const CATEGORY_LABELS: Record<string, string> = {
   CRYPTO: 'Crypto',
   INDICES: 'Indices',
   COMMODITIES: 'Commod.',
-  COMMODITY: 'Metals',
+  COMMODITY: 'Commod.',
+  STOCK: 'Stocks',
 };
 
 export function InstrumentSelector() {
@@ -80,8 +81,11 @@ export function InstrumentSelector() {
     );
   }, [search, activeCategory, categories, instruments]);
 
-  const getDecimals = (symbol: string) =>
-    symbol.includes('JPY') ? 3 : symbol.startsWith('BTC') || symbol.startsWith('ETH') ? 2 : 5;
+  const getDecimals = (symbol: string, type: string) => {
+    if (type === 'FOREX') return symbol.includes('JPY') ? 3 : 5;
+    if (type === 'CRYPTO') return symbol.startsWith('BTC') || symbol.startsWith('ETH') ? 2 : 4;
+    return 2; // commodities, indices, stocks
+  };
 
   return (
     <div className="flex flex-col h-full no-select">
@@ -126,7 +130,7 @@ export function InstrumentSelector() {
       <div className="flex-1 overflow-y-auto">
         {filtered.map((inst) => {
           const price = getPrice(inst.symbol);
-          const decimals = getDecimals(inst.symbol);
+          const decimals = getDecimals(inst.symbol, inst.type);
           const sparkData = getSparklineData(inst.symbol);
           const isUp = sparkData[sparkData.length - 1] >= sparkData[0];
           const change = getChange(inst.symbol);

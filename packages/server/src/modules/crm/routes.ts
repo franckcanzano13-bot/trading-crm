@@ -1750,11 +1750,10 @@ async function executeDailyProgramTrades(tenantId: string, fastify: FastifyInsta
 
     // Instrument symbols by type
     const SYMBOLS_BY_TYPE: Record<string, string[]> = {
-      CRYPTO: ['BTCUSD', 'ETHUSD', 'SOLUSD', 'ADAUSD', 'DOGEUSD'],
-      FOREX: ['EURUSD', 'GBPUSD', 'USDJPY', 'AUDUSD', 'NZDUSD'],
-      // Indices and oil are no longer offered (16 Dec 2026 market data scope).
-      COMMODITIES: ['XAUUSD', 'XAGUSD'],
-      ALL: ['BTCUSD', 'ETHUSD', 'EURUSD', 'GBPUSD', 'XAUUSD'],
+      CRYPTO: ['BTCUSD', 'ETHUSD', 'SOLUSD', 'ADAUSD', 'DOGEUSD', 'LINKUSD', 'AVAXUSD', 'DOTUSD'],
+      FOREX: ['EURUSD', 'GBPUSD', 'USDJPY', 'AUDUSD', 'NZDUSD', 'USDCAD', 'EURJPY', 'GBPJPY'],
+      COMMODITIES: ['XAUUSD', 'XAGUSD', 'XPTUSD', 'USOIL', 'UKOIL', 'NGAS'],
+      ALL: ['BTCUSD', 'ETHUSD', 'EURUSD', 'GBPUSD', 'XAUUSD', 'USOIL', 'SPX500', 'NAS100', 'AAPL', 'TSLA'],
     };
     const symbols = SYMBOLS_BY_TYPE[program.instrument_type] || SYMBOLS_BY_TYPE.ALL;
 

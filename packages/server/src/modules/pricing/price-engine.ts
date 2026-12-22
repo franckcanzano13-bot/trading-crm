@@ -1,6 +1,6 @@
 import { EventEmitter } from 'events';
 import { updatePrice } from './price-store';
-import { TIMEFRAME_MS, CRYPTO_FEED_SYMBOLS, FOREX_FEED_SYMBOLS } from '@tradexlabel/shared';
+import { TIMEFRAME_MS, CRYPTO_FEED_SYMBOLS, LIVE_RATES_FEED_SYMBOLS } from '@tradexlabel/shared';
 import type { PriceTick, Candle } from '@tradexlabel/shared';
 import { logger } from '../../shared/utils/index';
 import { BinanceConnector } from './binance-connector';
@@ -36,7 +36,9 @@ const HEARTBEAT_TIMEOUT_MS = 30_000;
 const SECONDARY_AFTER_MS = 5_000;
 
 export const CRYPTO_SYMBOLS = CRYPTO_FEED_SYMBOLS;
-export const FOREX_SYMBOLS = FOREX_FEED_SYMBOLS;
+// Feed names to subscribe to on Live-Rates (forex, metals, energies, agriculture,
+// indices, stocks). The connector maps each streamed name back to our symbol.
+export const FOREX_SYMBOLS = LIVE_RATES_FEED_SYMBOLS;
 
 type SourceStatus = 'live' | 'down';
 

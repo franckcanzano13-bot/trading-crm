@@ -1,6 +1,7 @@
 import { EventEmitter } from 'events';
 import { io, Socket } from 'socket.io-client';
 import { logger } from '../../shared/utils/index';
+import { LIVE_RATES_FEED_TO_SYMBOL } from '@tradexlabel/shared';
 import type { PriceTick } from '@tradexlabel/shared';
 
 /**
@@ -88,7 +89,10 @@ export class LiveRatesConnector extends EventEmitter {
         this.connected = true;
         this.emit('connected');
       } else if (m.kind === 'tick') {
-        this.emit('tick', m.tick);
+        // The stream's `currency` (slash-free) is the feed name; map it to our
+        // internal symbol (identity for forex/metals, e.g. AAPL.us → AAPL).
+        const internal = LIVE_RATES_FEED_TO_SYMBOL[m.tick.symbol] ?? m.tick.symbol;
+        this.emit('tick', internal === m.tick.symbol ? m.tick : { ...m.tick, symbol: internal });
       }
     });
 

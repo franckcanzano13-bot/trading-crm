@@ -2,8 +2,6 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import {
   ArrowUpRight,
-  Check,
-  Minus,
   Plus,
   TrendingUp,
   TrendingDown,
@@ -111,7 +109,7 @@ function Hero() {
             </div>
 
             <div className="mt-14 grid grid-cols-3 gap-6 border-t border-stone-200 pt-8 text-sm">
-              <StatMini k="Exécution" v="3 modes" sub="A-Book · B-Book · Dealer" />
+              <StatMini k="Exécution" v="2 modes" sub="A-Book · B-Book" />
               <StatMini k="Classes" v="FX · XAU · XAG" sub="et crypto majeures" />
               <StatMini k="Prix" v="100% live" sub="aucun prix simulé" />
             </div>
@@ -387,9 +385,8 @@ function Product() {
           </div>
         </div>
 
-        <div className="mt-6 grid gap-6 md:grid-cols-2">
+        <div className="mt-6">
           <AdminMockCard />
-          <DealerMockCard />
         </div>
       </div>
     </section>
@@ -451,55 +448,6 @@ function KpiTile({ k, v, trend, up }: { k: string; v: string; trend: string; up?
   );
 }
 
-function DealerMockCard() {
-  return (
-    <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white p-6 shadow-sm">
-      <div className="mb-5 flex items-center justify-between">
-        <div>
-          <div className="text-xs font-semibold uppercase tracking-wider text-orange-600">
-            Dealing desk
-          </div>
-          <h3 className="mt-1 font-serif text-2xl text-stone-950">File d&rsquo;exécution</h3>
-        </div>
-        <div className="flex items-center gap-1.5 rounded-full bg-orange-50 px-2.5 py-1 text-xs font-medium text-orange-700">
-          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-orange-500" />
-          3 en attente
-        </div>
-      </div>
-
-      <div className="space-y-2.5">
-        {[
-          { c: 'A. Martinez', i: 'XAU/USD', v: '1.2 lot', d: 'Marché' },
-          { c: 'L. Nakamura', i: 'EUR/USD', v: '5.0 lot', d: 'Limit 1.0842' },
-          { c: 'R. Okonkwo', i: 'BTC/USDT', v: '0.5 lot', d: 'Marché' },
-        ].map((o) => (
-          <div
-            key={o.c}
-            className="flex items-center justify-between rounded-lg border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs"
-          >
-            <div className="flex-1">
-              <div className="font-medium text-stone-900">{o.c}</div>
-              <div className="text-stone-500">{o.d}</div>
-            </div>
-            <div className="hidden text-center sm:block">
-              <div className="font-mono font-semibold text-stone-900">{o.i}</div>
-              <div className="font-mono text-stone-500">{o.v}</div>
-            </div>
-            <div className="flex gap-1">
-              <button className="rounded-md bg-emerald-500 p-1.5 text-white">
-                <Check className="h-3.5 w-3.5" />
-              </button>
-              <button className="rounded-md bg-stone-200 p-1.5 text-stone-700">
-                <Minus className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 function Numbers() {
   return (
     <section id="numbers" className="bg-stone-950 py-28 text-stone-50">
@@ -516,7 +464,7 @@ function Numbers() {
         </div>
 
         <div className="mt-16 grid gap-10 md:grid-cols-4">
-          <BigNum n="3" unit="" l={'Modes d\u2019exécution A-Book, B-Book, Dealer'} />
+          <BigNum n="2" unit="" l={'Modes d\u2019exécution A-Book et B-Book'} />
           <BigNum n="0" unit="" l="Prix simulé — flux live uniquement" />
           <BigNum n="15" unit="s" l={'Âge max d\u2019un prix avant refus d\u2019ordre'} />
           <BigNum n="1" unit="" l="Base multi-tenant, isolation par tenant_id" />
@@ -552,8 +500,8 @@ function Platform() {
     },
     {
       k: '03',
-      t: 'Trois modes d\u2019exécution',
-      d: 'A-Book, B-Book et B-Book + Dealer. Le module dealer est un plugin isolé — inexistant chez les brokers régulés.',
+      t: 'Deux modes d\u2019exécution',
+      d: 'A-Book et B-Book, au choix par broker. Exécution fidèle au marché, sans intervention manuelle sur les trades.',
     },
     {
       k: '04',
@@ -621,8 +569,8 @@ function Faq() {
       a: 'Bascule automatique sur la source secondaire. Au-delà de 15 secondes de prix indisponible, les ordres sont refusés avec le code PRICE_UNAVAILABLE. Jamais de prix simulé.',
     },
     {
-      q: 'Peut-on rester A-Book pur ?',
-      a: 'Oui. Le module dealer est un plugin séparé, chargé uniquement si execution_mode = B_BOOK_DEALER. Pour un broker régulé A-Book, ce code n\u2019existe pas dans le runtime.',
+      q: 'Quels modes d\u2019exécution sont supportés ?',
+      a: 'Deux modes, A-Book ou B-Book, au choix par broker. L\u2019exécution reste fidèle aux prix du marché, sans intervention manuelle sur les trades.',
     },
   ];
   return (
@@ -695,7 +643,7 @@ function Cta() {
 
 function Footer() {
   const cols = [
-    { t: 'Produit', l: ['Terminal', 'CRM', 'Back-office', 'Dealer desk', 'API'] },
+    { t: 'Produit', l: ['Terminal', 'CRM', 'Back-office', 'API'] },
     { t: 'Plateforme', l: ['Infrastructure', 'Sécurité', 'Multi-tenant', 'Conformité'] },
     { t: 'Ressources', l: ['Documentation', 'Changelog', 'Statut', 'Contact'] },
     { t: 'Société', l: ['À propos', 'Mentions légales', 'Confidentialité', 'Cookies'] },

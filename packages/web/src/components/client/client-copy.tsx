@@ -303,7 +303,7 @@ export function ClientCopy() {
       <div className="gradient-hero rounded-3xl p-8 text-white relative overflow-hidden">
         <div className="absolute inset-0 bg-black/10" />
         <div className="relative z-10">
-          <h1 className="text-2xl font-bold">Copy Trading</h1>
+          <h1 className="font-serif text-3xl tracking-tight">Copy Trading</h1>
           <p className="text-white/60 text-sm mt-2 max-w-lg">
             Discover top-performing traders and automatically replicate their strategies. Start copying with one click.
           </p>

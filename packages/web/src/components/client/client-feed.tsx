@@ -499,7 +499,7 @@ export function ClientFeed() {
     <div className="p-6 max-w-2xl mx-auto space-y-5">
       {/* Page header */}
       <div>
-        <h1 className="text-xl font-bold text-foreground tracking-tight">
+        <h1 className="font-serif text-3xl tracking-tight text-foreground">
           Social Feed
         </h1>
         <p className="text-sm text-muted-foreground mt-1">

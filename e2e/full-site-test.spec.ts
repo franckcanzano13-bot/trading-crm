@@ -20,7 +20,9 @@ test.describe('Full Site E2E Test', () => {
   });
 
   test('1. Login page renders correctly', async () => {
-    await page.goto(BASE);
+    // Since the presentation page landed on `/` for the main domain, the
+    // login screen now lives at `/login` when no tenant resolves from the host.
+    await page.goto(BASE + '/login');
     await page.waitForLoadState('networkidle');
 
     // Should see login form
@@ -39,7 +41,7 @@ test.describe('Full Site E2E Test', () => {
   });
 
   test('2. Login without Broker ID shows error', async () => {
-    await page.goto(BASE);
+    await page.goto(BASE + '/login');
     await page.waitForLoadState('networkidle');
 
     // Clear broker ID and try to submit. Email/password are no longer pre-filled
@@ -56,7 +58,7 @@ test.describe('Full Site E2E Test', () => {
   });
 
   test('3. Login with valid credentials', async () => {
-    await page.goto(BASE);
+    await page.goto(BASE + '/login');
     await page.waitForLoadState('networkidle');
 
     // Fill in credentials

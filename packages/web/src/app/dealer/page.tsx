@@ -1004,6 +1004,10 @@ export default function DealerPage() {
                           {p.status === 'PAUSED' && (
                             <button onClick={() => handleToggleProgram(p.id, 'ACTIVE')} className="text-[10px] px-2.5 py-1 rounded-lg bg-green-500/10 text-green-400 font-semibold hover:bg-green-500/20">{tr('Resume')}</button>
                           )}
+                          {(p.status === 'ACTIVE' || p.status === 'PAUSED') && (
+                            <button onClick={() => { if (confirm(tr('Stop this program for good? It cannot be resumed.'))) handleToggleProgram(p.id, 'CANCELLED'); }}
+                              className="text-[10px] px-2.5 py-1 rounded-lg bg-red-500/10 text-red-400 font-semibold hover:bg-red-500/20">{tr('Stop')}</button>
+                          )}
                         </div>
                       </div>
                       <div className="grid grid-cols-4 gap-3 text-center mb-3">

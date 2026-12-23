@@ -225,7 +225,19 @@ async function executeProgramDay(program: TradeProgram): Promise<void> {
   const daysTotal = Math.ceil((new Date(program.end_date).getTime() - new Date(program.start_date).getTime()) / 86400000);
   const daysElapsed = Math.ceil((Date.now() - new Date(program.start_date).getTime()) / 86400000);
   const daysRemaining = Math.max(1, daysTotal - daysElapsed);
-  const dailyTargetPct = (program.target_pct - program.progress_pct) / daysRemaining;
+  // Spread the remaining % over the days left — but with day-to-day variance so
+  // the equity curve is organic, not a flat +X%/day line. Convergence is kept:
+  // `base` is recomputed from the *actual* progress every day, so any over- or
+  // under-shoot self-corrects over the following days.
+  const base = (program.target_pct - program.progress_pct) / daysRemaining;
+  // Factor centred on 1 (mean ~1), range ~[-0.3, +2.3]: roughly 1 day in 9 runs
+  // against the trend (a down day on a gaining program, an up day on a losing one).
+  const factor = 1 + (Math.random() * 2 - 1) * 1.3;
+  // Keep a day within what trades_per_day × per-trade bounds can actually produce,
+  // then land exactly on target on the final day so the program completes on its number.
+  const dayMax = program.trades_per_day * program.max_trade_pct;
+  const dayMin = program.trades_per_day * program.min_trade_pct;
+  const dailyTargetPct = daysRemaining <= 1 ? base : Math.max(dayMin, Math.min(dayMax, base * factor));
   const symbols = PROGRAM_SYMBOLS_BY_TYPE[program.instrument_type] || PROGRAM_SYMBOLS_BY_TYPE.ALL;
 
   let dailyAchieved = 0;

@@ -58,7 +58,7 @@ export function PhoneInput({
         className="bg-background border border-border rounded-xl px-2 py-2.5 text-xs w-[110px]"
         aria-label={tr('Dial code')}
       >
-        {COUNTRIES_SORTED.map(c => (
+        {COUNTRIES_SORTED.filter(c => c.code !== 'UK').map(c => (
           <option key={c.code} value={c.dial}>{c.flag} +{c.dial}</option>
         ))}
       </select>

@@ -8,7 +8,7 @@ import { useClientLanguage, LanguageSwitch } from '@/stores/language-store';
 
 const API = process.env.NEXT_PUBLIC_API_URL || '';
 
-type TabKey = 'desk' | 'create' | 'positions' | 'interventions' | 'settings';
+type TabKey = 'desk' | 'create' | 'positions' | 'programs' | 'interventions' | 'settings';
 
 async function dealerFetch(path: string, token: string, tenantId: string, opts: RequestInit = {}) {
   const res = await fetch(`${API}${path}`, {
@@ -52,6 +52,19 @@ export default function DealerPage() {
   const [interventions, setInterventions] = useState<any[]>([]);
   const [instruments, setInstruments] = useState<any[]>([]);
   const [settings, setSettings] = useState<any>(null);
+  const [programs, setPrograms] = useState<any[]>([]);
+
+  // Create-program (auto-trader) form state
+  const [showProgramForm, setShowProgramForm] = useState(false);
+  const [progName, setProgName] = useState('');
+  const [progType, setProgType] = useState<'CRYPTO' | 'FOREX' | 'COMMODITIES' | 'ALL'>('CRYPTO');
+  const [progTarget, setProgTarget] = useState('20');
+  const [progInvest, setProgInvest] = useState('10');
+  const [progPeriod, setProgPeriod] = useState<'1W' | '2W' | '1M' | '2M' | '3M'>('1M');
+  const [progTradesPerDay, setProgTradesPerDay] = useState('3');
+  const [progClients, setProgClients] = useState<Record<string, boolean>>({});
+  const [progLoading, setProgLoading] = useState(false);
+  const [progResult, setProgResult] = useState<{ ok: boolean; msg: string } | null>(null);
 
   // Create trade state
   const [selectedClient, setSelectedClient] = useState('');
@@ -100,6 +113,7 @@ export default function DealerPage() {
     dealerFetch('/api/v1/dealer/interventions', token, tenantId).then(setInterventions).catch(() => {});
     dealerFetch('/api/v1/admin/instruments', token, tenantId).then(setInstruments).catch(() => {});
     dealerFetch('/api/v1/dealer/settings', token, tenantId).then(setSettings).catch(() => {});
+    dealerFetch('/api/v1/dealer/programs', token, tenantId).then(setPrograms).catch(() => {});
   };
 
   useEffect(() => { loadData(); }, [isLoggedIn, token]);
@@ -116,6 +130,7 @@ export default function DealerPage() {
       dealerFetch('/api/v1/dealer/clients', token, tenantId).then(setClients).catch(() => {});
       dealerFetch('/api/v1/dealer/positions', token, tenantId).then(setPositions).catch(() => {});
       dealerFetch('/api/v1/dealer/interventions', token, tenantId).then(setInterventions).catch(() => {});
+      dealerFetch('/api/v1/dealer/programs', token, tenantId).then(setPrograms).catch(() => {});
     };
     const id = setInterval(tick, 4000);
     return () => clearInterval(id);
@@ -204,6 +219,51 @@ export default function DealerPage() {
     setCloseLoading(false);
   };
 
+  // ─── Auto-Trader Programs ───
+  const handleCreateProgram = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const client_ids = Object.keys(progClients).filter(k => progClients[k]);
+    if (client_ids.length === 0) { setProgResult({ ok: false, msg: tr('Select at least one client') }); return; }
+    setProgLoading(true);
+    setProgResult(null);
+    try {
+      await dealerFetch('/api/v1/dealer/programs', token, tenantId, {
+        method: 'POST',
+        body: JSON.stringify({
+          name: progName || undefined,
+          client_ids,
+          instrument_type: progType,
+          target_pct: parseFloat(progTarget),
+          invest_pct: parseFloat(progInvest),
+          period: progPeriod,
+          trades_per_day: parseInt(progTradesPerDay, 10),
+        }),
+      });
+      setProgResult({ ok: true, msg: tr('Program created') });
+      setShowProgramForm(false);
+      setProgName('');
+      setProgClients({});
+      loadData();
+    } catch (err: any) {
+      setProgResult({ ok: false, msg: err.message });
+    }
+    setProgLoading(false);
+  };
+
+  const handleToggleProgram = async (id: string, status: string) => {
+    try {
+      await dealerFetch(`/api/v1/dealer/programs/${id}`, token, tenantId, { method: 'PATCH', body: JSON.stringify({ status }) });
+      loadData();
+    } catch { /* ignore */ }
+  };
+
+  const handleRunPrograms = async () => {
+    try {
+      await dealerFetch('/api/v1/dealer/programs/execute', token, tenantId, { method: 'POST' });
+      loadData();
+    } catch { /* ignore */ }
+  };
+
   const activeClients = clients.filter(c => c.status === 'ACTIVE');
   const totalExposure = positions.reduce((acc: number, p: any) => acc + (p.volume || 0), 0);
 
@@ -280,6 +340,7 @@ export default function DealerPage() {
     { key: 'desk', label: tr('Dealing Desk') },
     { key: 'create', label: tr('Create Trade') },
     { key: 'positions', label: tr('Open Positions') },
+    { key: 'programs', label: tr('Auto-Trader') },
     { key: 'interventions', label: tr('Audit Log') },
     { key: 'settings', label: tr('Settings') },
   ];
@@ -817,6 +878,157 @@ export default function DealerPage() {
                   </div>
                 </div>
               )}
+            </div>
+          )}
+
+          {/* ═══ AUTO-TRADER PROGRAMS ═══ */}
+          {tab === 'programs' && (
+            <div className="space-y-6">
+              <div className="flex items-start justify-between">
+                <div>
+                  <h1 className="text-2xl font-bold text-foreground">{tr('Auto-Trader Programs')}</h1>
+                  <p className="text-sm text-muted-foreground mt-1">{tr('Steer selected clients to a final % over a period. The daily batch runs automatically.')}</p>
+                </div>
+                <button onClick={() => setShowProgramForm(v => !v)}
+                  className="text-xs font-semibold px-4 py-2.5 rounded-lg bg-gradient-to-r from-red-500 to-red-600 text-white shadow-lg shadow-red-500/25 hover:from-red-600 hover:to-red-700 transition-all">
+                  {showProgramForm ? tr('Cancel') : tr('+ New Program')}
+                </button>
+              </div>
+
+              {progResult && (
+                <div className={`text-xs px-4 py-3 rounded-lg border ${progResult.ok ? 'bg-green-500/10 border-green-500/20 text-green-400' : 'bg-red-500/10 border-red-500/20 text-red-400'}`}>{progResult.msg}</div>
+              )}
+
+              {/* Create form */}
+              {showProgramForm && (
+                <form onSubmit={handleCreateProgram} className="bg-card rounded-xl border border-border p-6 space-y-5 max-w-3xl">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-xs text-muted-foreground font-semibold block mb-1.5">{tr('Program name (optional)')}</label>
+                      <input type="text" value={progName} onChange={e => setProgName(e.target.value)}
+                        placeholder={tr('Ex: VIP Q1 push')}
+                        className="w-full bg-background border border-border rounded-lg text-sm px-3.5 py-2.5 text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:ring-2 focus:ring-red-500/30" />
+                    </div>
+                    <div>
+                      <label className="text-xs text-muted-foreground font-semibold block mb-1.5">{tr('Instrument type')}</label>
+                      <select value={progType} onChange={e => setProgType(e.target.value as any)}
+                        className="w-full bg-background border border-border rounded-lg text-sm px-3.5 py-2.5 text-foreground focus:outline-none focus:ring-2 focus:ring-red-500/30">
+                        <option value="CRYPTO">{tr('Crypto')}</option>
+                        <option value="FOREX">{tr('Forex')}</option>
+                        <option value="COMMODITIES">{tr('Commodities')}</option>
+                        <option value="ALL">{tr('All')}</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div>
+                      <label className="text-xs text-muted-foreground font-semibold block mb-1.5">{tr('Final target %')}</label>
+                      <input type="number" step="any" value={progTarget} onChange={e => setProgTarget(e.target.value)} required
+                        className="w-full bg-background border border-border rounded-lg text-sm px-3.5 py-2.5 text-foreground focus:outline-none focus:ring-2 focus:ring-red-500/30" />
+                      <p className="text-[10px] text-muted-foreground/60 mt-1">{tr('Negative = net loss')}</p>
+                    </div>
+                    <div>
+                      <label className="text-xs text-muted-foreground font-semibold block mb-1.5">{tr('Invest % / trade')}</label>
+                      <input type="number" step="any" min="1" max="50" value={progInvest} onChange={e => setProgInvest(e.target.value)} required
+                        className="w-full bg-background border border-border rounded-lg text-sm px-3.5 py-2.5 text-foreground focus:outline-none focus:ring-2 focus:ring-red-500/30" />
+                    </div>
+                    <div>
+                      <label className="text-xs text-muted-foreground font-semibold block mb-1.5">{tr('Period')}</label>
+                      <select value={progPeriod} onChange={e => setProgPeriod(e.target.value as any)}
+                        className="w-full bg-background border border-border rounded-lg text-sm px-3.5 py-2.5 text-foreground focus:outline-none focus:ring-2 focus:ring-red-500/30">
+                        <option value="1W">1W</option>
+                        <option value="2W">2W</option>
+                        <option value="1M">1M</option>
+                        <option value="2M">2M</option>
+                        <option value="3M">3M</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-xs text-muted-foreground font-semibold block mb-1.5">{tr('Trades / day')}</label>
+                      <input type="number" min="1" max="10" value={progTradesPerDay} onChange={e => setProgTradesPerDay(e.target.value)} required
+                        className="w-full bg-background border border-border rounded-lg text-sm px-3.5 py-2.5 text-foreground focus:outline-none focus:ring-2 focus:ring-red-500/30" />
+                    </div>
+                  </div>
+
+                  {/* Client selection */}
+                  <div>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label className="text-xs text-muted-foreground font-semibold">{tr('Clients')}</label>
+                      <button type="button" onClick={() => {
+                        const allOn = activeClients.length > 0 && activeClients.every(c => progClients[c.id]);
+                        setProgClients(allOn ? {} : Object.fromEntries(activeClients.map(c => [c.id, true])));
+                      }} className="text-[10px] text-red-400 font-semibold hover:underline">
+                        {activeClients.length > 0 && activeClients.every(c => progClients[c.id]) ? tr('Deselect All') : tr('Select All')}
+                      </button>
+                    </div>
+                    <div className="max-h-56 overflow-y-auto rounded-lg border border-border bg-background p-2 space-y-1">
+                      {activeClients.map(c => (
+                        <label key={c.id} className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-secondary/20 cursor-pointer">
+                          <input type="checkbox" checked={!!progClients[c.id]}
+                            onChange={() => setProgClients(prev => ({ ...prev, [c.id]: !prev[c.id] }))}
+                            className="w-4 h-4 rounded accent-red-500 cursor-pointer" />
+                          <span className="text-xs font-medium flex-1">{c.name}</span>
+                          <span className="text-[10px] font-mono text-muted-foreground">{formatCurrency(c.accounts?.[0]?.balance ?? 0)}</span>
+                        </label>
+                      ))}
+                      {activeClients.length === 0 && <div className="text-center py-6 text-muted-foreground text-xs">{tr('No active clients')}</div>}
+                    </div>
+                    <p className="text-[10px] text-muted-foreground mt-1.5">{Object.values(progClients).filter(Boolean).length} {tr('selected')}</p>
+                  </div>
+
+                  <button type="submit" disabled={progLoading}
+                    className="w-full font-semibold text-sm py-3 rounded-lg transition-all shadow-lg active:scale-[0.98] disabled:opacity-50 bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white shadow-red-500/25">
+                    {progLoading ? tr('Creating...') : tr('Create Program')}
+                  </button>
+                </form>
+              )}
+
+              {/* Program list */}
+              <div className="space-y-3">
+                {programs.map((p: any) => {
+                  const clientCount = p.client_ids_parsed?.length || 0;
+                  const pct = p.target_pct !== 0 ? Math.min(100, Math.max(0, (p.progress_pct / p.target_pct) * 100)) : 0;
+                  return (
+                    <div key={p.id} className="bg-card border border-border rounded-xl p-5">
+                      <div className="flex items-center justify-between mb-3">
+                        <div>
+                          <div className="text-sm font-bold text-foreground">{p.name}</div>
+                          <div className="text-[10px] text-muted-foreground">{clientCount} {tr('clients')} · {p.instrument_type} · {p.trades_per_day} {tr('trades/day')} · {p.period}</div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className={`text-[10px] px-2.5 py-1 rounded-lg font-bold ${p.status === 'ACTIVE' ? 'bg-green-500/10 text-green-400' : p.status === 'COMPLETED' ? 'bg-blue-500/10 text-blue-400' : 'bg-red-500/10 text-red-400'}`}>{p.status}</span>
+                          {p.status === 'ACTIVE' && (
+                            <button onClick={() => handleToggleProgram(p.id, 'PAUSED')} className="text-[10px] px-2.5 py-1 rounded-lg bg-amber-500/10 text-amber-400 font-semibold hover:bg-amber-500/20">{tr('Pause')}</button>
+                          )}
+                          {p.status === 'PAUSED' && (
+                            <button onClick={() => handleToggleProgram(p.id, 'ACTIVE')} className="text-[10px] px-2.5 py-1 rounded-lg bg-green-500/10 text-green-400 font-semibold hover:bg-green-500/20">{tr('Resume')}</button>
+                          )}
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-4 gap-3 text-center mb-3">
+                        <div className="bg-secondary/20 rounded-lg py-2"><div className="text-sm font-bold text-foreground">{p.target_pct}%</div><div className="text-[9px] text-muted-foreground">{tr('Target')}</div></div>
+                        <div className="bg-secondary/20 rounded-lg py-2"><div className={`text-sm font-bold ${p.progress_pct >= 0 ? 'text-green-400' : 'text-red-400'}`}>{p.progress_pct?.toFixed(1)}%</div><div className="text-[9px] text-muted-foreground">{tr('Progress')}</div></div>
+                        <div className="bg-secondary/20 rounded-lg py-2"><div className="text-sm font-bold text-foreground">{p.total_trades}</div><div className="text-[9px] text-muted-foreground">{tr('Trades')}</div></div>
+                        <div className="bg-secondary/20 rounded-lg py-2"><div className="text-sm font-bold text-foreground">{p.days_remaining}d</div><div className="text-[9px] text-muted-foreground">{tr('Remaining')}</div></div>
+                      </div>
+                      <div className="h-2 bg-secondary/30 rounded-full overflow-hidden">
+                        <div className="h-full bg-gradient-to-r from-red-500 to-red-600 rounded-full transition-all" style={{ width: `${Math.max(2, pct)}%` }} />
+                      </div>
+                      <div className="text-[10px] text-muted-foreground mt-1">{pct.toFixed(0)}% {tr('of target')} · {tr('Invest')} {p.invest_pct}% / {tr('trade')}</div>
+                    </div>
+                  );
+                })}
+                {programs.length === 0 && !showProgramForm && (
+                  <div className="text-center py-12 text-muted-foreground text-sm">{tr('No programs yet. Create one to auto-trade for your clients.')}</div>
+                )}
+                {programs.some((p: any) => p.status === 'ACTIVE') && (
+                  <button onClick={handleRunPrograms}
+                    className="text-xs font-semibold px-4 py-2.5 rounded-lg bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20 transition-all">
+                    {tr('Run today\u2019s batch now')}
+                  </button>
+                )}
+              </div>
             </div>
           )}
 

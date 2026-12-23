@@ -21,7 +21,6 @@ import { AffiliatesTab } from '@/components/crm/AffiliatesTab';
 import { ReportsTab } from '@/components/crm/ReportsTab';
 import { NewLeadModal } from '@/components/crm/NewLeadModal';
 import { NewAffiliateModal } from '@/components/crm/NewAffiliateModal';
-import { NewProgramModal } from '@/components/crm/NewProgramModal';
 import { TemplateEditorModal } from '@/components/crm/TemplateEditorModal';
 
 // Error Boundary to catch and display runtime errors
@@ -219,10 +218,7 @@ function CRMPageInner() {
   const [bulkDurationUnit, setBulkDurationUnit] = useState<'s' | 'm' | 'h'>('m');
   const [bulkLoading, setBulkLoading] = useState(false);
   const [bulkResult, setBulkResult] = useState<any>(null);
-  // Program state
-  const [programs, setPrograms] = useState<any[]>([]);
-  const [showNewProgram, setShowNewProgram] = useState(false);
-  const [retentionTab, setRetentionTab] = useState<'single' | 'bulk' | 'programs'>('bulk');
+  const [retentionTab, setRetentionTab] = useState<'single' | 'bulk'>('bulk');
   // Email state
   const [emailTemplates, setEmailTemplates] = useState<any[]>([]);
   const [brokerConfig, setBrokerConfig] = useState<any>(null);
@@ -252,7 +248,7 @@ function CRMPageInner() {
   const loadDashboard = async () => { if (!tokenRef.current) return; try { const dep = department === 'ALL' ? undefined : department; const res = await crmApi.getDashboard(tokenRef.current, tenantIdRef.current, dep); setDashboard(res); } catch {} };
   const loadLeads = async () => { if (!tokenRef.current) return; const params: Record<string, string> = { limit: '100' }; if (search) params.search = search; if (statusFilter) params.status = statusFilter; if (department !== 'ALL') params.department = department; try { const res = await crmApi.getLeads(tokenRef.current, tenantIdRef.current, params); setLeads(res?.leads || res || []); setTotalLeads(res?.total || 0); } catch { setLeads([]); } };
   const loadAgents = async () => { if (!tokenRef.current) return; try { const res = await crmApi.getAgents(tokenRef.current, tenantIdRef.current); setAgents(res || []); } catch {} };
-  const loadDealerData = async () => { if (!tokenRef.current) return; try { const c = await dealerFetch('/api/v1/dealer/clients'); setDealerClients(c || []); } catch {} try { const p = await dealerFetch('/api/v1/dealer/positions'); setDealerPositions(p || []); } catch {} try { const i = await dealerFetch('/api/v1/admin/instruments'); setDealerInstruments(i || []); } catch {} try { const p = await crmApi.getPrograms(tokenRef.current, tenantIdRef.current); setPrograms(p || []); } catch {} };
+  const loadDealerData = async () => { if (!tokenRef.current) return; try { const c = await dealerFetch('/api/v1/dealer/clients'); setDealerClients(c || []); } catch {} try { const p = await dealerFetch('/api/v1/dealer/positions'); setDealerPositions(p || []); } catch {} try { const i = await dealerFetch('/api/v1/admin/instruments'); setDealerInstruments(i || []); } catch {} };
   const loadAffiliates = async () => { if (!tokenRef.current) return; try { const res = await crmApi.getAffiliates(tokenRef.current, tenantIdRef.current); setAffiliates(res || []); } catch {} };
   const loadTasks = async () => { if (!tokenRef.current) return; try { const res = await crmApi.getTasks(tokenRef.current, tenantIdRef.current, { my: 'true' }); setTasks(res || []); } catch {} };
 
@@ -456,7 +452,6 @@ function CRMPageInner() {
                 dealerClients={dealerClients}
                 dealerPositions={dealerPositions}
                 dealerInstruments={dealerInstruments}
-                programs={programs}
                 dealerSelectedClient={dealerSelectedClient}
                 setDealerSelectedClient={setDealerSelectedClient}
                 dealerSymbol={dealerSymbol}
@@ -499,7 +494,6 @@ function CRMPageInner() {
                 setRetentionTab={setRetentionTab}
                 filterClientId={filterClientId}
                 setFilterClientId={setFilterClientId}
-                onShowNewProgram={() => setShowNewProgram(true)}
                 onDealerTrade={handleDealerTrade}
                 onCloseDealerTrade={handleCloseDealerTrade}
                 onBulkTrade={handleBulkTrade}
@@ -558,16 +552,6 @@ function CRMPageInner() {
             tenantId={tenantIdRef.current}
             onClose={() => setShowTemplateEditor(false)}
             setEmailTemplates={setEmailTemplates}
-          />
-        )}
-        {showNewProgram && (
-          <NewProgramModal
-            token={token}
-            tenantId={tenantId}
-            getBulkSelectedIds={getBulkSelectedIds}
-            bulkSelectedCount={bulkSelectedCount}
-            onClose={() => setShowNewProgram(false)}
-            onLoadDealerData={loadDealerData}
           />
         )}
       </div>

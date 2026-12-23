@@ -564,6 +564,7 @@ model TradeProgram {
   status          String   @default("ACTIVE") // ACTIVE, PAUSED, COMPLETED, CANCELLED
   progress_pct    Float    @default(0)        // current cumulative P&L %
   total_trades    Int      @default(0)
+  last_run_at     DateTime?                    // last day the auto-trader ran this program (once-per-UTC-day guard)
   created_by      String                      // admin ID
   created_at      DateTime @default(now())
   updated_at      DateTime @updatedAt

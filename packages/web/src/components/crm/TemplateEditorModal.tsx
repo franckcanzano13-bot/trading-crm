@@ -62,7 +62,7 @@ export function TemplateEditorModal({
           {err && <div className="text-xs text-red-400 bg-red-500/10 rounded-xl px-3 py-2">{err}</div>}
           <div className="flex gap-2 pt-2">
             <button onClick={onClose} className="px-4 py-2.5 rounded-xl bg-secondary/20 text-xs">{tr('Cancel')}</button>
-            <button onClick={save} disabled={saving} className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-600 text-white text-xs font-semibold disabled:opacity-50">{saving ? tr('Saving...') : editingTemplate ? tr('Update Template') : tr('Create Template')}</button>
+            <button onClick={save} disabled={saving} className="flex-1 py-2.5 rounded-xl bg-orange-600 text-white text-xs font-semibold disabled:opacity-50">{saving ? tr('Saving...') : editingTemplate ? tr('Update Template') : tr('Create Template')}</button>
           </div>
         </div>
       </div>

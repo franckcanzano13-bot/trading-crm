@@ -96,7 +96,7 @@ export function LeadDetail({ lead, agents, token, tenantId, onClose, onRefresh, 
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
       <div className="relative ml-auto w-full sm:w-[560px] bg-card h-full overflow-hidden flex flex-col border-l border-border shadow-2xl" onClick={e => e.stopPropagation()}>
         {/* Header */}
-        <div className="shrink-0 bg-gradient-to-r from-card to-secondary/5 border-b border-border px-6 py-5">
+        <div className="shrink-0 bg-card border-b border-border px-6 py-5">
           <div className="flex items-start justify-between">
             <div className="flex items-center gap-3">
               <div className={`w-12 h-12 rounded-xl ${avatarColor(d.id)} flex items-center justify-center text-white font-bold text-sm shadow-lg`}>
@@ -631,7 +631,7 @@ export function LeadDetail({ lead, agents, token, tenantId, onClose, onRefresh, 
                         {err && <div className="text-xs text-red-400 bg-red-500/10 rounded-xl px-3 py-2">{err}</div>}
 
                         <button onClick={handleSend} disabled={sending || !subject || !bodyHtml}
-                          className="w-full py-3 rounded-xl bg-gradient-to-r from-orange-500 to-orange-600 text-white font-bold text-xs disabled:opacity-40 shadow-lg shadow-orange-500/25">
+                          className="w-full py-3 rounded-xl bg-orange-600 text-white font-bold text-xs disabled:opacity-40 shadow-lg shadow-orange-500/25">
                           {sending ? tr('Sending...') : tr('Send Email to {name}', { name: d.first_name })}
                         </button>
                       </>

@@ -58,14 +58,15 @@ export function Sidebar({
   return (
     <div className={`fixed lg:relative z-50 lg:z-auto w-[260px] lg:w-[220px] bg-card border-r border-border flex flex-col shrink-0 h-full transition-transform lg:translate-x-0 ${mobileMenu ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}>
       {/* Brand */}
-      <div className="px-5 py-5 border-b border-border/50">
-        <h1 className="text-base font-bold">TradeX<span className="text-primary">CRM</span></h1>
+      <div className="border-b border-border/50 px-5 py-5">
+        <div className="text-[10px] font-semibold uppercase tracking-[0.25em] text-muted-foreground">TradeXLabel</div>
+        <h1 className="mt-1 font-serif text-xl tracking-tight">CRM</h1>
       </div>
 
       {/* Agent info + role badge */}
       <div className="px-4 py-3 border-b border-border/50">
         <div className="flex items-center gap-2.5">
-          <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-white text-[10px] font-bold ${userRole === 'seller' ? 'bg-gradient-to-br from-orange-500 to-cyan-600' : userRole === 'retention' ? 'bg-gradient-to-br from-orange-500 to-red-600' : 'bg-gradient-to-br from-orange-500 to-amber-600'}`}>
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-orange-600 text-[10px] font-bold text-white">
             {admin?.name?.[0] || 'A'}
           </div>
           <div className="min-w-0 flex-1">

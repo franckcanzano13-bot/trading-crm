@@ -2,6 +2,7 @@
 import { tr } from '@/lib/tr';
 import { useState } from 'react';
 import { crmApi } from '@/lib/api';
+import { sanitizeHtml } from '@/lib/safe-html';
 
 export function TemplateEditorModal({
   editingTemplate, token, tenantId, onClose, setEmailTemplates,
@@ -52,7 +53,7 @@ export function TemplateEditorModal({
               <textarea value={tf.body_html} onChange={e => setTf({ ...tf, body_html: e.target.value })} rows={12} placeholder="<h2>Hello {{first_name}},</h2><p>{tr('Welcome to our platform...')}</p>"
                 className="w-full bg-background border border-border rounded-xl px-3.5 py-2.5 text-xs font-mono resize-y focus:outline-none focus:ring-2 focus:ring-primary/20" />
             ) : (
-              <div className="bg-white rounded-xl border border-border p-4 min-h-[200px] text-sm text-black" dangerouslySetInnerHTML={{ __html: tf.body_html.replace(/\{\{(\w+)\}\}/g, '<span style="background:#e8e4ff;padding:1px 4px;border-radius:3px;font-size:11px">$1</span>') }} />
+              <div className="bg-white rounded-xl border border-border p-4 min-h-[200px] text-sm text-black" dangerouslySetInnerHTML={{ __html: sanitizeHtml(tf.body_html).replace(/\{\{(\w+)\}\}/g, '<span style="background:#e8e4ff;padding:1px 4px;border-radius:3px;font-size:11px">$1</span>') }} />
             )}
           </div>
           <div className="flex flex-wrap gap-1">

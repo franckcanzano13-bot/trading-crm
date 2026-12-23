@@ -74,7 +74,11 @@ jobs:
 
       - name: Deploy over SSH
         if: steps.gate.outputs.skip != 'true'
-        uses: appleboy/ssh-action@v1.2.0
+        # Pinned to the v1.2.0 commit SHA so a compromised tag cannot swap
+        # the action's code and exfiltrate STAGING_SSH_KEY. Resolve a new
+        # SHA with `git ls-remote https://github.com/appleboy/ssh-action
+        # refs/tags/vX.Y.Z` when upgrading.
+        uses: appleboy/ssh-action@7eaf76671a0d7eec5d98ee897acda4f968735a17 # v1.2.0
         with:
           host: ${{ secrets.STAGING_SSH_HOST }}
           username: ${{ secrets.STAGING_SSH_USER }}

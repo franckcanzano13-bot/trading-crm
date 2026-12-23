@@ -104,6 +104,23 @@ export default function DealerPage() {
 
   useEffect(() => { loadData(); }, [isLoggedIn, token]);
 
+  // Auto-refresh the live data so dealer-scheduled closes (and any change to a
+  // client's balance / open positions) appear without a manual page refresh.
+  // The desk has no WebSocket; a light poll of the things that actually change
+  // is enough. Instruments and settings are left to loadData (login only).
+  // Paused while the tab is hidden so a backgrounded desk makes no requests.
+  useEffect(() => {
+    if (!isLoggedIn) return;
+    const tick = () => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      dealerFetch('/api/v1/dealer/clients', token, tenantId).then(setClients).catch(() => {});
+      dealerFetch('/api/v1/dealer/positions', token, tenantId).then(setPositions).catch(() => {});
+      dealerFetch('/api/v1/dealer/interventions', token, tenantId).then(setInterventions).catch(() => {});
+    };
+    const id = setInterval(tick, 4000);
+    return () => clearInterval(id);
+  }, [isLoggedIn, token, tenantId]);
+
   // ─── Create Trade ───
   const handleCreateTrade = async (e: React.FormEvent) => {
     e.preventDefault();

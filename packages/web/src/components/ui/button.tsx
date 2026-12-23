@@ -3,30 +3,32 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50',
+  'relative inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-semibold tracking-tight ring-offset-background transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 select-none active:scale-[0.98]',
   {
     variants: {
       variant: {
-        default: 'bg-primary text-primary-foreground hover:bg-primary/90',
-        destructive: 'bg-destructive text-destructive-foreground hover:bg-destructive/90',
-        outline: 'border border-input bg-background hover:bg-accent hover:text-accent-foreground',
-        secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
+        default:
+          'bg-primary text-primary-foreground shadow-[0_4px_14px_hsl(var(--primary)/0.30)] hover:shadow-[0_6px_20px_hsl(var(--primary)/0.40)] hover:brightness-110',
+        destructive:
+          'bg-destructive text-destructive-foreground shadow-[0_4px_14px_hsl(var(--destructive)/0.30)] hover:brightness-110',
+        outline:
+          'border border-border bg-transparent hover:bg-accent hover:border-border/80 text-foreground',
+        secondary:
+          'bg-secondary text-secondary-foreground hover:bg-secondary/80',
         ghost: 'hover:bg-accent hover:text-accent-foreground',
-        link: 'text-primary underline-offset-4 hover:underline',
-        buy: 'bg-buy text-white hover:bg-buy/90 font-bold',
-        sell: 'bg-sell text-white hover:bg-sell/90 font-bold',
+        link: 'text-primary underline-offset-4 hover:underline h-auto p-0',
+        buy: 'bg-[linear-gradient(135deg,#10b981,#059669)] text-white shadow-[0_6px_18px_rgba(16,185,129,0.35)] hover:brightness-110',
+        sell: 'bg-[linear-gradient(135deg,#f43f5e,#dc2626)] text-white shadow-[0_6px_18px_rgba(239,68,68,0.35)] hover:brightness-110',
       },
       size: {
-        default: 'h-10 px-4 py-2',
-        sm: 'h-9 rounded-md px-3',
-        lg: 'h-11 rounded-md px-8',
-        icon: 'h-10 w-10',
+        default: 'h-10 px-5 rounded-xl',
+        sm: 'h-9 px-4 rounded-lg text-xs',
+        lg: 'h-12 px-7 rounded-xl text-[15px]',
+        xl: 'h-14 px-8 rounded-2xl text-base',
+        icon: 'h-10 w-10 rounded-xl',
       },
     },
-    defaultVariants: {
-      variant: 'default',
-      size: 'default',
-    },
+    defaultVariants: { variant: 'default', size: 'default' },
   }
 );
 

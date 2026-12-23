@@ -819,9 +819,9 @@ export async function crmRoutes(fastify: FastifyInstance) {
 
     // Pipeline funnel
     const pipeline = [
-      { stage: 'NEW', count: newLeads, color: '#6366f1' },
-      { stage: 'CONTACTED', count: contactedLeads, color: '#8b5cf6' },
-      { stage: 'INTERESTED', count: interestedLeads, color: '#f59e0b' },
+      { stage: 'NEW', count: newLeads, color: '#FF640A' },
+      { stage: 'CONTACTED', count: contactedLeads, color: '#f59e0b' },
+      { stage: 'INTERESTED', count: interestedLeads, color: '#84cc16' },
       { stage: 'FTD', count: ftdLeads, color: '#22c55e' },
       { stage: 'CONVERTED', count: convertedLeads, color: '#10b981' },
       { stage: 'LOST', count: lostLeads, color: '#ef4444' },

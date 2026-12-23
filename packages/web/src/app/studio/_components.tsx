@@ -83,12 +83,13 @@ export function Panel({ className, children, pad = true }: { className?: string;
   return <div className={cn('rounded-2xl border border-border bg-card shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:shadow-none', pad && 'p-5', className)}>{children}</div>;
 }
 
-export function Avatar({ initials, color, flag, size = 36, online }: { initials: string; color: string; flag?: string; size?: number; online?: boolean }) {
+/** `cc` is an ISO country code ("FR"), shown as a small chip: no flag emoji (Windows renders them as boxed letters). */
+export function Avatar({ initials, color, cc, size = 36, online }: { initials: string; color: string; cc?: string; size?: number; online?: boolean }) {
   return (
     <span className="relative inline-flex shrink-0 items-center justify-center rounded-full font-semibold text-white"
       style={{ width: size, height: size, fontSize: size * 0.36, background: `linear-gradient(135deg, ${color}, ${color}cc)` }}>
       {initials}
-      {flag && <span className="absolute -bottom-1 -right-1 text-[11px] drop-shadow" style={{ fontSize: size * 0.34 }}>{flag}</span>}
+      {cc && <span className="absolute -bottom-1 -right-1.5 rounded px-1 py-px font-semibold leading-none tracking-wide bg-card text-muted-foreground ring-1 ring-border" style={{ fontSize: Math.max(8, Math.round(size * 0.18)) }}>{cc}</span>}
       {online != null && <span className={cn('absolute -right-0 -top-0 h-2.5 w-2.5 rounded-full ring-2 ring-card', online ? 'bg-emerald-500' : 'bg-zinc-400')} />}
     </span>
   );

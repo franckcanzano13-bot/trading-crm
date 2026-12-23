@@ -120,7 +120,7 @@ export async function tenantRoutes(fastify: FastifyInstance) {
 
     const passwordHash = await bcrypt.hash(admin_password, BCRYPT_SALT_ROUNDS);
     const tenantConfig = JSON.stringify(config || {
-      branding: { logo_url: '', primary_color: '#2563eb', company_name: name },
+      branding: { logo_url: '', primary_color: '#FF640A', company_name: name },
       trading: {
         default_leverage: 100,
         max_leverage: 500,
@@ -139,7 +139,7 @@ export async function tenantRoutes(fastify: FastifyInstance) {
       const admin = await tx.tenantAdmin.create({
         data: { tenant_id: tenant.id, email: admin_email, password_hash: passwordHash, name: admin_name },
       });
-      await tx.brokerConfig.create({ data: { tenant_id: tenant.id, company_name: name, primary_color: '#2563eb' } });
+      await tx.brokerConfig.create({ data: { tenant_id: tenant.id, company_name: name, primary_color: '#FF640A' } });
       const instruments = await tx.instrument.createMany({
         data: ALL_INSTRUMENTS.map((inst) => ({
           tenant_id: tenant.id, symbol: inst.symbol, display_name: inst.display, type: inst.type,

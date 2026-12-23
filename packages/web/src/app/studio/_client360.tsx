@@ -5,17 +5,17 @@ import { CLIENTS, DESKS, STATUS, C360_TIMELINE, C360_POSITIONS, type ActivityKin
 import { getSession, listClients, grantBonus, impersonate, createSavings, getBrokerConfig, type StudioSession, type LiveClient } from './_api';
 
 const TACT: Record<string, { icon: string; color: string }> = {
-  deposit: { icon: 'dollar', color: '#3b82f6' }, login: { icon: 'login', color: '#8b5cf6' },
-  call: { icon: 'phone', color: '#22c55e' }, ftd: { icon: 'star', color: '#10b981' }, note: { icon: 'edit', color: '#f59e0b' },
+  deposit: { icon: 'dollar', color: '#10b981' }, login: { icon: 'login', color: '#f97316' },
+  call: { icon: 'phone', color: '#0d9488' }, ftd: { icon: 'star', color: '#ca8a04' }, note: { icon: 'edit', color: '#78716c' },
 };
 
 const QUICK: { key: string; icon: string; label: string; hint?: string; color: string }[] = [
-  { key: 'impersonate', icon: 'login', label: 'Connexion Trader Room', hint: 'audité', color: '#8b5cf6' },
-  { key: 'assign', icon: 'users', label: 'Assigner agent / desk', color: '#3b82f6' },
-  { key: 'bonus', icon: 'gift', label: 'Donner un bonus', color: '#ec4899' },
+  { key: 'impersonate', icon: 'login', label: 'Connexion Trader Room', hint: 'audité', color: '#f97316' },
+  { key: 'assign', icon: 'users', label: 'Assigner agent / desk', color: '#0d9488' },
+  { key: 'bonus', icon: 'gift', label: 'Donner un bonus', color: '#db2777' },
   { key: 'savings', icon: 'coins', label: 'Créer compte épargne', color: '#10b981' },
   { key: 'ico', icon: 'layers', label: 'Créer contrat ICO', color: '#f59e0b' },
-  { key: 'otp', icon: 'shieldcheck', label: 'Envoyer OTP / PIN', color: '#06b6d4' },
+  { key: 'otp', icon: 'shieldcheck', label: 'Envoyer OTP / PIN', color: '#57534e' },
 ];
 
 const TABS = ['Aperçu', 'Activité', 'Positions', 'Produits', 'Documents'] as const;
@@ -62,9 +62,9 @@ export function Client360({ id, onBack }: { id: number; onBack: () => void }) {
   const doEmail = () => { if (c.email) window.open(`mailto:${c.email}`, '_self'); };
   const doChat = () => { if (waDigits) window.open(`https://wa.me/${waDigits}`, '_blank', 'noopener'); };
   const CONTACT = [
-    { ic: 'phone', label: 'Appeler', color: '#22c55e', fn: doCall, title: c.phone },
-    { ic: 'mail', label: 'Email', color: '#3b82f6', fn: doEmail, title: c.email },
-    { ic: 'chat', label: 'Chat', color: '#8b5cf6', fn: doChat, title: 'WhatsApp' },
+    { ic: 'phone', label: 'Appeler', color: '#16a34a', fn: doCall, title: c.phone },
+    { ic: 'mail', label: 'Email', color: '#ea580c', fn: doEmail, title: c.email },
+    { ic: 'chat', label: 'Chat', color: '#0d9488', fn: doChat, title: 'WhatsApp' },
   ];
 
   const doImpersonate = async () => {
@@ -108,9 +108,9 @@ export function Client360({ id, onBack }: { id: number; onBack: () => void }) {
     if (key === 'savings') return setModal('savings');
     flash(false, 'Module bientôt disponible.');
   };
-  const kpis = [
+  const kpis: [string, React.ReactNode][] = [
     ['Solde CRM', fmt.usd(c.balance)], ['Équité', fmt.usd(c.equity)], ['Net déposé', fmt.usd(c.netDeposit)],
-    ['FTD', c.status === 'new' || c.status === 'interested' ? '—' : '✓'], ['Agent', c.agent], ['KYC', c.kyc === 'verified' ? 'Vérifié' : c.kyc === 'pending' ? 'En attente' : 'Aucun'],
+    ['FTD', c.status === 'new' || c.status === 'interested' ? '—' : <Icon name="check" size={15} className="text-emerald-600 dark:text-emerald-400" />], ['Agent', c.agent], ['KYC', c.kyc === 'verified' ? 'Vérifié' : c.kyc === 'pending' ? 'En attente' : 'Aucun'],
   ];
 
   return (
@@ -121,7 +121,7 @@ export function Client360({ id, onBack }: { id: number; onBack: () => void }) {
       <Panel>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-center gap-4">
-            <Avatar initials={c.initials} color={d.color} flag={c.flag} size={64} online={c.online} />
+            <Avatar initials={c.initials} color={d.color} cc={c.cc} size={64} online={c.online} />
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-xl font-bold tracking-tight">{c.name}</h1>
@@ -238,7 +238,7 @@ export function Client360({ id, onBack }: { id: number; onBack: () => void }) {
 
           {tab === 'Produits' && (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              {[['coins', 'Épargne', 'Compte à intérêts', '#10b981'], ['layers', 'ICO / Token', 'Contrat d\'investissement', '#f59e0b'], ['gift', 'Bonus / Crédit', 'Package promotionnel', '#ec4899']].map(([ic, t, s, col]) => (
+              {[['coins', 'Épargne', 'Compte à intérêts', '#10b981'], ['layers', 'ICO / Token', 'Contrat d\'investissement', '#f59e0b'], ['gift', 'Bonus / Crédit', 'Package promotionnel', '#db2777']].map(([ic, t, s, col]) => (
                 <Panel key={t} className="flex flex-col items-start">
                   <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl" style={{ background: (col as string) + '1f', color: col as string }}><Icon name={ic} size={20} /></span>
                   <p className="mt-3 text-sm font-semibold">{t}</p><p className="text-xs text-muted-foreground">{s}</p>
@@ -294,7 +294,7 @@ export function Client360({ id, onBack }: { id: number; onBack: () => void }) {
           <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-5 shadow-2xl" onClick={(e) => e.stopPropagation()}>
             {modal === 'bonus' ? (
               <>
-                <div className="flex items-center gap-2.5"><span className="inline-flex h-9 w-9 items-center justify-center rounded-xl" style={{ background: '#ec489920', color: '#ec4899' }}><Icon name="gift" size={18} /></span><div><h3 className="text-sm font-bold">Donner un bonus</h3><p className="text-[11px] text-muted-foreground">{target?.email}</p></div></div>
+                <div className="flex items-center gap-2.5"><span className="inline-flex h-9 w-9 items-center justify-center rounded-xl" style={{ background: '#db277720', color: '#db2777' }}><Icon name="gift" size={18} /></span><div><h3 className="text-sm font-bold">Donner un bonus</h3><p className="text-[11px] text-muted-foreground">{target?.email}</p></div></div>
                 <label className="mt-4 block text-xs font-medium text-muted-foreground">Montant (USD)</label>
                 <input type="number" min={1} value={amount} onChange={(e) => setAmount(Number(e.target.value))} className="mt-1 h-10 w-full rounded-xl border border-border bg-background px-3 text-sm outline-none ring-primary/30 focus:ring-2" />
                 <label className="mt-3 block text-xs font-medium text-muted-foreground">Note (optionnel)</label>

@@ -1,6 +1,6 @@
 'use client';
 import type { Lead } from './types';
-import { STATUS_CONFIG, PRIORITY_CONFIG, COUNTRY_FLAGS, avatarColor, initials, ago, PhoneIcon } from './helpers';
+import { STATUS_CONFIG, PRIORITY_CONFIG, CountryCode, avatarColor, initials, ago, PhoneIcon } from './helpers';
 
 export function PipelineTab({ leads, brokerConfig, onSelectLead }: {
   leads: Lead[];
@@ -30,7 +30,7 @@ export function PipelineTab({ leads, brokerConfig, onSelectLead }: {
                       <div className="text-xs font-semibold truncate">{lead.first_name} {lead.last_name}</div>
                       <div className="text-[10px] text-muted-foreground truncate">{lead.email}</div>
                     </div>
-                    {lead.country && COUNTRY_FLAGS[lead.country] && <span className="text-sm">{COUNTRY_FLAGS[lead.country]}</span>}
+                    <CountryCode code={lead.country} className="shrink-0" />
                   </div>
                   <div className="flex items-center gap-1.5 mt-2.5">
                     <span className={`text-[9px] px-1.5 py-0.5 rounded font-semibold ${PRIORITY_CONFIG[lead.priority]?.bg} ${PRIORITY_CONFIG[lead.priority]?.color}`}>{lead.priority}</span>
@@ -38,7 +38,7 @@ export function PipelineTab({ leads, brokerConfig, onSelectLead }: {
                     <div className="flex-1" />
                     {lead.phone && (
                       <button onClick={e => { e.stopPropagation(); const sipUri = brokerConfig?.sip_domain ? `sip:${lead.phone}@${brokerConfig.sip_domain}` : `sip:${lead.phone}`; window.open(sipUri, '_self'); }}
-                        className="opacity-0 group-hover:opacity-100 w-6 h-6 flex items-center justify-center rounded-lg bg-green-500/15 text-green-400 hover:bg-green-500/25 transition-all">
+                        className="opacity-0 group-hover:opacity-100 w-6 h-6 flex items-center justify-center rounded-lg bg-green-500/15 text-green-700 dark:text-green-400 hover:bg-green-500/25 transition-all">
                         <PhoneIcon />
                       </button>
                     )}

@@ -26,9 +26,9 @@ export function EmailsTab({
         <h3 className="text-sm font-bold">{tr('Email Templates')}</h3>
         <div className="flex gap-2">
           <button onClick={async () => { await crmApi.seedEmailTemplates(token, tenantId); const r = await crmApi.getEmailTemplates(token, tenantId); setEmailTemplates(r || []); }}
-            className="text-[10px] px-3 py-2 rounded-xl bg-secondary/20 text-muted-foreground hover:text-foreground font-semibold">{tr('Load Defaults')}</button>
+            className="text-[10px] px-3 py-2 rounded-xl bg-secondary text-muted-foreground hover:text-foreground font-semibold">{tr('Load Defaults')}</button>
           <button onClick={() => onShowTemplateEditor(null)}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 text-white text-xs font-semibold shadow-lg shadow-indigo-500/20">
+            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-semibold shadow-lg shadow-primary/20 hover:brightness-110 transition-all">
             <PlusIcon /> {tr('New Template')}
           </button>
         </div>
@@ -100,7 +100,7 @@ export function EmailsTab({
                 <button onClick={() => onShowTemplateEditor(t)}
                   className="text-[10px] px-2.5 py-1 rounded-lg bg-primary/10 text-primary hover:bg-primary/20 font-semibold">{tr('Edit')}</button>
                 <button onClick={async () => { await crmApi.deleteEmailTemplate(token, tenantId, t.id); setEmailTemplates(emailTemplates.filter(x => x.id !== t.id)); }}
-                  className="text-[10px] px-2.5 py-1 rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500/20 font-semibold">{tr('Delete')}</button>
+                  className="text-[10px] px-2.5 py-1 rounded-lg bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-500/20 font-semibold">{tr('Delete')}</button>
               </div>
             </div>
             <div className="px-5 py-3">
@@ -115,7 +115,7 @@ export function EmailsTab({
       </div>
 
       {/* Available variables reference */}
-      <div className="bg-secondary/5 rounded-xl p-4 text-[10px]">
+      <div className="bg-secondary/60 rounded-xl p-4 text-[10px]">
         <div className="font-semibold mb-2">{tr('Available Variables')}</div>
         <div className="flex flex-wrap gap-1.5">
           {VARS.map(v => <code key={v} className="px-2 py-0.5 rounded bg-primary/10 text-primary font-mono">{v}</code>)}

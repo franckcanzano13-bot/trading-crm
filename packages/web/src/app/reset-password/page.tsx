@@ -74,7 +74,7 @@ export default function ResetPasswordPage() {
             </div>
             {error && <div className="text-xs text-sell bg-sell/10 border border-sell/20 rounded-lg px-3.5 py-2.5">{error}</div>}
             <button type="submit" disabled={loading}
-              className="w-full bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-semibold text-sm py-3 rounded-lg transition-all disabled:opacity-50">
+              className="w-full bg-primary text-primary-foreground hover:brightness-110 font-semibold text-sm py-3 rounded-lg transition-all shadow-lg shadow-primary/25 disabled:opacity-50">
               {loading ? tr('Saving…') : tr('Save new password')}
             </button>
           </form>

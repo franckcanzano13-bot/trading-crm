@@ -31,7 +31,7 @@ async function seed() {
         slug: 'demo',
         execution_mode: 'B_BOOK',
         config: JSON.stringify({
-          branding: { logo_url: '', primary_color: '#2563eb', company_name: 'Demo Broker' },
+          branding: { logo_url: '', primary_color: '#FF640A', company_name: 'Demo Broker' },
           trading: {
             default_leverage: 100, max_leverage: 500,
             margin_call_level: 100, stop_out_level: 50,

@@ -36,8 +36,8 @@ const MOCK_POSTS: FeedPost[] = [
       verified: true,
       winRate: 72,
       copiers: 234,
-      gradientFrom: 'from-blue-500',
-      gradientTo: 'to-cyan-400',
+      gradientFrom: 'from-primary',
+      gradientTo: 'to-rose-400',
     },
     content:
       'Just closed a long EUR/USD position for +45 pips. The ECB policy divergence with the Fed continues to play out as expected. Looking for re-entry around 1.0820 support — that level has held three times this month and the 200 EMA on the 4H is converging there.',
@@ -57,8 +57,8 @@ const MOCK_POSTS: FeedPost[] = [
       verified: true,
       winRate: 68,
       copiers: 189,
-      gradientFrom: 'from-violet-500',
-      gradientTo: 'to-purple-400',
+      gradientFrom: 'from-stone-600',
+      gradientTo: 'to-stone-400',
     },
     content:
       'Gold looking very bullish above $2,050. The macro backdrop strongly supports further upside with rate cut expectations priced in for Q2. Holding my long from $2,020 with a trailing stop at $2,040. Target remains $2,100.',

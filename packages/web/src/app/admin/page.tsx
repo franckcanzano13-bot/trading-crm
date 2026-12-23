@@ -266,8 +266,8 @@ export default function AdminPage() {
         {/* Left branding panel */}
         <div className="hidden lg:flex lg:w-[440px] surface-sidebar flex-col justify-between p-10 relative overflow-hidden">
           <div className="absolute inset-0 overflow-hidden pointer-events-none">
-            <div className="absolute -top-24 -right-24 w-64 h-64 rounded-full bg-blue-500/10 blur-3xl" />
-            <div className="absolute -bottom-24 -left-24 w-64 h-64 rounded-full bg-purple-500/8 blur-3xl" />
+            <div className="absolute -top-24 -right-24 w-64 h-64 rounded-full bg-primary/15 blur-3xl" />
+            <div className="absolute -bottom-24 -left-24 w-64 h-64 rounded-full bg-amber-400/10 blur-3xl" />
           </div>
           <div className="relative z-10">
             <div className="flex items-center gap-3">
@@ -280,7 +280,7 @@ export default function AdminPage() {
           </div>
           <div className="relative z-10 space-y-4">
             <h2 className="text-2xl font-bold leading-tight">
-              {tr('Manage your')}<br /><span className="text-blue-400">{tr('brokerage')}</span>
+              {tr('Manage your')}<br /><span className="text-primary">{tr('brokerage')}</span>
             </h2>
             <p className="sidebar-muted text-sm leading-relaxed max-w-sm">
               {tr('Monitor clients, manage instruments, track positions, and control your trading platform.')}
@@ -331,7 +331,7 @@ export default function AdminPage() {
                 <div className="text-xs text-sell bg-sell/10 border border-sell/20 rounded-lg px-3.5 py-2.5">{error}</div>
               )}
               <button type="submit"
-                className="w-full bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-semibold text-sm py-3 rounded-lg transition-all shadow-lg shadow-blue-500/25 active:scale-[0.98]">
+                className="w-full bg-primary text-primary-foreground hover:brightness-110 font-semibold text-sm py-3 rounded-lg transition-all shadow-lg shadow-primary/25 active:scale-[0.98]">
                 {tr('Sign In')}
               </button>
             </form>
@@ -439,10 +439,10 @@ export default function AdminPage() {
             <div className="space-y-8">
               {/* Stat cards */}
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
-                <StatCard label={tr('Total Clients')} value={String(dashboard.total_users)} icon="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" color="blue" />
+                <StatCard label={tr('Total Clients')} value={String(dashboard.total_users)} icon="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" color="primary" />
                 <StatCard label={tr('Total Balance')} value={formatCurrency(dashboard.total_balance_cents)} icon="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8V7m0 10v1" color="green" />
                 <StatCard label={tr('Open Positions')} value={String(dashboard.open_positions)} icon="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" color="amber" />
-                <StatCard label={tr('Closed Trades')} value={String(dashboard.closed_trades)} icon="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" color="purple" />
+                <StatCard label={tr('Closed Trades')} value={String(dashboard.closed_trades)} icon="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" color="stone" />
               </div>
 
               {/* Active / Blocked counts */}
@@ -461,7 +461,7 @@ export default function AdminPage() {
                     {recentActivity.map((a) => (
                       <div key={a.id} className="flex items-center gap-3 py-2 border-b border-border/30 last:border-0">
                         <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-[10px] font-bold ${
-                          a.type === 'trade' ? 'bg-blue-500/10 text-blue-500' :
+                          a.type === 'trade' ? 'bg-primary/10 text-primary' :
                           a.type === 'deposit' ? 'bg-green-500/10 text-green-500' :
                           'bg-amber-500/10 text-amber-500'
                         }`}>
@@ -558,7 +558,7 @@ export default function AdminPage() {
                                 <button
                                   onClick={() => handleKycApprove(c)}
                                   disabled={actionLoading === `kyc-${c.id}`}
-                                  className="text-[10px] font-semibold px-2.5 py-1.5 rounded-lg bg-blue-500/10 text-blue-400 hover:bg-blue-500/20 transition-all disabled:opacity-50"
+                                  className="text-[10px] font-semibold px-2.5 py-1.5 rounded-lg bg-primary/10 text-primary hover:bg-primary/20 transition-all disabled:opacity-50"
                                 >
                                   {actionLoading === `kyc-${c.id}` ? '...' : tr('KYC')}
                                 </button>
@@ -606,8 +606,8 @@ export default function AdminPage() {
                       <td className="px-4 py-3 font-semibold">{i.display_name}</td>
                       <td className="px-4 py-3">
                         <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${
-                          i.type === 'FOREX' ? 'bg-blue-500/10 text-blue-500' :
-                          i.type === 'CRYPTO' ? 'bg-purple-500/10 text-purple-500' :
+                          i.type === 'FOREX' ? 'bg-primary/10 text-primary' :
+                          i.type === 'CRYPTO' ? 'bg-teal-500/10 text-teal-600 dark:text-teal-400' :
                           i.type === 'INDICES' ? 'bg-amber-500/10 text-amber-500' : 'bg-secondary text-muted-foreground'
                         }`}>{i.type}</span>
                       </td>
@@ -644,7 +644,7 @@ export default function AdminPage() {
                           </div>
                         ) : (
                           <span
-                            className="font-mono cursor-pointer hover:text-blue-400 transition-colors"
+                            className="font-mono cursor-pointer hover:text-primary transition-colors"
                             onClick={() => { setEditingSpread(i.id); setSpreadValue(String(i.spread_markup)); }}
                             title={tr('Click to edit')}
                           >
@@ -930,16 +930,16 @@ export default function AdminPage() {
 // ─── Stat Card Component ───
 function StatCard({ label, value, icon, color }: { label: string; value: string; icon: string; color: string }) {
   const colorMap: Record<string, string> = {
-    blue: 'bg-blue-500/10 text-blue-500',
-    green: 'bg-green-500/10 text-green-500',
-    amber: 'bg-amber-500/10 text-amber-500',
-    purple: 'bg-purple-500/10 text-purple-500',
+    primary: 'bg-primary/10 text-primary',
+    green: 'bg-green-500/10 text-green-600',
+    amber: 'bg-amber-500/10 text-amber-600',
+    stone: 'bg-stone-500/10 text-stone-600 dark:text-stone-300',
     red: 'bg-red-500/10 text-red-500',
   };
   return (
     <div className="bg-card rounded-xl border border-border p-5">
       <div className="flex items-center gap-3 mb-3">
-        <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${colorMap[color] || colorMap.blue}`}>
+        <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${colorMap[color] || colorMap.primary}`}>
           <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d={icon} />
           </svg>

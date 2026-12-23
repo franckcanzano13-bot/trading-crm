@@ -2,307 +2,379 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ─────────────────────────────────────────────────────────────
+   TradeXLabel — Design tokens (orange & white, 23 Dec 2026)
+   Direction: bright white canvas, warm ink text, one vivid orange
+   accent (#FF640A), hairline warm-grey borders, soft warm shadows,
+   generous radii, tabular numerics. Light is the default theme; the
+   dark theme keeps the same orange on a warm charcoal canvas.
+   White-label: a broker's brand colour replaces --primary, and every
+   gradient below is derived from --primary (color-mix), so it follows.
+   ───────────────────────────────────────────────────────────── */
+
 @layer base {
-  /* ── Light Theme (Bicolor: dark sidebar + light content) ── */
   :root {
-    --background: 220 20% 96%;
-    --foreground: 222 47% 11%;
+    /* Surfaces */
+    --background: 30 20% 98.5%;
+    --foreground: 20 14% 9%;
     --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
+    --card-foreground: 20 14% 9%;
     --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 11%;
-    --primary: 217 91% 55%;
+    --popover-foreground: 20 14% 9%;
+
+    /* Accent — vivid orange */
+    --primary: 22 100% 52%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 220 14% 94%;
-    --secondary-foreground: 222 47% 11%;
-    --muted: 220 14% 94%;
-    --muted-foreground: 220 9% 46%;
-    --accent: 220 14% 97%;
-    --accent-foreground: 222 47% 11%;
-    --destructive: 0 84% 60%;
+    --primary-soft: 26 100% 96%;
+
+    --secondary: 30 18% 95.5%;
+    --secondary-foreground: 20 14% 9%;
+    --muted: 30 18% 95.5%;
+    --muted-foreground: 20 6% 40%;
+    --accent: 28 60% 96%;
+    --accent-foreground: 20 14% 9%;
+    --destructive: 0 76% 52%;
     --destructive-foreground: 0 0% 100%;
-    --border: 220 13% 91%;
-    --input: 220 13% 93%;
-    --ring: 217 91% 55%;
-    --radius: 0.75rem;
 
-    --color-buy: #22c55e;
-    --color-sell: #ef4444;
-    --buy-rgb: 34 197 94;
-    --sell-rgb: 239 68 68;
+    --border: 30 14% 90%;
+    --input: 30 20% 97%;
+    --ring: 22 100% 52%;
+    --radius: 0.875rem;
 
+    /* Market colours */
+    --color-buy: #0fa36b;
+    --color-sell: #e5383b;
+    --buy-rgb: 15 163 107;
+    --sell-rgb: 229 56 59;
+
+    /* Charts */
     --chart-bg: #ffffff;
-    --chart-text: #6b7280;
-    --chart-grid: #f3f4f6;
-    --chart-border: #e5e7eb;
-    --chart-crosshair: #3b82f6;
+    --chart-text: #78716c;
+    --chart-grid: #f3efeb;
+    --chart-border: #e9e4de;
+    --chart-crosshair: hsl(22 100% 52%);
 
-    /* Bicolor surfaces — dark sidebar in light mode (like eToro) */
-    --surface-sidebar: 222 47% 11%;
-    --surface-sidebar-fg: 210 40% 98%;
-    --surface-sidebar-muted: 215 20% 55%;
-    --surface-sidebar-border: 220 30% 18%;
-    --surface-sidebar-hover: 220 33% 16%;
-    --surface-sidebar-active: 217 91% 55%;
+    /* Sidebar — white, orange active state */
+    --surface-sidebar: 0 0% 100%;
+    --surface-sidebar-fg: 20 14% 9%;
+    --surface-sidebar-muted: 20 6% 44%;
+    --surface-sidebar-border: 30 14% 91%;
+    --surface-sidebar-hover: 30 30% 96%;
+    /* Follows --primary, so a broker's brand colour drives it too */
+    --surface-sidebar-active: var(--primary);
 
     --surface-header: 0 0% 100%;
-    --surface-topbar: 220 20% 97%;
+    --surface-topbar: 0 0% 100%;
+
+    /* Elevation — soft, warm-tinted */
+    --shadow-xs: 0 1px 2px rgba(41, 24, 12, 0.04);
+    --shadow-sm: 0 1px 3px rgba(41, 24, 12, 0.05), 0 1px 2px rgba(41, 24, 12, 0.03);
+    --shadow-md: 0 8px 24px rgba(41, 24, 12, 0.06), 0 2px 6px rgba(41, 24, 12, 0.04);
+    --shadow-lg: 0 24px 60px rgba(41, 24, 12, 0.10), 0 8px 16px rgba(41, 24, 12, 0.05);
+    --shadow-glow: 0 0 0 1px hsl(var(--primary) / 0.22), 0 12px 32px hsl(var(--primary) / 0.22);
   }
 
-  /* ── Dark Theme (Bicolor: deeper sidebar + lighter content) ── */
-  /* Dark mode — "premium" palette (17 Dec 2026): deep near-black canvas,
-     slightly lighter panels, hairline borders, one accent. --primary is the
-     default accent; a broker's brand colour replaces it at run time. */
   .dark {
-    --background: 222 24% 7%;
-    --foreground: 220 14% 96%;
-    --card: 222 26% 11%;
-    --card-foreground: 220 14% 96%;
-    --popover: 222 26% 11%;
-    --popover-foreground: 220 14% 96%;
-    --primary: 247 89% 69%;
+    /* Warm charcoal canvas */
+    --background: 20 10% 5%;
+    --foreground: 30 20% 96%;
+    --card: 20 9% 8%;
+    --card-foreground: 30 20% 96%;
+    --popover: 20 9% 9%;
+    --popover-foreground: 30 20% 96%;
+
+    --primary: 24 100% 55%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 222 24% 15%;
-    --secondary-foreground: 220 14% 96%;
-    --muted: 222 24% 15%;
-    --muted-foreground: 224 13% 60%;
-    --accent: 222 24% 16%;
-    --accent-foreground: 220 14% 96%;
-    --destructive: 0 91% 71%;
+    --primary-soft: 22 60% 13%;
+
+    --secondary: 20 8% 12%;
+    --secondary-foreground: 30 20% 96%;
+    --muted: 20 8% 12%;
+    --muted-foreground: 30 6% 62%;
+    --accent: 20 8% 13%;
+    --accent-foreground: 30 20% 96%;
+    --destructive: 0 84% 64%;
     --destructive-foreground: 0 0% 100%;
-    --border: 224 20% 17%;
-    --input: 222 24% 15%;
-    --ring: 247 89% 69%;
+
+    --border: 20 7% 15%;
+    --input: 20 8% 11%;
+    --ring: 24 100% 55%;
     --radius: 0.875rem;
 
     --color-buy: #34d399;
-    --color-sell: #f87171;
+    --color-sell: #fb7185;
     --buy-rgb: 52 211 153;
-    --sell-rgb: 248 113 113;
+    --sell-rgb: 251 113 133;
 
-    --chart-bg: #0e1117;
-    --chart-text: #8b93a7;
-    --chart-grid: #161b26;
-    --chart-border: #232836;
-    --chart-crosshair: #7c6cf6;
+    --chart-bg: #0e0c0b;
+    --chart-text: #8f8780;
+    --chart-grid: #1a1715;
+    --chart-border: #26221f;
+    --chart-crosshair: hsl(24 100% 55%);
 
-    --surface-sidebar: 222 30% 5%;
-    --surface-sidebar-fg: 220 14% 92%;
-    --surface-sidebar-muted: 224 13% 58%;
-    --surface-sidebar-border: 224 20% 12%;
-    --surface-sidebar-hover: 222 24% 10%;
-    --surface-sidebar-active: 247 89% 69%;
+    --surface-sidebar: 20 10% 6%;
+    --surface-sidebar-fg: 30 20% 94%;
+    --surface-sidebar-muted: 30 6% 58%;
+    --surface-sidebar-border: 20 7% 13%;
+    --surface-sidebar-hover: 20 8% 11%;
+    --surface-sidebar-active: var(--primary);
 
-    --surface-header: 222 26% 9%;
-    --surface-topbar: 222 26% 8%;
+    --surface-header: 20 9% 7%;
+    --surface-topbar: 20 9% 7%;
+
+    --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.40);
+    --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.45);
+    --shadow-md: 0 8px 20px rgba(0, 0, 0, 0.55);
+    --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.70);
+    --shadow-glow: 0 0 0 1px hsl(var(--primary) / 0.35), 0 10px 40px hsl(var(--primary) / 0.20);
   }
-
 }
 
 @layer base {
-  * {
-    @apply border-border;
-  }
+  * { @apply border-border; }
+  html { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
   body {
-    @apply bg-background text-foreground antialiased;
-    font-feature-settings: 'tnum';
+    @apply bg-background text-foreground;
+    font-feature-settings: 'ss01', 'ss02', 'cv11', 'tnum';
     transition: background-color 0.3s, color 0.3s;
+    background-image:
+      radial-gradient(1100px 520px at 100% -12%, hsl(var(--primary) / 0.07), transparent 60%),
+      radial-gradient(800px 460px at -10% 110%, hsl(var(--primary) / 0.04), transparent 60%);
+    background-attachment: fixed;
   }
+  .dark body {
+    background-image:
+      radial-gradient(1100px 520px at 100% -12%, hsl(var(--primary) / 0.09), transparent 55%),
+      radial-gradient(800px 460px at -10% 110%, hsl(var(--primary) / 0.05), transparent 55%);
+  }
+
+  /* Display treatment for hero headings. Tight tracking + display settings. */
+  .display {
+    font-feature-settings: 'ss01', 'cv11', 'tnum';
+    letter-spacing: -0.032em;
+  }
+  h1, h2, h3, h4 { letter-spacing: -0.015em; }
 }
 
-/* Custom scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
+/* ── Scrollbars ─────────────────────────────────────────── */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb {
-  background: hsl(var(--muted-foreground) / 0.2);
-  border-radius: 10px;
+  background: hsl(var(--muted-foreground) / 0.18);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
 }
-::-webkit-scrollbar-thumb:hover {
-  background: hsl(var(--muted-foreground) / 0.4);
-}
+::-webkit-scrollbar-thumb:hover { background: hsl(var(--muted-foreground) / 0.35); background-clip: padding-box; }
 
-/* Price flash animations */
-@keyframes flash-green {
-  0% { background-color: rgba(34, 197, 94, 0.25); }
-  100% { background-color: transparent; }
-}
-@keyframes flash-red {
-  0% { background-color: rgba(239, 68, 68, 0.25); }
-  100% { background-color: transparent; }
-}
-.flash-up {
-  animation: flash-green 0.6s ease-out;
-}
-.flash-down {
-  animation: flash-red 0.6s ease-out;
-}
+/* ── Price flashes ──────────────────────────────────────── */
+@keyframes flash-green { 0% { background-color: rgb(var(--buy-rgb) / 0.22); } 100% { background-color: transparent; } }
+@keyframes flash-red   { 0% { background-color: rgb(var(--sell-rgb) / 0.22); } 100% { background-color: transparent; } }
+.flash-up { animation: flash-green 0.6s ease-out; }
+.flash-down { animation: flash-red 0.6s ease-out; }
 
-/* Pulse for live indicator */
-@keyframes pulse-dot {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.3; }
-}
-.pulse-live {
-  animation: pulse-dot 2s ease-in-out infinite;
-}
+@keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+.pulse-live { animation: pulse-dot 2s ease-in-out infinite; }
 
-/* Tabular numbers for prices */
-.price-value {
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.02em;
-}
+.price-value { font-variant-numeric: tabular-nums; letter-spacing: 0.01em; }
+.tabular { font-variant-numeric: tabular-nums; letter-spacing: -0.005em; }
+.no-select { user-select: none; -webkit-user-select: none; }
 
-/* No text selection on trading UI elements */
-.no-select {
-  user-select: none;
-  -webkit-user-select: none;
-}
+/* ─────────────────────────────────────────────────────────
+   Surfaces — the primary building blocks
+   ───────────────────────────────────────────────────────── */
 
-/* ─── Modern Consumer-App Styles ─── */
-
-/* Floating cards — no borders, just shadows (eToro/Revolut style) */
-.card-modern {
-  border: none !important;
-  border-radius: var(--radius);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
-  transition: box-shadow 0.25s ease, transform 0.2s ease;
-}
-.card-modern:hover {
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08), 0 4px 10px rgba(0, 0, 0, 0.04);
-}
-.dark .card-modern {
-  border: 1px solid hsl(var(--border)) !important;
-  box-shadow: none;
-}
-.dark .card-modern:hover {
-  border-color: hsl(224 20% 24%) !important;
-  box-shadow: none;
-}
-
-/* Soft button with press feedback */
-.btn-soft {
-  border-radius: var(--radius);
-  transition: all 0.2s ease;
-}
-.btn-soft:hover {
-  transform: translateY(-1px);
-}
-.btn-soft:active {
-  transform: scale(0.97) translateY(0);
-}
-
-/* Glass morphism */
-.glass {
-  backdrop-filter: blur(16px) saturate(180%);
-  -webkit-backdrop-filter: blur(16px) saturate(180%);
-  background: hsl(var(--card) / 0.7);
-}
-
-/* Gradient accent backgrounds */
-.gradient-primary {
-  background: linear-gradient(135deg, hsl(var(--primary)), hsl(217 91% 45%));
-}
-.gradient-buy {
-  background: linear-gradient(135deg, #22c55e, #16a34a);
-}
-.gradient-sell {
-  background: linear-gradient(135deg, #ef4444, #dc2626);
-}
-
-/* Hero gradient for welcome banners */
-.gradient-hero {
-  background: linear-gradient(135deg, hsl(var(--primary)), hsl(217 80% 65%), hsl(270 60% 60%));
-}
-.dark .gradient-hero {
-  background: hsl(var(--card));
-  border: 1px solid hsl(var(--border));
-}
-
-/* Premium panel: flat card with a hairline border (dark) or a soft shadow (light). */
+/* The flat premium panel: card background, hairline border, large radius.
+   In dark mode it gets a hint of inner top-highlight (CSS linear-gradient
+   mask) so it reads as "lit from above" without a visible outline. */
 .panel {
   background: hsl(var(--card));
   border: 1px solid hsl(var(--border));
   border-radius: calc(var(--radius) + 4px);
+  position: relative;
 }
-.tabular {
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.01em;
+.dark .panel::before {
+  content: "";
+  position: absolute; inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(180deg, hsl(0 0% 100% / 0.06), transparent 40%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+          mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+          mask-composite: exclude;
+  pointer-events: none;
 }
 
-/* Smooth theme transitions */
+/* Floating card for marketing + dashboard tiles */
+.card-modern {
+  border: 1px solid hsl(var(--border));
+  border-radius: calc(var(--radius) + 2px);
+  background: hsl(var(--card));
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow 0.25s ease, transform 0.2s ease, border-color 0.25s ease;
+}
+.card-modern:hover {
+  box-shadow: var(--shadow-md);
+  border-color: hsl(var(--border) / 1);
+}
+.dark .card-modern { box-shadow: none; }
+.dark .card-modern:hover { border-color: hsl(20 7% 22%); }
+
+/* Soft button micro-interaction */
+.btn-soft { border-radius: var(--radius); transition: all 0.2s ease; }
+.btn-soft:hover { transform: translateY(-1px); }
+.btn-soft:active { transform: scale(0.98) translateY(0); }
+
+/* Glass */
+.glass {
+  backdrop-filter: blur(16px) saturate(170%);
+  -webkit-backdrop-filter: blur(16px) saturate(170%);
+  background: hsl(var(--card) / 0.7);
+  border: 1px solid hsl(var(--border) / 0.8);
+}
+
+/* Gradients — all derived from --primary so a broker's colour follows */
+.gradient-primary {
+  background: linear-gradient(135deg,
+    color-mix(in oklch, hsl(var(--primary)) 82%, white),
+    hsl(var(--primary)) 45%,
+    color-mix(in oklch, hsl(var(--primary)) 84%, black));
+}
+.text-gradient-primary {
+  background-image: linear-gradient(120deg,
+    color-mix(in oklch, hsl(var(--primary)) 75%, #ffb347),
+    hsl(var(--primary)) 50%,
+    color-mix(in oklch, hsl(var(--primary)) 80%, black));
+  -webkit-background-clip: text; background-clip: text;
+  color: transparent;
+}
+.gradient-buy { background: linear-gradient(135deg, #12b981, #0a8f5f); }
+.gradient-sell { background: linear-gradient(135deg, #f04446, #c9262a); }
+
+/* Hero — warm orange mesh with white text on top */
+.gradient-hero {
+  background:
+    radial-gradient(60% 90% at 88% 0%, color-mix(in oklch, hsl(var(--primary)) 55%, #ffd6a0) , transparent 62%),
+    radial-gradient(55% 80% at 0% 100%, color-mix(in oklch, hsl(var(--primary)) 70%, black), transparent 65%),
+    linear-gradient(135deg, hsl(var(--primary)), color-mix(in oklch, hsl(var(--primary)) 82%, black));
+  color: #fff;
+}
+
+/* Soft orange tint surface (selected rows, callouts) */
+.surface-tint {
+  background: hsl(var(--primary) / 0.06);
+  border: 1px solid hsl(var(--primary) / 0.16);
+}
+
+/* Dot grid for hero decoration */
+.bg-dots {
+  background-image: radial-gradient(hsl(var(--foreground) / 0.10) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+/* Noise overlay for premium feel (cheap, ~1KB inline SVG) */
+.noise::after {
+  content: "";
+  position: absolute; inset: 0;
+  pointer-events: none;
+  opacity: 0.4;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.dark .noise::after { opacity: 0.08; }
+
+/* Theme transition */
 .theme-transition,
 .theme-transition * {
   transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
 }
 
-/* ─── Bicolor Sidebar Surface ─── */
+/* ── Sidebar ────────────────────────────────────────────── */
 .surface-sidebar {
   background-color: hsl(var(--surface-sidebar));
   color: hsl(var(--surface-sidebar-fg));
 }
-.surface-sidebar .sidebar-muted {
-  color: hsl(var(--surface-sidebar-muted));
-}
-.surface-sidebar .sidebar-border {
-  border-color: hsl(var(--surface-sidebar-border));
-}
+.surface-sidebar .sidebar-muted { color: hsl(var(--surface-sidebar-muted)); }
+.surface-sidebar .sidebar-border { border-color: hsl(var(--surface-sidebar-border)); }
 .surface-sidebar .sidebar-hover:hover {
   background-color: hsl(var(--surface-sidebar-hover));
+  color: hsl(var(--surface-sidebar-fg));
 }
 .surface-sidebar .sidebar-active {
-  background-color: hsl(var(--surface-sidebar-active) / 0.15);
+  background-color: hsl(var(--surface-sidebar-active) / 0.10);
   color: hsl(var(--surface-sidebar-active));
+  box-shadow: inset 3px 0 0 0 hsl(var(--surface-sidebar-active));
 }
 
-.surface-topbar {
-  background-color: hsl(var(--surface-topbar));
-}
+.surface-topbar { background-color: hsl(var(--surface-topbar)); }
 
-/* ─── Trading Terminal Inputs ─── */
+/* ── Inputs ─────────────────────────────────────────────── */
 .input-field {
-  @apply w-full bg-secondary/20 rounded-xl text-xs px-3 py-2 font-mono text-foreground placeholder:text-muted-foreground/40;
-  @apply focus:outline-none focus:ring-2 focus:ring-primary/20 transition-shadow;
+  @apply w-full rounded-xl text-sm px-3.5 py-2.5 font-medium text-foreground placeholder:text-muted-foreground/50;
+  background: hsl(var(--input));
+  border: 1px solid hsl(var(--border));
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+.input-field:focus {
+  outline: none;
+  border-color: hsl(var(--primary) / 0.5);
+  box-shadow: 0 0 0 4px hsl(var(--primary) / 0.12);
+  background: hsl(var(--card));
 }
 
-/* Animate-in utilities */
-.animate-in {
-  animation-fill-mode: both;
-  animation-duration: 200ms;
+.input-mono {
+  @apply w-full rounded-xl text-xs px-3 py-2 font-mono text-foreground placeholder:text-muted-foreground/40;
+  background: hsl(var(--input));
+  border: 1px solid hsl(var(--border));
+  transition: box-shadow 0.2s ease;
 }
-.slide-in-from-left {
-  animation-name: slideInFromLeft;
-}
-.slide-in-from-right {
-  animation-name: slideInFromRight;
-}
-.slide-in-from-top-2 {
-  animation-name: slideInFromTop;
-}
-.fade-in {
-  animation-name: fadeIn;
-}
-@keyframes slideInFromLeft {
-  from { transform: translateX(-8px); opacity: 0; }
-  to { transform: translateX(0); opacity: 1; }
-}
-@keyframes slideInFromRight {
-  from { transform: translateX(8px); opacity: 0; }
-  to { transform: translateX(0); opacity: 1; }
-}
-@keyframes slideInFromTop {
-  from { transform: translateY(-4px); opacity: 0; }
-  to { transform: translateY(0); opacity: 1; }
-}
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+.input-mono:focus { outline: none; box-shadow: 0 0 0 3px hsl(var(--primary) / 0.15); }
+
+/* ── Animate-in ─────────────────────────────────────────── */
+.animate-in { animation-fill-mode: both; animation-duration: 240ms; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+.slide-in-from-left { animation-name: slideInFromLeft; }
+.slide-in-from-right { animation-name: slideInFromRight; }
+.slide-in-from-top-2 { animation-name: slideInFromTop; }
+.slide-in-from-bottom-2 { animation-name: slideInFromBottom; }
+.fade-in { animation-name: fadeIn; }
+@keyframes slideInFromLeft  { from { transform: translateX(-10px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+@keyframes slideInFromRight { from { transform: translateX(10px); opacity: 0; }  to { transform: translateX(0); opacity: 1; } }
+@keyframes slideInFromTop   { from { transform: translateY(-6px); opacity: 0; }  to { transform: translateY(0); opacity: 1; } }
+@keyframes slideInFromBottom{ from { transform: translateY(8px); opacity: 0; }   to { transform: translateY(0); opacity: 1; } }
+@keyframes fadeIn           { from { opacity: 0; } to { opacity: 1; } }
+
+@keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+.shimmer {
+  background: linear-gradient(90deg, transparent, hsl(var(--primary) / 0.08), transparent);
+  background-size: 200% 100%;
+  animation: shimmer 2.4s ease-in-out infinite;
 }
 
 /* Hide scrollbar but keep scroll */
 .scrollbar-none::-webkit-scrollbar { display: none; }
 .scrollbar-none { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* Pill badges */
+.pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px; font-weight: 600;
+  letter-spacing: 0.01em;
+  background: hsl(var(--secondary));
+  color: hsl(var(--foreground));
+  border: 1px solid hsl(var(--border));
+}
+.pill-primary { background: hsl(var(--primary) / 0.12); color: hsl(var(--primary)); border-color: hsl(var(--primary) / 0.25); }
+.pill-buy { background: rgb(var(--buy-rgb) / 0.12); color: var(--color-buy); border-color: rgb(var(--buy-rgb) / 0.3); }
+.pill-sell { background: rgb(var(--sell-rgb) / 0.12); color: var(--color-sell); border-color: rgb(var(--sell-rgb) / 0.3); }
+
+/* Focus ring utility for a11y */
+.ring-focus:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px hsl(var(--background)), 0 0 0 4px hsl(var(--primary) / 0.6);
+}
+
+/* Dot divider */
+.dot-sep::after { content: "·"; margin: 0 6px; opacity: 0.5; }

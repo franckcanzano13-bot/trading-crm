@@ -114,7 +114,7 @@ export const CRM_FR: Record<string, string> = {
   'Send Email': 'Envoyer un email',
   '+ Create client account': '+ Créer le compte client',
   'Creating…': 'Création…',
-  '✓ Client account': '✓ Compte client',
+  'Client account': 'Compte client',
   'Create a client account for {name} ({email})?': 'Créer un compte client pour {name} ({email}) ?',
   'A temporary password will be shown once for you to give to the client.': 'Un mot de passe temporaire s\'affichera une seule fois, à transmettre au client.',
   'Client account created for {email}': 'Compte client créé pour {email}',

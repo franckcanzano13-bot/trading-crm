@@ -4,16 +4,16 @@ import { Panel, Icon, Avatar, Pill, cn } from './_components';
 import { INBOX, CLIENTS, DESKS, STATUS } from './_data';
 
 const CH: Record<string, { icon: string; color: string; label: string }> = {
-  chat: { icon: 'chat', color: '#8b5cf6', label: 'Live chat' },
+  chat: { icon: 'chat', color: '#f97316', label: 'Live chat' },
   whatsapp: { icon: 'whatsapp', color: '#22c55e', label: 'WhatsApp' },
-  email: { icon: 'mail', color: '#3b82f6', label: 'Email' },
-  telegram: { icon: 'telegram', color: '#06b6d4', label: 'Telegram' },
+  email: { icon: 'mail', color: '#d97706', label: 'Email' },
+  telegram: { icon: 'telegram', color: '#0d9488', label: 'Telegram' },
 };
 
 const THREAD = [
   { me: false, t: 'Hello, I need to deposit 1k', at: '16:33' },
   { me: true, t: 'Bonjour Valentina ! Je peux vous guider. Souhaitez-vous payer par carte ou en crypto ?', at: '16:34' },
-  { me: false, t: 'lookk at gooold 📈', at: '16:34' },
+  { me: false, t: 'lookk at gooold', at: '16:34' },
   { me: false, t: 'crypto please', at: '11:16' },
   { me: true, t: 'Parfait — je vous envoie le lien de dépôt sécurisé. Votre KYC est presque validé.', at: '11:17' },
 ];
@@ -32,7 +32,7 @@ export function Inbox() {
             const ch = CH[i.channel];
             return (
               <button key={i.id} onClick={() => setSel(i.id)} className={cn('flex w-full items-center gap-3 border-b border-border/50 p-3 text-left transition-colors hover:bg-muted/40', sel === i.id && 'bg-primary/5')}>
-                <div className="relative"><Avatar initials={i.initials} color="#6366f1" flag={i.flag} size={40} online={i.online} />
+                <div className="relative"><Avatar initials={i.initials} color="#f97316" cc={i.cc} size={40} online={i.online} />
                   <span className="absolute -bottom-1 -left-1 inline-flex h-4 w-4 items-center justify-center rounded-full ring-2 ring-card" style={{ background: ch.color }}><Icon name={ch.icon} size={9} className="text-white" /></span>
                 </div>
                 <div className="min-w-0 flex-1"><div className="flex items-center justify-between"><p className="truncate text-sm font-medium">{i.name}</p><span className="text-[10px] text-muted-foreground">{i.time}</span></div><p className="truncate text-xs text-muted-foreground">{i.last}</p></div>
@@ -46,7 +46,7 @@ export function Inbox() {
       {/* thread */}
       <Panel pad={false} className="flex flex-1 flex-col overflow-hidden">
         <div className="flex items-center justify-between border-b border-border p-4">
-          <div className="flex items-center gap-3"><Avatar initials={conv.initials} color="#6366f1" flag={conv.flag} size={40} online={conv.online} />
+          <div className="flex items-center gap-3"><Avatar initials={conv.initials} color="#f97316" cc={conv.cc} size={40} online={conv.online} />
             <div><p className="text-sm font-semibold">{conv.name}</p><p className="inline-flex items-center gap-1.5 text-xs" style={{ color: CH[conv.channel].color }}><Icon name={CH[conv.channel].icon} size={12} />{CH[conv.channel].label}</p></div>
           </div>
           <div className="flex items-center gap-1">{['phone', 'login', 'dots'].map((ic) => <button key={ic} className="rounded-lg p-2 text-muted-foreground hover:bg-muted"><Icon name={ic} size={16} /></button>)}</div>
@@ -72,7 +72,7 @@ export function Inbox() {
       <Panel className="hidden w-72 shrink-0 xl:block">
         {client && <>
           <div className="flex flex-col items-center text-center">
-            <Avatar initials={client.initials} color={DESKS[client.desk].color} flag={client.flag} size={56} online={client.online} />
+            <Avatar initials={client.initials} color={DESKS[client.desk].color} cc={client.cc} size={56} online={client.online} />
             <p className="mt-2 text-sm font-semibold">{client.name}</p>
             <Pill className="mt-1" label={STATUS[client.status].label} color={STATUS[client.status].color} soft={STATUS[client.status].soft} dot />
           </div>

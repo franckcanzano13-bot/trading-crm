@@ -52,17 +52,17 @@ export function TemplateEditorModal({
               <textarea value={tf.body_html} onChange={e => setTf({ ...tf, body_html: e.target.value })} rows={12} placeholder="<h2>Hello {{first_name}},</h2><p>{tr('Welcome to our platform...')}</p>"
                 className="w-full bg-background border border-border rounded-xl px-3.5 py-2.5 text-xs font-mono resize-y focus:outline-none focus:ring-2 focus:ring-primary/20" />
             ) : (
-              <div className="bg-white rounded-xl border border-border p-4 min-h-[200px] text-sm text-black" dangerouslySetInnerHTML={{ __html: tf.body_html.replace(/\{\{(\w+)\}\}/g, '<span style="background:#e8e4ff;padding:1px 4px;border-radius:3px;font-size:11px">$1</span>') }} />
+              <div className="bg-white rounded-xl border border-border p-4 min-h-[200px] text-sm text-black" dangerouslySetInnerHTML={{ __html: tf.body_html.replace(/\{\{(\w+)\}\}/g, '<span style="background:#ffe8d6;padding:1px 4px;border-radius:3px;font-size:11px">$1</span>') }} />
             )}
           </div>
           <div className="flex flex-wrap gap-1">
             <span className="text-[9px] text-muted-foreground mr-1">{tr('Insert:')}</span>
-            {VARS_LIST.map(v => <button key={v} onClick={() => setTf({ ...tf, body_html: tf.body_html + v })} className="text-[9px] px-1.5 py-0.5 rounded bg-secondary/20 text-muted-foreground hover:text-primary font-mono">{v}</button>)}
+            {VARS_LIST.map(v => <button key={v} onClick={() => setTf({ ...tf, body_html: tf.body_html + v })} className="text-[9px] px-1.5 py-0.5 rounded bg-secondary text-muted-foreground hover:text-primary font-mono">{v}</button>)}
           </div>
-          {err && <div className="text-xs text-red-400 bg-red-500/10 rounded-xl px-3 py-2">{err}</div>}
+          {err && <div className="text-xs text-red-600 dark:text-red-400 bg-red-500/10 rounded-xl px-3 py-2">{err}</div>}
           <div className="flex gap-2 pt-2">
-            <button onClick={onClose} className="px-4 py-2.5 rounded-xl bg-secondary/20 text-xs">{tr('Cancel')}</button>
-            <button onClick={save} disabled={saving} className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 text-white text-xs font-semibold disabled:opacity-50">{saving ? tr('Saving...') : editingTemplate ? tr('Update Template') : tr('Create Template')}</button>
+            <button onClick={onClose} className="px-4 py-2.5 rounded-xl bg-secondary text-xs">{tr('Cancel')}</button>
+            <button onClick={save} disabled={saving} className="flex-1 py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-semibold hover:brightness-110 disabled:opacity-50">{saving ? tr('Saving...') : editingTemplate ? tr('Update Template') : tr('Create Template')}</button>
           </div>
         </div>
       </div>

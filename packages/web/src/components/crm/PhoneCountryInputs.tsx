@@ -59,7 +59,7 @@ export function PhoneInput({
         aria-label={tr('Dial code')}
       >
         {COUNTRIES_SORTED.filter(c => c.code !== 'UK').map(c => (
-          <option key={c.code} value={c.dial}>{c.flag} +{c.dial}</option>
+          <option key={c.code} value={c.dial}>{c.code} +{c.dial}</option>
         ))}
       </select>
       <input
@@ -94,7 +94,7 @@ export function CountrySelect({
     >
       <option value="">{tr('Select a country')}</option>
       {COUNTRIES_SORTED.filter(c => c.code !== 'UK').map((c: Country) => (
-        <option key={c.code} value={c.code}>{c.flag} {c.name}</option>
+        <option key={c.code} value={c.code}>{c.name} ({c.code})</option>
       ))}
     </select>
   );

@@ -4,16 +4,16 @@
 export type DeskId = 'eu' | 'latam' | 'retention' | 'vip';
 
 export const DESKS: Record<DeskId, { name: string; color: string; soft: string }> = {
-  eu: { name: 'Sales EU', color: '#3b82f6', soft: 'rgba(59,130,246,0.14)' },
-  latam: { name: 'Sales LATAM', color: '#f59e0b', soft: 'rgba(245,158,11,0.14)' },
-  retention: { name: 'Retention', color: '#8b5cf6', soft: 'rgba(139,92,246,0.14)' },
-  vip: { name: 'VIP Desk', color: '#10b981', soft: 'rgba(16,185,129,0.14)' },
+  eu: { name: 'Sales EU', color: '#f97316', soft: 'rgba(249,115,22,0.14)' },
+  latam: { name: 'Sales LATAM', color: '#0d9488', soft: 'rgba(13,148,136,0.14)' },
+  retention: { name: 'Retention', color: '#e11d48', soft: 'rgba(225,29,72,0.12)' },
+  vip: { name: 'VIP Desk', color: '#ca8a04', soft: 'rgba(202,138,4,0.14)' },
 };
 
 export type Status = 'new' | 'interested' | 'ftd' | 'active' | 'atrisk' | 'dormant';
 export const STATUS: Record<Status, { label: string; color: string; soft: string }> = {
   new: { label: 'Nouveau', color: '#64748b', soft: 'rgba(100,116,139,0.14)' },
-  interested: { label: 'Intéressé', color: '#3b82f6', soft: 'rgba(59,130,246,0.14)' },
+  interested: { label: 'Intéressé', color: '#ea580c', soft: 'rgba(234,88,12,0.12)' },
   ftd: { label: 'FTD', color: '#10b981', soft: 'rgba(16,185,129,0.14)' },
   active: { label: 'Actif', color: '#22c55e', soft: 'rgba(34,197,94,0.14)' },
   atrisk: { label: 'À risque', color: '#f43f5e', soft: 'rgba(244,63,94,0.14)' },
@@ -27,33 +27,33 @@ export interface Agent {
   desk: DeskId; online: boolean; clients: number; ftds: number; deposits: number;
 }
 export const AGENTS: Agent[] = [
-  { id: 'a1', name: 'Maria Lopez', initials: 'ML', color: '#8b5cf6', desk: 'latam', online: true, clients: 42, ftds: 11, deposits: 184500 },
-  { id: 'a2', name: 'James Carter', initials: 'JC', color: '#3b82f6', desk: 'eu', online: true, clients: 38, ftds: 9, deposits: 152300 },
-  { id: 'a3', name: 'Elena Petrou', initials: 'EP', color: '#f59e0b', desk: 'retention', online: false, clients: 29, ftds: 14, deposits: 221000 },
-  { id: 'a4', name: 'Sofia Rossi', initials: 'SR', color: '#10b981', desk: 'vip', online: true, clients: 18, ftds: 7, deposits: 309800 },
-  { id: 'a5', name: 'Noah Meyer', initials: 'NM', color: '#ec4899', desk: 'eu', online: false, clients: 24, ftds: 5, deposits: 73400 },
+  { id: 'a1', name: 'Maria Lopez', initials: 'ML', color: '#ea580c', desk: 'latam', online: true, clients: 42, ftds: 11, deposits: 184500 },
+  { id: 'a2', name: 'James Carter', initials: 'JC', color: '#0d9488', desk: 'eu', online: true, clients: 38, ftds: 9, deposits: 152300 },
+  { id: 'a3', name: 'Elena Petrou', initials: 'EP', color: '#d97706', desk: 'retention', online: false, clients: 29, ftds: 14, deposits: 221000 },
+  { id: 'a4', name: 'Sofia Rossi', initials: 'SR', color: '#059669', desk: 'vip', online: true, clients: 18, ftds: 7, deposits: 309800 },
+  { id: 'a5', name: 'Noah Meyer', initials: 'NM', color: '#db2777', desk: 'eu', online: false, clients: 24, ftds: 5, deposits: 73400 },
 ];
 
 export interface Client {
-  id: number; name: string; initials: string; flag: string; country: string;
+  id: number; name: string; initials: string; cc: string; country: string;
   email: string; phone: string; desk: DeskId; agent: string;
   status: Status; balance: number; netDeposit: number; equity: number;
   kyc: Kyc; risk: number; lastSeen: string; online: boolean; labels: string[]; openPos: number;
 }
 
 export const CLIENTS: Client[] = [
-  { id: 24, name: 'Martin Gruber', initials: 'MG', flag: '🇦🇹', country: 'Autriche', email: 'martin.gruber@example.com', phone: '+43 664 123 4517', desk: 'eu', agent: 'James Carter', status: 'interested', balance: 0, netDeposit: 0, equity: 0, kyc: 'none', risk: 12, lastSeen: 'il y a 3 j', online: false, labels: ['US tech', 'Rappel'], openPos: 0 },
-  { id: 33, name: 'Valentina Rojas', initials: 'VR', flag: '🇨🇱', country: 'Chili', email: 'valentina.rojas@example.com', phone: '+56 9 1234 5510', desk: 'latam', agent: 'Maria Lopez', status: 'ftd', balance: 1240, netDeposit: 1000, equity: 1187, kyc: 'pending', risk: 34, lastSeen: 'en ligne', online: true, labels: ['Dépôt 1k'], openPos: 2 },
-  { id: 27, name: 'Isabella Torres', initials: 'IT', flag: '🇦🇷', country: 'Argentine', email: 'isabella.torres@example.com', phone: '+54 911 1234 5520', desk: 'latam', agent: 'Maria Lopez', status: 'active', balance: 9925, netDeposit: 8000, equity: 10477, kyc: 'verified', risk: 58, lastSeen: 'il y a 12 min', online: true, labels: ['Scalper', 'Crypto'], openPos: 4 },
-  { id: 31, name: 'Mia Laine', initials: 'ML', flag: '🇫🇮', country: 'Finlande', email: 'mia.laine@example.com', phone: '+358 40 123 4524', desk: 'retention', agent: 'Elena Petrou', status: 'atrisk', balance: 420, netDeposit: 5000, equity: 318, kyc: 'verified', risk: 86, lastSeen: 'il y a 1 j', online: false, labels: ['Retrait demandé'], openPos: 1 },
-  { id: 15, name: 'Ana Silva', initials: 'AS', flag: '🇵🇹', country: 'Portugal', email: 'ana.silva@example.com', phone: '+351 912 345 508', desk: 'eu', agent: 'James Carter', status: 'active', balance: 3180, netDeposit: 2500, equity: 3244, kyc: 'verified', risk: 41, lastSeen: 'il y a 2 h', online: false, labels: [], openPos: 2 },
-  { id: 9, name: 'Emma Schneider', initials: 'ES', flag: '🇩🇪', country: 'Allemagne', email: 'emma.schneider@example.com', phone: '+49 151 234 502', desk: 'vip', agent: 'Sofia Rossi', status: 'active', balance: 48200, netDeposit: 50000, equity: 49870, kyc: 'verified', risk: 22, lastSeen: 'en ligne', online: true, labels: ['VIP', 'Indices'], openPos: 6 },
-  { id: 23, name: 'Anna Kowalska', initials: 'AK', flag: '🇵🇱', country: 'Pologne', email: 'anna.kowalska@example.com', phone: '+48 501 234 516', desk: 'eu', agent: 'Noah Meyer', status: 'new', balance: 0, netDeposit: 0, equity: 0, kyc: 'none', risk: 8, lastSeen: 'il y a 5 min', online: true, labels: ['Nouveau lead'], openPos: 0 },
-  { id: 25, name: 'Ingrid Hansen', initials: 'IH', flag: '🇳🇴', country: 'Norvège', email: 'ingrid.hansen@example.com', phone: '+47 912 345 18', desk: 'retention', agent: 'Elena Petrou', status: 'dormant', balance: 760, netDeposit: 3000, equity: 742, kyc: 'pending', risk: 63, lastSeen: 'il y a 9 j', online: false, labels: [], openPos: 0 },
-  { id: 10, name: 'Oliver Bennett', initials: 'OB', flag: '🇬🇧', country: 'Royaume-Uni', email: 'oliver.bennett@example.com', phone: '+44 7700 900 503', desk: 'eu', agent: 'James Carter', status: 'ftd', balance: 2050, netDeposit: 2000, equity: 2031, kyc: 'pending', risk: 37, lastSeen: 'il y a 40 min', online: false, labels: ['Forex'], openPos: 1 },
-  { id: 19, name: 'João Pereira', initials: 'JP', flag: '🇧🇷', country: 'Brésil', email: 'joao.pereira@example.com', phone: '+55 11 91234 5512', desk: 'retention', agent: 'Elena Petrou', status: 'interested', balance: 0, netDeposit: 0, equity: 0, kyc: 'none', risk: 19, lastSeen: 'il y a 6 h', online: false, labels: ['Callback'], openPos: 0 },
-  { id: 14, name: 'Lars Johansson', initials: 'LJ', flag: '🇸🇪', country: 'Suède', email: 'lars.johansson@example.com', phone: '+46 701 234 507', desk: 'eu', agent: 'Noah Meyer', status: 'active', balance: 6120, netDeposit: 6000, equity: 6244, kyc: 'verified', risk: 45, lastSeen: 'il y a 1 h', online: false, labels: ['Or'], openPos: 3 },
-  { id: 41, name: 'Yuki Tanaka', initials: 'YT', flag: '🇯🇵', country: 'Japon', email: 'yuki.tanaka@example.com', phone: '+81 90 1234 5533', desk: 'vip', agent: 'Sofia Rossi', status: 'active', balance: 92400, netDeposit: 90000, equity: 93120, kyc: 'verified', risk: 28, lastSeen: 'en ligne', online: true, labels: ['VIP', 'Whale'], openPos: 8 },
+  { id: 24, name: 'Martin Gruber', initials: 'MG', cc: 'AT', country: 'Autriche', email: 'martin.gruber@example.com', phone: '+43 664 123 4517', desk: 'eu', agent: 'James Carter', status: 'interested', balance: 0, netDeposit: 0, equity: 0, kyc: 'none', risk: 12, lastSeen: 'il y a 3 j', online: false, labels: ['US tech', 'Rappel'], openPos: 0 },
+  { id: 33, name: 'Valentina Rojas', initials: 'VR', cc: 'CL', country: 'Chili', email: 'valentina.rojas@example.com', phone: '+56 9 1234 5510', desk: 'latam', agent: 'Maria Lopez', status: 'ftd', balance: 1240, netDeposit: 1000, equity: 1187, kyc: 'pending', risk: 34, lastSeen: 'en ligne', online: true, labels: ['Dépôt 1k'], openPos: 2 },
+  { id: 27, name: 'Isabella Torres', initials: 'IT', cc: 'AR', country: 'Argentine', email: 'isabella.torres@example.com', phone: '+54 911 1234 5520', desk: 'latam', agent: 'Maria Lopez', status: 'active', balance: 9925, netDeposit: 8000, equity: 10477, kyc: 'verified', risk: 58, lastSeen: 'il y a 12 min', online: true, labels: ['Scalper', 'Crypto'], openPos: 4 },
+  { id: 31, name: 'Mia Laine', initials: 'ML', cc: 'FI', country: 'Finlande', email: 'mia.laine@example.com', phone: '+358 40 123 4524', desk: 'retention', agent: 'Elena Petrou', status: 'atrisk', balance: 420, netDeposit: 5000, equity: 318, kyc: 'verified', risk: 86, lastSeen: 'il y a 1 j', online: false, labels: ['Retrait demandé'], openPos: 1 },
+  { id: 15, name: 'Ana Silva', initials: 'AS', cc: 'PT', country: 'Portugal', email: 'ana.silva@example.com', phone: '+351 912 345 508', desk: 'eu', agent: 'James Carter', status: 'active', balance: 3180, netDeposit: 2500, equity: 3244, kyc: 'verified', risk: 41, lastSeen: 'il y a 2 h', online: false, labels: [], openPos: 2 },
+  { id: 9, name: 'Emma Schneider', initials: 'ES', cc: 'DE', country: 'Allemagne', email: 'emma.schneider@example.com', phone: '+49 151 234 502', desk: 'vip', agent: 'Sofia Rossi', status: 'active', balance: 48200, netDeposit: 50000, equity: 49870, kyc: 'verified', risk: 22, lastSeen: 'en ligne', online: true, labels: ['VIP', 'Indices'], openPos: 6 },
+  { id: 23, name: 'Anna Kowalska', initials: 'AK', cc: 'PL', country: 'Pologne', email: 'anna.kowalska@example.com', phone: '+48 501 234 516', desk: 'eu', agent: 'Noah Meyer', status: 'new', balance: 0, netDeposit: 0, equity: 0, kyc: 'none', risk: 8, lastSeen: 'il y a 5 min', online: true, labels: ['Nouveau lead'], openPos: 0 },
+  { id: 25, name: 'Ingrid Hansen', initials: 'IH', cc: 'NO', country: 'Norvège', email: 'ingrid.hansen@example.com', phone: '+47 912 345 18', desk: 'retention', agent: 'Elena Petrou', status: 'dormant', balance: 760, netDeposit: 3000, equity: 742, kyc: 'pending', risk: 63, lastSeen: 'il y a 9 j', online: false, labels: [], openPos: 0 },
+  { id: 10, name: 'Oliver Bennett', initials: 'OB', cc: 'GB', country: 'Royaume-Uni', email: 'oliver.bennett@example.com', phone: '+44 7700 900 503', desk: 'eu', agent: 'James Carter', status: 'ftd', balance: 2050, netDeposit: 2000, equity: 2031, kyc: 'pending', risk: 37, lastSeen: 'il y a 40 min', online: false, labels: ['Forex'], openPos: 1 },
+  { id: 19, name: 'João Pereira', initials: 'JP', cc: 'BR', country: 'Brésil', email: 'joao.pereira@example.com', phone: '+55 11 91234 5512', desk: 'retention', agent: 'Elena Petrou', status: 'interested', balance: 0, netDeposit: 0, equity: 0, kyc: 'none', risk: 19, lastSeen: 'il y a 6 h', online: false, labels: ['Callback'], openPos: 0 },
+  { id: 14, name: 'Lars Johansson', initials: 'LJ', cc: 'SE', country: 'Suède', email: 'lars.johansson@example.com', phone: '+46 701 234 507', desk: 'eu', agent: 'Noah Meyer', status: 'active', balance: 6120, netDeposit: 6000, equity: 6244, kyc: 'verified', risk: 45, lastSeen: 'il y a 1 h', online: false, labels: ['Or'], openPos: 3 },
+  { id: 41, name: 'Yuki Tanaka', initials: 'YT', cc: 'JP', country: 'Japon', email: 'yuki.tanaka@example.com', phone: '+81 90 1234 5533', desk: 'vip', agent: 'Sofia Rossi', status: 'active', balance: 92400, netDeposit: 90000, equity: 93120, kyc: 'verified', risk: 28, lastSeen: 'en ligne', online: true, labels: ['VIP', 'Whale'], openPos: 8 },
 ];
 
 // KPI tiles for the Command Center
@@ -78,10 +78,10 @@ export const DESK_SPLIT: { id: DeskId; value: number }[] = [
 
 // Conversion funnel
 export const FUNNEL = [
-  { label: 'Leads', value: 2140, color: '#64748b' },
-  { label: 'Contactés', value: 1460, color: '#3b82f6' },
-  { label: 'Intéressés', value: 820, color: '#6366f1' },
-  { label: 'FTD', value: 312, color: '#8b5cf6' },
+  { label: 'Leads', value: 2140, color: '#78716c' },
+  { label: 'Contactés', value: 1460, color: '#fdba74' },
+  { label: 'Intéressés', value: 820, color: '#fb923c' },
+  { label: 'FTD', value: 312, color: '#f97316' },
   { label: 'Actifs', value: 198, color: '#10b981' },
 ];
 
@@ -113,9 +113,9 @@ export const C360_POSITIONS = [
 ];
 
 export const INBOX = [
-  { id: 1, name: 'Valentina Rojas', initials: 'VR', flag: '🇨🇱', channel: 'chat', last: 'Hello, I need to deposit 1k', time: '11:16', unread: 2, online: true },
-  { id: 2, name: 'Yuki Tanaka', initials: 'YT', flag: '🇯🇵', channel: 'whatsapp', last: 'Can you raise my leverage?', time: '10:58', unread: 0, online: true },
-  { id: 3, name: 'Oliver Bennett', initials: 'OB', flag: '🇬🇧', channel: 'email', last: 'Re: verification documents', time: '10:41', unread: 1, online: false },
-  { id: 4, name: 'Mia Laine', initials: 'ML', flag: '🇫🇮', channel: 'chat', last: 'Where is my withdrawal?', time: '09:22', unread: 3, online: false },
-  { id: 5, name: 'Emma Schneider', initials: 'ES', flag: '🇩🇪', channel: 'telegram', last: 'Thanks, received 👍', time: 'Hier', unread: 0, online: true },
+  { id: 1, name: 'Valentina Rojas', initials: 'VR', cc: 'CL', channel: 'chat', last: 'Hello, I need to deposit 1k', time: '11:16', unread: 2, online: true },
+  { id: 2, name: 'Yuki Tanaka', initials: 'YT', cc: 'JP', channel: 'whatsapp', last: 'Can you raise my leverage?', time: '10:58', unread: 0, online: true },
+  { id: 3, name: 'Oliver Bennett', initials: 'OB', cc: 'GB', channel: 'email', last: 'Re: verification documents', time: '10:41', unread: 1, online: false },
+  { id: 4, name: 'Mia Laine', initials: 'ML', cc: 'FI', channel: 'chat', last: 'Where is my withdrawal?', time: '09:22', unread: 3, online: false },
+  { id: 5, name: 'Emma Schneider', initials: 'ES', cc: 'DE', channel: 'telegram', last: 'Thanks, received', time: 'Hier', unread: 0, online: true },
 ];

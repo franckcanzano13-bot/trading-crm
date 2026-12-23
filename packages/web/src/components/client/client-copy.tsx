@@ -167,11 +167,11 @@ const SORT_OPTIONS: { key: SortBy; label: string; icon: JSX.Element }[] = [
 ];
 
 const AVATAR_GRADIENTS = [
-  'from-blue-500 to-indigo-600',
+  'from-primary to-orange-700',
   'from-emerald-500 to-teal-600',
   'from-orange-500 to-rose-600',
-  'from-violet-500 to-purple-600',
-  'from-cyan-500 to-blue-600',
+  'from-stone-500 to-stone-700',
+  'from-lime-500 to-green-600',
   'from-amber-500 to-orange-600',
 ];
 
@@ -304,23 +304,23 @@ export function ClientCopy() {
         <div className="absolute inset-0 bg-black/10" />
         <div className="relative z-10">
           <h1 className="text-2xl font-bold">Copy Trading</h1>
-          <p className="text-white/60 text-sm mt-2 max-w-lg">
+          <p className="text-white/80 text-sm mt-2 max-w-lg">
             Discover top-performing traders and automatically replicate their strategies. Start copying with one click.
           </p>
           <div className="flex items-center gap-6 mt-6">
             <div>
               <div className="text-xl font-bold">{MOCK_TRADERS.length}</div>
-              <div className="text-white/50 text-xs">Traders</div>
+              <div className="text-white/75 text-xs">Traders</div>
             </div>
             <div className="w-px h-8 bg-white/20" />
             <div>
-              <div className="text-xl font-bold text-green-300">+{avgProfit}%</div>
-              <div className="text-white/50 text-xs">Avg. Return</div>
+              <div className="text-xl font-bold text-white">+{avgProfit}%</div>
+              <div className="text-white/75 text-xs">Avg. Return</div>
             </div>
             <div className="w-px h-8 bg-white/20" />
             <div>
               <div className="text-xl font-bold">{totalCopiers.toLocaleString()}</div>
-              <div className="text-white/50 text-xs">Active Copiers</div>
+              <div className="text-white/75 text-xs">Active Copiers</div>
             </div>
           </div>
         </div>
@@ -371,8 +371,8 @@ export function ClientCopy() {
 
         <div className="bg-card rounded-2xl card-modern p-5">
           <div className="flex items-center gap-3 mb-3">
-            <div className="w-10 h-10 rounded-2xl bg-violet-500/10 flex items-center justify-center">
-              <svg className="w-5 h-5 text-violet-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <div className="w-10 h-10 rounded-2xl bg-rose-500/10 flex items-center justify-center">
+              <svg className="w-5 h-5 text-rose-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
               </svg>
             </div>

@@ -1,12 +1,13 @@
 'use client';
 import React from 'react';
+import { Hand } from 'lucide-react';
 import { Panel, Icon, fmt, Sparkline, AreaChart, Donut, Avatar, Pill, Progress, cn } from './_components';
 import { KPIS, FLOW, DESK_SPLIT, DESKS, FUNNEL, ACTIVITY, AGENTS, type ActivityKind } from './_data';
 
 const ACT: Record<ActivityKind, { icon: string; color: string }> = {
-  deposit: { icon: 'dollar', color: '#3b82f6' }, withdraw: { icon: 'download', color: '#f59e0b' },
-  login: { icon: 'login', color: '#8b5cf6' }, ticket: { icon: 'ticket', color: '#06b6d4' },
-  call: { icon: 'phone', color: '#22c55e' }, risk: { icon: 'flame', color: '#f43f5e' }, ftd: { icon: 'star', color: '#10b981' },
+  deposit: { icon: 'dollar', color: '#10b981' }, withdraw: { icon: 'download', color: '#f59e0b' },
+  login: { icon: 'login', color: '#f97316' }, ticket: { icon: 'ticket', color: '#78716c' },
+  call: { icon: 'phone', color: '#0d9488' }, risk: { icon: 'flame', color: '#f43f5e' }, ftd: { icon: 'star', color: '#ca8a04' },
 };
 
 function KpiTile({ k }: { k: typeof KPIS[number] }) {
@@ -33,12 +34,12 @@ export function Overview() {
     <div className="space-y-5">
       {/* Hero */}
       <div className="relative overflow-hidden rounded-2xl border border-border p-6"
-        style={{ background: 'linear-gradient(120deg, hsl(var(--primary)/0.18), hsl(270 70% 55% / 0.12) 45%, transparent 75%)' }}>
+        style={{ background: 'linear-gradient(120deg, hsl(var(--primary)/0.18), hsl(38 95% 55% / 0.10) 45%, transparent 75%)' }}>
         <div className="absolute -right-10 -top-16 h-56 w-56 rounded-full blur-3xl" style={{ background: 'hsl(var(--primary)/0.25)' }} />
         <div className="relative flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="text-xs font-medium uppercase tracking-wider text-primary">Command Center</p>
-            <h1 className="mt-1 text-2xl font-bold tracking-tight">Bonjour Julien 👋</h1>
+            <h1 className="mt-1 flex items-center gap-2 text-2xl font-bold tracking-tight">Bonjour Julien <Hand className="h-6 w-6 text-primary" aria-hidden /></h1>
             <p className="mt-1 text-sm text-muted-foreground">22 déc. 2026 · 312 clients actifs · 46 FTD ce mois · exposition nette contrôlée</p>
           </div>
           <button className="group inline-flex items-center gap-2 rounded-xl border border-primary/30 bg-primary/10 px-4 py-2.5 text-sm font-medium text-primary transition-colors hover:bg-primary/15">

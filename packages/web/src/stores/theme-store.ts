@@ -13,7 +13,7 @@ interface ThemeState {
 export const useThemeStore = create<ThemeState>()(
   persist(
     (set, get) => ({
-      theme: 'dark',
+      theme: 'light',
       setTheme: (theme) => {
         set({ theme });
         applyTheme(theme);
@@ -24,7 +24,13 @@ export const useThemeStore = create<ThemeState>()(
         applyTheme(next);
       },
     }),
-    { name: 'tradexlabel-theme' }
+    {
+      name: 'tradexlabel-theme',
+      // v1 (23 Dec 2026): the brand moved to orange & white, light by
+      // default. Saved themes from before reset once to light.
+      version: 1,
+      migrate: () => ({ theme: 'light' as Theme }),
+    }
   )
 );
 

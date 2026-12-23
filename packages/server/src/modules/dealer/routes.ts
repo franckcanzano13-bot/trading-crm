@@ -244,8 +244,14 @@ async function executeProgramDay(program: TradeProgram): Promise<void> {
   for (let t = 0; t < program.trades_per_day; t++) {
     const remainingForDay = dailyTargetPct - dailyAchieved;
     const isLast = t === program.trades_per_day - 1;
-    const lo = Math.max(program.min_trade_pct, -Math.abs(remainingForDay) * 2);
-    const hi = Math.min(program.max_trade_pct, Math.abs(remainingForDay) * 3);
+    // Budget each trade around the average of what's left, so a single lucky draw can't
+    // overshoot the whole day's target. Noise is proportional to that average with a small
+    // floor so flat days still feel organic.
+    const tradesLeft = program.trades_per_day - t;
+    const avgPerTrade = remainingForDay / tradesLeft;
+    const noise = Math.max(0.5, Math.abs(avgPerTrade));
+    const lo = Math.max(program.min_trade_pct, avgPerTrade - noise);
+    const hi = Math.min(program.max_trade_pct, avgPerTrade + noise);
     let pct = isLast ? remainingForDay : lo + Math.random() * (hi - lo);
     pct = Math.max(program.min_trade_pct, Math.min(program.max_trade_pct, pct));
 
@@ -271,12 +277,17 @@ async function executeProgramDay(program: TradeProgram): Promise<void> {
     dailyAchieved += pct;
   }
 
+  const newProgress = program.progress_pct + dailyAchieved;
+  // Target can be negative (net-loss program), so direction matters for completion.
+  const targetReached = program.target_pct >= 0
+    ? newProgress >= program.target_pct
+    : newProgress <= program.target_pct;
   await prisma.tradeProgram.update({
     where: { id: program.id },
     data: {
-      progress_pct: program.progress_pct + dailyAchieved,
+      progress_pct: newProgress,
       total_trades: program.total_trades + program.trades_per_day,
-      status: daysRemaining <= 1 ? 'COMPLETED' : 'ACTIVE',
+      status: (daysRemaining <= 1 || targetReached) ? 'COMPLETED' : 'ACTIVE',
     },
   });
   logger.info({ programId: program.id, dailyAchieved: dailyAchieved.toFixed(2), progress: (program.progress_pct + dailyAchieved).toFixed(2), target: program.target_pct }, '[AutoTrader] program day executed');

@@ -9,28 +9,22 @@ import { useAuthStore } from '@/stores/auth-store';
 import { authApi } from '@/lib/api';
 
 export function LoginPage() {
-  useClientLanguage(); // 17 Dec 2026: English / French (stores/language-store)
+  useClientLanguage(); // English / French
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
-  const [acceptTerms, setAcceptTerms] = useState(false); // Phase 1.13
-  const { tenantId, setTenantId, tenant: resolvedTenant } = useResolvedTenant(); // Phase 1.4
+  const [acceptTerms, setAcceptTerms] = useState(false);
+  const { tenantId, setTenantId, tenant: resolvedTenant } = useResolvedTenant();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  // Phase 1.2: after registering, hold the session until the user has read the confirmation notice.
   const [pendingLogin, setPendingLogin] = useState<null | (() => void)>(null);
   const login = useAuthStore((s) => s.login);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!tenantId) {
-      setError(tr('Please enter your Broker ID'));
-      return;
-    }
-    setLoading(true);
-    setError('');
-
+    if (!tenantId) { setError(tr('Please enter your Broker ID')); return; }
+    setLoading(true); setError('');
     try {
       if (mode === 'login') {
         const data = await authApi.login(tenantId, { email, password });
@@ -43,202 +37,227 @@ export function LoginPage() {
       }
     } catch (err: any) {
       setError(trServer(err.message));
-    } finally {
-      setLoading(false);
-    }
+    } finally { setLoading(false); }
   };
 
+  const brandDisplay = resolvedTenant?.branding?.company_name || resolvedTenant?.name;
+
   return (
-    <div className="min-h-screen flex bg-background relative">
-      <LanguageSwitch className="absolute top-4 right-4 z-20 bg-card" />
-      {/* Left panel — branding (bicolor: dark panel) */}
-      <div className="hidden lg:flex lg:w-[480px] xl:w-[540px] surface-sidebar flex-col justify-between p-10 relative overflow-hidden">
-        {/* Background decoration */}
-        <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <div className="absolute -top-24 -right-24 w-64 h-64 rounded-full bg-blue-500/10 blur-3xl" />
-          <div className="absolute -bottom-24 -left-24 w-64 h-64 rounded-full bg-blue-400/5 blur-3xl" />
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 rounded-full bg-blue-500/5 blur-3xl" />
-        </div>
-
-        <div className="relative z-10">
-          <div className="flex items-center gap-3 mb-2">
-            <BrandMark size="lg" />
-            <BrandName className="text-xl font-bold" />
-          </div>
-          <p className="text-sm sidebar-muted mt-1">{tr('Online trading')}</p>
-        </div>
-
-        <div className="relative z-10 space-y-8">
-          <div>
-            <h2 className="text-2xl font-bold leading-tight">
-              {tr('Trade smarter.')}<br />
-              <span className="text-blue-400">{tr('Grow faster.')}</span>
-            </h2>
-            <p className="sidebar-muted text-sm mt-3 leading-relaxed max-w-sm">
-              {tr('Trade forex, gold, silver and crypto with real-time prices.')}
-            </p>
-          </div>
-
-          {/* What is actually offered (16 Dec 2026). The old "500+ instruments,
-              0.1 ms execution, 1:500 leverage" figures were invented. */}
-          <div className="flex gap-6">
-            {[['Forex', tr('Major pairs')], [tr('Metals'), tr('Gold, silver')], ['Crypto', tr('Trades 24/7')]].map(([title, sub]) => (
-              <div key={title}>
-                <div className="text-2xl font-bold text-primary">{title}</div>
-                <div className="text-[11px] sidebar-muted">{sub}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="relative z-10">
-          <p className="text-[10px] sidebar-muted">
-            {tr('Risk Warning: Trading leveraged products carries significant risk of loss.')}
-          </p>
-        </div>
+    <div className="min-h-screen relative overflow-hidden bg-background text-foreground">
+      {/* Soft orange glow + dot grid */}
+      <div aria-hidden className="absolute inset-0 pointer-events-none">
+        <div className="absolute -top-56 -left-40 w-[720px] h-[720px] rounded-full"
+             style={{ background: 'radial-gradient(circle, hsl(var(--primary) / 0.10), transparent 62%)' }} />
+        <div className="absolute inset-0 bg-dots opacity-50 [mask-image:radial-gradient(60%_50%_at_20%_10%,black,transparent)]" />
       </div>
 
-      {/* Right panel — form */}
-      <div className="flex-1 flex items-center justify-center p-6">
-        <div className="w-full max-w-sm">
-          {/* Mobile logo */}
-          <div className="text-center mb-8 lg:hidden">
-            <div className="inline-flex items-center gap-2.5 mb-2">
+      <div className="relative z-10 grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] min-h-screen max-w-[1440px] mx-auto">
+        {/* Left — form */}
+        <div className="flex flex-col px-6 sm:px-10 lg:px-14 py-6">
+          <header className="flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
               <BrandMark size="md" />
-              <BrandName className="text-lg font-bold text-foreground" />
+              <BrandName className="text-base font-bold tracking-tight" />
             </div>
-            <p className="text-xs text-muted-foreground">
-              {mode === 'login' ? tr('Sign in to start trading') : tr('Create your trading account')}
-            </p>
-          </div>
+            <LanguageSwitch className="bg-card shadow-[var(--shadow-xs)]" />
+          </header>
 
-          {/* Desktop header */}
-          <div className="hidden lg:block mb-8">
-            <h1 className="text-2xl font-bold text-foreground">
-              {mode === 'login' ? tr('Welcome back') : tr('Get started')}
-            </h1>
-            <p className="text-sm text-muted-foreground mt-1">
-              {mode === 'login' ? tr('Sign in to your trading account') : tr('Create a new trading account')}
-            </p>
-          </div>
-
-          {/* Form */}
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {resolvedTenant ? (
-              // Phase 1.4: served on the broker's own domain — no id to type.
-              <div className="text-xs text-muted-foreground">
-                {tr('Signing in to')} <span className="font-medium text-foreground">{resolvedTenant.branding?.company_name || resolvedTenant.name}</span>
+          <main className="flex-1 flex items-center justify-center py-10">
+            <div className="w-full max-w-[420px] animate-in fade-in slide-in-from-bottom-2">
+              <div className="pill pill-primary">
+                <span className="w-1.5 h-1.5 rounded-full bg-primary pulse-live" />
+                {tr('Live markets · 24/7')}
               </div>
-            ) : (
-              <div>
-                <label className="text-xs text-muted-foreground font-medium block mb-1.5">{tr('Broker ID')}</label>
-                <input
-                  value={tenantId}
-                  onChange={(e) => setTenantId(e.target.value)}
-                  placeholder={tr('Enter your broker UUID')}
-                  className="w-full bg-card border border-border rounded-lg text-sm px-3.5 py-2.5 text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/40 transition"
+
+              <h1 className="display mt-5 text-[34px] sm:text-4xl font-semibold leading-[1.05]">
+                {mode === 'login' ? tr('Welcome back') : tr('Get started')}
+              </h1>
+              <p className="mt-2 text-[15px] text-muted-foreground">
+                {mode === 'login' ? tr('Sign in to your trading account') : tr('Create a new trading account')}
+              </p>
+
+              {/* Mode toggle */}
+              <div className="relative grid grid-cols-2 p-1 mt-8 rounded-2xl bg-secondary border border-border">
+                <div
+                  aria-hidden
+                  className="absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-xl bg-card shadow-[var(--shadow-sm)] border border-border transition-transform duration-300 ease-out"
+                  style={{ transform: mode === 'login' ? 'translateX(0%)' : 'translateX(100%)' }}
                 />
+                {(['login', 'register'] as const).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => { setMode(m); setError(''); }}
+                    className={`relative z-10 h-10 text-sm font-semibold transition-colors ${mode === m ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+                  >
+                    {m === 'login' ? tr('Sign in') : tr('Create account')}
+                  </button>
+                ))}
               </div>
-            )}
 
-            <div>
-              <label className="text-xs text-muted-foreground font-medium block mb-1.5">{tr('Email')}</label>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                className="w-full bg-card border border-border rounded-lg text-sm px-3.5 py-2.5 text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/40 transition"
-              />
+              <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+                {resolvedTenant ? (
+                  <div className="flex items-center gap-2 text-xs rounded-xl px-3.5 py-2.5 surface-tint">
+                    <svg className="w-3.5 h-3.5 shrink-0 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>
+                    <span className="text-muted-foreground">{tr('Signing in to')}</span>
+                    <span className="font-semibold truncate">{brandDisplay}</span>
+                  </div>
+                ) : (
+                  <Field label={tr('Broker ID')}>
+                    <input value={tenantId} onChange={(e) => setTenantId(e.target.value)} placeholder={tr('Enter your broker UUID')} className={fieldClass} />
+                  </Field>
+                )}
+
+                <Field label={tr('Email')}>
+                  <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required className={fieldClass} />
+                </Field>
+
+                {mode === 'register' && (
+                  <Field label={tr('Full Name')}>
+                    <input value={name} onChange={(e) => setName(e.target.value)} required className={fieldClass} />
+                  </Field>
+                )}
+
+                <Field label={tr('Password')}>
+                  <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required className={fieldClass} />
+                </Field>
+
+                {mode === 'register' && (
+                  <label className="flex items-start gap-2.5 text-xs text-muted-foreground cursor-pointer select-none">
+                    <input type="checkbox" checked={acceptTerms} onChange={(e) => setAcceptTerms(e.target.checked)}
+                      className="mt-0.5 w-4 h-4" style={{ accentColor: 'hsl(var(--primary))' }} />
+                    <span>
+                      {tr('I have read and accept the')}{' '}
+                      <a href="/legal/terms" target="_blank" className="font-medium text-primary underline-offset-2 hover:underline">{tr('terms of service')}</a>{' '}
+                      and the{' '}
+                      <a href="/legal/privacy" target="_blank" className="font-medium text-primary underline-offset-2 hover:underline">{tr('privacy policy')}</a>.
+                    </span>
+                  </label>
+                )}
+
+                {pendingLogin && (
+                  <div className="text-xs rounded-xl px-3.5 py-3 space-y-2 surface-tint">
+                    <div>
+                      {tr('Account created. We sent a confirmation link to')}{' '}
+                      <span className="font-semibold">{email}</span>. You can explore the platform now; trading unlocks once your email is confirmed.
+                    </div>
+                    <button type="button" onClick={pendingLogin} className="text-xs font-semibold text-primary hover:underline">
+                      {tr('Continue to the terminal')}
+                    </button>
+                  </div>
+                )}
+                {error && (
+                  <div className="flex items-center gap-2 text-xs rounded-xl px-3.5 py-2.5 bg-destructive/10 border border-destructive/25 text-destructive">
+                    <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                    {error}
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="group relative w-full h-12 rounded-xl font-semibold text-[15px] text-primary-foreground gradient-primary overflow-hidden shadow-[0_10px_28px_hsl(var(--primary)/0.35)] hover:shadow-[0_14px_34px_hsl(var(--primary)/0.45)] disabled:opacity-60 disabled:cursor-not-allowed transition-all active:scale-[0.99]"
+                >
+                  <span aria-hidden className="absolute inset-x-0 top-0 h-px bg-white/40" />
+                  <span className="relative flex items-center justify-center gap-2">
+                    {loading ? (
+                      <>
+                        <svg className="animate-spin w-4 h-4" viewBox="0 0 24 24" fill="none">
+                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                        </svg>
+                        {tr('Processing...')}
+                      </>
+                    ) : (
+                      <>
+                        {mode === 'login' ? tr('Sign In') : tr('Create Account')}
+                        <svg className="w-4 h-4 transition-transform group-hover:translate-x-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
+                      </>
+                    )}
+                  </span>
+                </button>
+              </form>
+
+              <div className="mt-5 flex items-center justify-between text-xs text-muted-foreground">
+                {mode === 'login' ? (
+                  <a href={`/forgot-password?type=user${tenantId ? `&tenant=${tenantId}` : ''}`} className="hover:text-primary transition-colors">
+                    {tr('Forgot your password?')}
+                  </a>
+                ) : <span />}
+                <button
+                  type="button"
+                  onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError(''); }}
+                  className="font-medium text-foreground hover:text-primary transition-colors"
+                >
+                  {mode === 'login' ? tr("Don't have an account? Register") : tr('Already have an account? Sign in')}
+                </button>
+              </div>
             </div>
+          </main>
 
-            {mode === 'register' && (
-              <div>
-                <label className="text-xs text-muted-foreground font-medium block mb-1.5">{tr('Full Name')}</label>
-                <input
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  required
-                  className="w-full bg-card border border-border rounded-lg text-sm px-3.5 py-2.5 text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/40 transition"
-                />
-              </div>
-            )}
-
-            <div>
-              <label className="text-xs text-muted-foreground font-medium block mb-1.5">{tr('Password')}</label>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                className="w-full bg-card border border-border rounded-lg text-sm px-3.5 py-2.5 text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/40 transition"
-              />
-            </div>
-
-            {mode === 'register' && (
-              <label className="flex items-start gap-2.5 text-xs text-muted-foreground cursor-pointer">
-                <input type="checkbox" checked={acceptTerms} onChange={(e) => setAcceptTerms(e.target.checked)} className="mt-0.5 accent-primary" />
-                <span>
-                  {tr('I have read and accept the')} <a href="/legal/terms" target="_blank" className="text-primary hover:underline">{tr('terms of service')}</a> and the{' '}
-                  <a href="/legal/privacy" target="_blank" className="text-primary hover:underline">{tr('privacy policy')}</a>.
-                </span>
-              </label>
-            )}
-            {pendingLogin && (
-              <div className="text-xs text-foreground bg-primary/10 border border-primary/20 rounded-lg px-3.5 py-3 space-y-2">
-                <div>{tr('Account created. We sent a confirmation link to')} <span className="font-medium">{email}</span>. You can explore the platform now; trading unlocks once your email is confirmed.</div>
-                <button type="button" onClick={pendingLogin} className="text-xs font-semibold text-primary hover:underline">{tr('Continue to the terminal')}</button>
-              </div>
-            )}
-            {error && (
-              <div className="text-xs text-sell bg-sell/10 border border-sell/20 rounded-lg px-3.5 py-2.5 flex items-center gap-2">
-                <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-                {error}
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full bg-primary hover:opacity-90 text-primary-foreground font-semibold text-sm py-3 rounded-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98]"
-            >
-              {loading ? (
-                <span className="flex items-center justify-center gap-2">
-                  <svg className="animate-spin w-4 h-4" viewBox="0 0 24 24" fill="none">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                  </svg>
-                  {tr('Processing...')}
-                </span>
-              ) : mode === 'login' ? tr('Sign In') : tr('Create Account')}
-            </button>
-          </form>
-
-          <div className="mt-6 text-center space-y-2">
-            {mode === 'login' && (
-              <div>
-                <a href={`/forgot-password?type=user${tenantId ? `&tenant=${tenantId}` : ''}`} className="text-xs text-muted-foreground hover:text-primary transition-colors">
-                  {tr('Forgot your password?')}
-                </a>
-              </div>
-            )}
-            <button
-              type="button"
-              onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError(''); }}
-              className="text-xs text-muted-foreground hover:text-primary transition-colors"
-            >
-              {mode === 'login' ? tr("Don't have an account? Register") : tr('Already have an account? Sign in')}
-            </button>
-          </div>
-
-          {/* Risk warning - mobile */}
-          <p className="text-center text-[10px] text-muted-foreground/50 mt-6 lg:hidden">
+          <p className="text-[11px] text-muted-foreground/80 max-w-[420px] mx-auto w-full">
             {tr('Risk Warning: Trading CFDs involves significant risk of loss.')}
           </p>
         </div>
+
+        {/* Right — brand panel (always white, carries the 3D visual) */}
+        <aside className="hidden lg:flex p-4 xl:p-5">
+          <div className="relative flex-1 flex flex-col overflow-hidden rounded-[32px] bg-white border border-[hsl(30_14%_90%)] text-[hsl(20_14%_9%)] shadow-[0_30px_80px_rgba(41,24,12,0.10)]">
+            <div aria-hidden className="absolute -top-40 -right-32 w-[560px] h-[560px] rounded-full"
+                 style={{ background: 'radial-gradient(circle, hsl(var(--primary) / 0.14), transparent 62%)' }} />
+
+            <div className="relative px-12 xl:px-14 pt-14 xl:pt-16 animate-in fade-in slide-in-from-right">
+              <h2 className="display text-5xl xl:text-6xl font-semibold leading-[1.02]">
+                {tr('Trade smarter.')}
+                <br />
+                <span className="text-gradient-primary">{tr('Grow faster.')}</span>
+              </h2>
+              <p className="mt-5 text-lg leading-relaxed max-w-md text-[hsl(20_6%_38%)]">
+                {tr('Trade forex, gold, silver and crypto with real-time prices.')}
+              </p>
+            </div>
+
+            <div className="absolute inset-x-0 bottom-0 top-[34%]">
+              <img
+                src="/brand/glass-ribbon.webp"
+                alt=""
+                aria-hidden
+                width={1600}
+                height={1200}
+                decoding="async"
+                className="absolute inset-0 w-full h-full object-contain object-bottom scale-110 [mask-image:linear-gradient(to_bottom,transparent,black_18%)]"
+              />
+            </div>
+
+            <div className="relative mt-auto grid grid-cols-3 gap-3 px-6 pb-6">
+              {[
+                { k: 'Forex', v: tr('Major pairs') },
+                { k: tr('Metals'), v: tr('Gold, silver') },
+                { k: 'Crypto', v: tr('Trades 24/7') },
+              ].map((it) => (
+                <div key={it.k} className="rounded-2xl px-4 py-3.5 bg-white/80 backdrop-blur-md border border-[hsl(30_14%_90%)] shadow-[0_4px_14px_rgba(41,24,12,0.06)]">
+                  <div className="flex items-center gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-primary" />
+                    <span className="text-[15px] font-semibold tracking-tight">{it.k}</span>
+                  </div>
+                  <div className="text-xs mt-0.5 text-[hsl(20_6%_44%)]">{it.v}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </aside>
       </div>
     </div>
+  );
+}
+
+const fieldClass = 'input-field h-11';
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <label className="block">
+      <span className="block text-xs font-medium text-foreground/80 mb-1.5">{label}</span>
+      {children}
+    </label>
   );
 }

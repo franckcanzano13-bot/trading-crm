@@ -1,12 +1,13 @@
 'use client';
 import { tr } from '@/lib/tr';
 import { LANGUAGES, type Lang } from '@/lib/i18n';
+import { Sun, Moon, LogOut } from 'lucide-react';
 import { Icon } from './helpers';
 
 const ROLE_LABELS: Record<string, { label: string; color: string }> = {
-  admin: { get label() { return tr('Admin'); }, color: 'bg-purple-500/15 text-purple-400' },
-  seller: { get label() { return tr('Seller'); }, color: 'bg-blue-500/15 text-blue-400' },
-  retention: { get label() { return tr('Retention'); }, color: 'bg-orange-500/15 text-orange-400' },
+  admin: { get label() { return tr('Admin'); }, color: 'bg-primary/10 text-primary' },
+  seller: { get label() { return tr('Seller'); }, color: 'bg-teal-500/10 text-teal-700 dark:text-teal-400' },
+  retention: { get label() { return tr('Retention'); }, color: 'bg-amber-500/15 text-amber-700 dark:text-amber-400' },
 };
 
 const ALL_NAV_ITEMS = [
@@ -56,7 +57,7 @@ export function Sidebar({
   const navItems = crmPagesFor(userRole, permissions);
 
   return (
-    <div className={`fixed lg:relative z-50 lg:z-auto w-[260px] lg:w-[220px] bg-card border-r border-border flex flex-col shrink-0 h-full transition-transform lg:translate-x-0 ${mobileMenu ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}>
+    <div className={`fixed lg:sticky top-0 z-50 lg:z-auto w-[260px] lg:w-[220px] bg-card border-r border-border flex flex-col shrink-0 h-full lg:h-screen overflow-y-auto scrollbar-none transition-transform lg:translate-x-0 ${mobileMenu ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}>
       {/* Brand */}
       <div className="px-5 py-5 border-b border-border/50">
         <h1 className="text-base font-bold">TradeX<span className="text-primary">CRM</span></h1>
@@ -65,7 +66,7 @@ export function Sidebar({
       {/* Agent info + role badge */}
       <div className="px-4 py-3 border-b border-border/50">
         <div className="flex items-center gap-2.5">
-          <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-white text-[10px] font-bold ${userRole === 'seller' ? 'bg-gradient-to-br from-blue-500 to-cyan-600' : userRole === 'retention' ? 'bg-gradient-to-br from-orange-500 to-red-600' : 'bg-gradient-to-br from-indigo-500 to-purple-600'}`}>
+          <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-white text-[10px] font-bold ${userRole === 'seller' ? 'bg-gradient-to-br from-teal-500 to-emerald-600' : userRole === 'retention' ? 'bg-gradient-to-br from-amber-500 to-orange-600' : 'gradient-primary'}`}>
             {admin?.name?.[0] || 'A'}
           </div>
           <div className="min-w-0 flex-1">
@@ -82,10 +83,10 @@ export function Sidebar({
       {userRole === 'admin' && (
         <div className="px-4 py-3 border-b border-border/50">
           <label className="text-[9px] text-muted-foreground font-semibold uppercase tracking-wider mb-2 block">{T('sidebar.department')}</label>
-          <div className="flex rounded-xl bg-secondary/10 p-0.5">
+          <div className="flex rounded-xl bg-secondary p-0.5">
             {(['ALL', 'SELLER', 'RETENTION'] as const).map(d => (
               <button key={d} onClick={() => setDepartment(d)}
-                className={`flex-1 py-1.5 rounded-lg text-[10px] font-semibold transition-all ${department === d ? 'bg-primary text-white shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}>
+                className={`flex-1 py-1.5 rounded-lg text-[10px] font-semibold transition-all ${department === d ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}>
                 {d === 'ALL' ? T('sidebar.all') : d === 'SELLER' ? T('sidebar.seller') : T('sidebar.retention')}
               </button>
             ))}
@@ -100,7 +101,7 @@ export function Sidebar({
             className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[11px] font-medium transition-all ${
               tab === item.key
                 ? 'bg-primary/10 text-primary'
-                : 'text-muted-foreground hover:text-foreground hover:bg-secondary/10'
+                : 'text-muted-foreground hover:text-foreground hover:bg-secondary/60'
             }`}>
             <Icon d={item.icon} size={16} />
             {T(item.labelKey)}
@@ -118,10 +119,10 @@ export function Sidebar({
           </select>
         </div>
         <button onClick={toggleTheme} className="w-full flex items-center gap-2 text-[11px] text-muted-foreground hover:text-foreground transition-colors px-1 py-1">
-          {theme === 'dark' ? '☀️' : '🌙'} {theme === 'dark' ? T('sidebar.lightMode') : T('sidebar.darkMode')}
+          {theme === 'dark' ? <Sun className="w-4 h-4" aria-hidden /> : <Moon className="w-4 h-4" aria-hidden />} {theme === 'dark' ? T('sidebar.lightMode') : T('sidebar.darkMode')}
         </button>
-        <button onClick={onLogout} className="w-full flex items-center gap-2 text-[11px] text-muted-foreground hover:text-red-400 transition-colors px-1 py-1">
-          🚪 {T('sidebar.signOut')}
+        <button onClick={onLogout} className="w-full flex items-center gap-2 text-[11px] text-muted-foreground hover:text-red-600 dark:hover:text-red-400 transition-colors px-1 py-1">
+          <LogOut className="w-4 h-4" aria-hidden /> {T('sidebar.signOut')}
         </button>
       </div>
     </div>

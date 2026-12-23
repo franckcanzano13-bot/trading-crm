@@ -86,7 +86,7 @@ export function Clients({ onOpen }: { onOpen: (id: number) => void }) {
                 <td className="px-3 py-3 font-mono text-xs text-muted-foreground">{c.id}</td>
                 <td className="px-3 py-3">
                   <div className="flex items-center gap-3">
-                    <Avatar initials={c.initials} color={DESKS[c.desk].color} flag={c.flag} size={38} online={c.online} />
+                    <Avatar initials={c.initials} color={DESKS[c.desk].color} cc={c.cc} size={38} online={c.online} />
                     <div className="min-w-0">
                       <p className="flex items-center gap-1.5 font-medium">{c.name}
                         {c.labels.slice(0, 1).map((l) => <span key={l} className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">{l}</span>)}
@@ -104,7 +104,7 @@ export function Clients({ onOpen }: { onOpen: (id: number) => void }) {
                 <td className="px-3 py-3 text-xs text-muted-foreground">{c.lastSeen}</td>
                 <td className="px-3 py-3" onClick={(e) => e.stopPropagation()}>
                   <div className="flex items-center gap-0.5 opacity-60 transition-opacity group-hover:opacity-100">
-                    {[['phone', '#22c55e'], ['mail', '#3b82f6'], ['chat', '#8b5cf6'], ['login', '#f59e0b']].map(([ic, col]) => (
+                    {[['phone', '#16a34a'], ['mail', '#ea580c'], ['chat', '#0d9488'], ['login', '#d97706']].map(([ic, col]) => (
                       <button key={ic} title={ic} className="rounded-lg p-1.5 transition-colors hover:bg-muted" style={{ color: col }}><Icon name={ic} size={15} /></button>
                     ))}
                     <button className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted"><Icon name="dots" size={15} /></button>

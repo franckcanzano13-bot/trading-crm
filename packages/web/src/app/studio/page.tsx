@@ -53,7 +53,7 @@ export default function StudioPage() {
       {/* sidebar */}
       <aside className="surface-sidebar hidden min-h-screen w-[244px] shrink-0 flex-col md:flex">
         <div className="flex h-16 items-center gap-2.5 px-5">
-          <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[hsl(var(--primary))] to-[#a855f7] text-white shadow-lg"><Icon name="pulse" size={20} /></span>
+          <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl gradient-primary text-white shadow-lg"><Icon name="pulse" size={20} /></span>
           <div><p className="text-sm font-bold leading-tight">TradeXLabel</p><p className="text-[10px] sidebar-muted">Broker OS · v4.0</p></div>
         </div>
         <nav className="flex-1 px-3 pb-6 scrollbar-none">
@@ -73,7 +73,7 @@ export default function StudioPage() {
         </nav>
         <div className="border-t sidebar-border p-3">
           <div className="flex items-center gap-2.5 rounded-xl px-2 py-1.5">
-            <Avatar initials="JD" color="#6366f1" size={34} />
+            <Avatar initials="JD" color="#f97316" size={34} />
             <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">Julien D.</p><p className="truncate text-[11px] sidebar-muted">Super-admin</p></div>
             <Icon name="dots" size={16} className="sidebar-muted" />
           </div>
@@ -95,7 +95,7 @@ export default function StudioPage() {
             <button onClick={toggleTheme} className="rounded-xl p-2.5 text-muted-foreground transition-colors hover:bg-muted" title="Thème"><Icon name={dark ? 'sun' : 'moon'} size={18} /></button>
             <button className="relative rounded-xl p-2.5 text-muted-foreground transition-colors hover:bg-muted"><Icon name="bell" size={18} /><span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-[hsl(var(--surface-topbar))]" /></button>
             <span className="mx-1 inline-flex items-center gap-1.5 rounded-xl border border-border px-2.5 py-1.5 text-xs text-muted-foreground"><Icon name="globe" size={14} />FR</span>
-            <Avatar initials="JD" color="#6366f1" size={34} />
+            <Avatar initials="JD" color="#f97316" size={34} />
           </div>
         </header>
 

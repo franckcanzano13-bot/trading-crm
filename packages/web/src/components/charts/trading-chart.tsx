@@ -23,11 +23,38 @@ interface TradingChartProps {
   tradeSide?: 'BUY' | 'SELL' | null;
 }
 
+// 23 Dec 2026 (orange & white): these mirror the --chart-* tokens of
+// globals.css. lightweight-charts only parses hex / rgb(a), so the values are
+// spelled out here; the accent is read from --primary so a broker's brand
+// colour reaches the chart too.
+const DEFAULT_ACCENT = { light: '#ff640a', dark: '#ff751a' };
+
+/** Current --primary ("h s% l%") as a hex string, or the fallback. */
+function primaryHex(fallback: string): string {
+  if (typeof window === 'undefined') return fallback;
+  const raw = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim();
+  const m = raw.match(/^(-?[\d.]+)(?:deg)?\s+([\d.]+)%\s+([\d.]+)%$/);
+  if (!m) return fallback;
+  const h = parseFloat(m[1]), s = parseFloat(m[2]) / 100, l = parseFloat(m[3]) / 100;
+  const a = s * Math.min(l, 1 - l);
+  const f = (n: number) => {
+    const k = (((n + h / 30) % 12) + 12) % 12;
+    return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))));
+  };
+  return `#${[f(0), f(8), f(4)].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+}
+
+/** rgba() of a #rrggbb colour, for area fills. */
+function withAlpha(hex: string, alpha: number): string {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+}
+
 function getChartColors(theme: string) {
   if (theme === 'dark') {
-    return { bg: '#0c1220', text: '#6b7280', grid: '#151e2e', border: '#1e293b', crosshair: '#3b82f6' };
+    return { bg: '#0e0c0b', text: '#8f8780', grid: '#1a1715', border: '#26221f', crosshair: primaryHex(DEFAULT_ACCENT.dark) };
   }
-  return { bg: '#ffffff', text: '#6b7280', grid: '#f8f9fa', border: '#e5e7eb', crosshair: '#3b82f6' };
+  return { bg: '#ffffff', text: '#78716c', grid: '#f3efeb', border: '#e9e4de', crosshair: primaryHex(DEFAULT_ACCENT.light) };
 }
 
 const TF_SECONDS: Record<string, number> = { '1s': 1, '1m': 60, '5m': 300, '15m': 900, '1h': 3600, '4h': 14400, '1d': 86400 };
@@ -140,6 +167,10 @@ export function TradingChart({ symbol, timeframe, openPrice, stopLoss, takeProfi
     chartRef.current.applyOptions({
       layout: { background: { color: colors.bg }, textColor: colors.text },
       grid: { vertLines: { color: colors.grid }, horzLines: { color: colors.grid } },
+      crosshair: {
+        vertLine: { color: colors.crosshair, labelBackgroundColor: colors.crosshair },
+        horzLine: { color: colors.crosshair, labelBackgroundColor: colors.crosshair },
+      },
       rightPriceScale: { borderColor: colors.border },
       timeScale: { borderColor: colors.border },
     });
@@ -168,11 +199,11 @@ export function TradingChart({ symbol, timeframe, openPrice, stopLoss, takeProfi
     // Create main series
     let mainSeries: ISeriesApi<any>;
     if (chartType === 'line') {
-      mainSeries = chart.addLineSeries({ color: '#3b82f6', lineWidth: 2 });
+      mainSeries = chart.addLineSeries({ color: colors.crosshair, lineWidth: 2 });
     } else if (chartType === 'area') {
       mainSeries = chart.addAreaSeries({
-        topColor: 'rgba(59, 130, 246, 0.4)', bottomColor: 'rgba(59, 130, 246, 0.05)',
-        lineColor: '#3b82f6', lineWidth: 2,
+        topColor: withAlpha(colors.crosshair, 0.35), bottomColor: withAlpha(colors.crosshair, 0.03),
+        lineColor: colors.crosshair, lineWidth: 2,
       });
     } else if (chartType === 'bars') {
       mainSeries = chart.addBarSeries({ upColor: '#22c55e', downColor: '#ef4444' });
@@ -359,7 +390,7 @@ export function TradingChart({ symbol, timeframe, openPrice, stopLoss, takeProfi
     if (openPrice && openPrice > 0) {
       const openLine = series.createPriceLine({
         price: openPrice,
-        color: '#3b82f6',
+        color: primaryHex(DEFAULT_ACCENT.light),
         lineWidth: 1,
         lineStyle: 2, // dashed
         axisLabelVisible: true,
@@ -412,16 +443,16 @@ function addIndicators(chart: IChartApi, candles: CandlestickData[], activeIndic
     s.setData(calcSMA(candles, 20));
   }
   if (activeIndicators.includes('ema')) {
-    const e12 = chart.addLineSeries({ color: '#8b5cf6', lineWidth: 1, title: 'EMA 12' });
+    const e12 = chart.addLineSeries({ color: '#0d9488', lineWidth: 1, title: 'EMA 12' });
     const e26 = chart.addLineSeries({ color: '#ec4899', lineWidth: 1, title: 'EMA 26' });
     e12.setData(calcEMA(candles, 12));
     e26.setData(calcEMA(candles, 26));
   }
   if (activeIndicators.includes('bollinger')) {
     const bb = calcBollinger(candles);
-    const u = chart.addLineSeries({ color: '#06b6d4', lineWidth: 1, lineStyle: 2, title: 'BB Upper' });
-    const m = chart.addLineSeries({ color: '#06b6d4', lineWidth: 1, title: 'BB Mid' });
-    const l = chart.addLineSeries({ color: '#06b6d4', lineWidth: 1, lineStyle: 2, title: 'BB Lower' });
+    const u = chart.addLineSeries({ color: '#78716c', lineWidth: 1, lineStyle: 2, title: 'BB Upper' });
+    const m = chart.addLineSeries({ color: '#78716c', lineWidth: 1, title: 'BB Mid' });
+    const l = chart.addLineSeries({ color: '#78716c', lineWidth: 1, lineStyle: 2, title: 'BB Lower' });
     u.setData(bb.upper); m.setData(bb.middle); l.setData(bb.lower);
   }
   if (activeIndicators.includes('parabolic_sar')) {
@@ -430,7 +461,7 @@ function addIndicators(chart: IChartApi, candles: CandlestickData[], activeIndic
   }
   if (activeIndicators.includes('ichimoku')) {
     const t = chart.addLineSeries({ color: '#ef4444', lineWidth: 1, title: 'Tenkan' });
-    const k = chart.addLineSeries({ color: '#3b82f6', lineWidth: 1, title: 'Kijun' });
+    const k = chart.addLineSeries({ color: '#65a30d', lineWidth: 1, title: 'Kijun' });
     t.setData(calcSMA(candles, 9)); k.setData(calcSMA(candles, 26));
   }
   if (activeIndicators.includes('volume')) {

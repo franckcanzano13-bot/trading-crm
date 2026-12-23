@@ -6,6 +6,7 @@ import { useResolvedTenant } from '@/hooks/use-resolved-tenant';
 import { crmApi, adminApi } from '@/lib/api';
 import { useThemeStore } from '@/stores/theme-store';
 import { t, getLang, setLang, type Lang } from '@/lib/i18n';
+import { TriangleAlert } from 'lucide-react';
 
 import type { Lead, Agent, Affiliate, CrmTask } from '@/components/crm/types';
 import { LeadDetail } from '@/components/crm/LeadDetail';
@@ -33,11 +34,11 @@ class CRMErrorBoundary extends Component<{ children: ReactNode }, { error: Error
       return (
         <div className="min-h-screen flex items-center justify-center bg-background p-8">
           <div className="max-w-lg bg-card border border-red-500/20 rounded-2xl p-6">
-            <h2 className="text-lg font-bold text-red-400 mb-2">{tr('CRM Error')}</h2>
+            <h2 className="text-lg font-bold text-red-600 dark:text-red-400 mb-2">{tr('CRM Error')}</h2>
             <p className="text-xs text-muted-foreground mb-3">{this.state.error.message}</p>
-            <pre className="text-[10px] text-muted-foreground bg-secondary/10 rounded-lg p-3 overflow-auto max-h-40 mb-4">{this.state.error.stack}</pre>
+            <pre className="text-[10px] text-muted-foreground bg-secondary rounded-lg p-3 overflow-auto max-h-40 mb-4">{this.state.error.stack}</pre>
             <button onClick={() => { localStorage.removeItem('crm_session'); window.location.reload(); }}
-              className="px-4 py-2 rounded-xl bg-primary text-white text-xs font-semibold">{tr('Clear Session & Reload')}</button>
+              className="px-4 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-semibold">{tr('Clear Session & Reload')}</button>
           </div>
         </div>
       );
@@ -89,14 +90,14 @@ function LoginPanel({ onLogin }: { onLogin: (token: string, tenantId: string, ad
     <div className={theme === 'dark' ? 'dark' : ''}>
       <div className="min-h-screen flex bg-background">
         {/* Left brand panel */}
-        <div className="hidden lg:flex lg:w-[480px] bg-gradient-to-br from-indigo-600 via-purple-600 to-blue-700 flex-col justify-between p-12 relative overflow-hidden">
+        <div className="hidden lg:flex lg:w-[480px] gradient-hero flex-col justify-between p-12 relative overflow-hidden">
           <div className="absolute inset-0 opacity-10">
             <div className="absolute top-20 left-10 w-72 h-72 bg-white rounded-full blur-3xl" />
-            <div className="absolute bottom-20 right-10 w-96 h-96 bg-blue-300 rounded-full blur-3xl" />
+            <div className="absolute bottom-20 right-10 w-96 h-96 bg-amber-200 rounded-full blur-3xl" />
           </div>
           <div className="relative z-10">
-            <h1 className="text-3xl font-bold text-white">TradeX<span className="text-blue-200">CRM</span></h1>
-            <p className="text-blue-100 mt-1 text-sm">{tr('Enterprise Broker Management')}</p>
+            <h1 className="text-3xl font-bold text-white">TradeX<span className="text-white/75">CRM</span></h1>
+            <p className="text-white/85 mt-1 text-sm">{tr('Enterprise Broker Management')}</p>
           </div>
           <div className="relative z-10 space-y-6">
             {[
@@ -108,11 +109,11 @@ function LoginPanel({ onLogin }: { onLogin: (token: string, tenantId: string, ad
                 <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center text-white shrink-0 mt-0.5">
                   <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" /></svg>
                 </div>
-                <div><div className="text-white font-semibold text-sm">{f.title}</div><div className="text-blue-200 text-xs">{f.desc}</div></div>
+                <div><div className="text-white font-semibold text-sm">{f.title}</div><div className="text-white/75 text-xs">{f.desc}</div></div>
               </div>
             ))}
           </div>
-          <div className="relative z-10 text-blue-200 text-xs">© 2026 <BrandName /></div>
+          <div className="relative z-10 text-white/75 text-xs">© 2026 <BrandName /></div>
         </div>
 
         {/* Login form */}
@@ -139,9 +140,9 @@ function LoginPanel({ onLogin }: { onLogin: (token: string, tenantId: string, ad
                   onKeyDown={e => e.key === 'Enter' && handleLogin()}
                   className="w-full bg-background border border-border rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all" />
               </div>
-              {error && <div className="text-sm text-red-400 bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-3 flex items-center gap-2"><span className="text-red-400">⚠</span> {error}</div>}
+              {error && <div className="text-sm text-red-600 dark:text-red-400 bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-3 flex items-center gap-2"><TriangleAlert className="w-4 h-4 shrink-0" aria-hidden /> {error}</div>}
               <button onClick={handleLogin} disabled={loading}
-                className="w-full py-3 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 text-white font-semibold hover:from-indigo-600 hover:to-purple-700 disabled:opacity-50 transition-all shadow-lg shadow-indigo-500/25 text-sm">
+                className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-semibold hover:brightness-110 disabled:opacity-50 transition-all shadow-lg shadow-primary/25 text-sm">
                 {loading ? tr('Signing in...') : tr('Sign In to CRM')}
               </button>
               <div className="text-center">

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { crmApi } from '@/lib/api';
 import type { Lead, Agent } from './types';
 import {
-  STATUS_CONFIG, PRIORITY_CONFIG, COUNTRY_FLAGS, avatarColor, initials, ago,
+  STATUS_CONFIG, PRIORITY_CONFIG, CountryCode, avatarColor, initials, ago,
   SearchIcon, PlusIcon, PhoneIcon, MailIcon, CloseIcon,
 } from './helpers';
 
@@ -66,10 +66,10 @@ export function LeadsTab({
               const a = document.createElement('a'); a.href = url; a.download = 'leads_export.csv'; a.click();
               URL.revokeObjectURL(url);
             } catch {}
-          }} className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-secondary/20 text-xs font-semibold text-muted-foreground hover:text-foreground transition-all border border-border">
+          }} className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-secondary text-xs font-semibold text-muted-foreground hover:text-foreground transition-all border border-border">
             {T('btn.exportCsv')}
           </button>
-          <label className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-secondary/20 text-xs font-semibold text-muted-foreground hover:text-foreground transition-all border border-border cursor-pointer">
+          <label className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-secondary text-xs font-semibold text-muted-foreground hover:text-foreground transition-all border border-border cursor-pointer">
             {T('btn.importCsv')}
             <input type="file" accept=".csv" className="hidden" onChange={async (e) => {
               const file = e.target.files?.[0]; if (!file) return;
@@ -95,7 +95,7 @@ export function LeadsTab({
               e.target.value = '';
             }} />
           </label>
-          <button onClick={onShowNewLead} className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 text-white text-xs font-semibold shadow-lg shadow-indigo-500/20 hover:shadow-indigo-500/30 transition-all">
+          <button onClick={onShowNewLead} className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-semibold shadow-lg shadow-primary/20 hover:brightness-110 hover:shadow-primary/30 transition-all">
             <PlusIcon /> {T('btn.newLead')}
           </button>
         </div>
@@ -104,7 +104,7 @@ export function LeadsTab({
       <div className="bg-card border border-border rounded-2xl overflow-x-auto">
         <table className="w-full text-xs min-w-[800px]">
           <thead>
-            <tr className="border-b border-border bg-secondary/5">
+            <tr className="border-b border-border bg-secondary/60">
               {[tr('Lead'), tr('Contact'), tr('Status'), 'KYC', tr('Priority'), tr('Source'), tr('Agent'), tr('Last Contact'), ''].map(h => (
                 <th key={h} className={`text-left px-4 py-3 font-semibold text-muted-foreground text-[10px] uppercase tracking-wider ${h === '' ? 'w-20' : ''}`}>{h}</th>
               ))}
@@ -115,7 +115,7 @@ export function LeadsTab({
               const sc = STATUS_CONFIG[lead.status] || STATUS_CONFIG.NEW;
               const pc = PRIORITY_CONFIG[lead.priority] || PRIORITY_CONFIG.MEDIUM;
               return (
-                <tr key={lead.id} className="border-b border-border/30 hover:bg-primary/3 cursor-pointer transition-colors group" onClick={() => onSelectLead(lead)}>
+                <tr key={lead.id} className="border-b border-border/30 hover:bg-primary/5 cursor-pointer transition-colors group" onClick={() => onSelectLead(lead)}>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-2.5">
                       <div className={`w-8 h-8 rounded-lg ${avatarColor(lead.id)} flex items-center justify-center text-white text-[10px] font-bold shrink-0`}>{initials(lead.first_name, lead.last_name)}</div>
@@ -123,7 +123,7 @@ export function LeadsTab({
                         <div className="font-semibold flex items-center gap-1">
                           <span className="text-[9px] text-muted-foreground font-mono">#{lead.lead_number || '—'}</span>
                           {lead.first_name} {lead.last_name}
-                          {lead.country && COUNTRY_FLAGS[lead.country] && <span className="text-xs">{COUNTRY_FLAGS[lead.country]}</span>}
+                          <CountryCode code={lead.country} className="ml-0.5" />
                         </div>
                         <div className="text-muted-foreground text-[10px]">{lead.department}</div>
                       </div>
@@ -139,16 +139,16 @@ export function LeadsTab({
                     </span>
                   </td>
                   <td className="px-4 py-3">
-                    {(() => { const ks = (lead as any).kyc_status || 'NONE'; const kc: Record<string,string> = { NONE:'bg-gray-500/10 text-gray-400', SENT:'bg-blue-500/10 text-blue-400', IN_PROGRESS:'bg-amber-500/10 text-amber-400', COMPLETED:'bg-cyan-500/10 text-cyan-400', APPROVED:'bg-green-500/10 text-green-400', REJECTED:'bg-red-500/10 text-red-400' }; return <span className={`text-[9px] px-1.5 py-0.5 rounded font-semibold ${kc[ks]||kc.NONE}`}>{ks === 'NONE' ? '—' : ks}</span>; })()}
+                    {(() => { const ks = (lead as any).kyc_status || 'NONE'; const kc: Record<string,string> = { NONE:'bg-stone-500/10 text-stone-500 dark:text-stone-400', SENT:'bg-primary/10 text-primary', IN_PROGRESS:'bg-amber-500/10 text-amber-700 dark:text-amber-400', COMPLETED:'bg-teal-500/10 text-teal-700 dark:text-teal-400', APPROVED:'bg-green-500/10 text-green-700 dark:text-green-400', REJECTED:'bg-red-500/10 text-red-600 dark:text-red-400' }; return <span className={`text-[9px] px-1.5 py-0.5 rounded font-semibold ${kc[ks]||kc.NONE}`}>{ks === 'NONE' ? '—' : ks}</span>; })()}
                   </td>
                   <td className="px-4 py-3"><span className={`text-[10px] px-2 py-0.5 rounded-lg font-semibold ${pc.bg} ${pc.color}`}>{pc.label}</span></td>
                   <td className="px-4 py-3 text-muted-foreground">{lead.source}{lead.affiliate ? <span className="text-primary/70"> ({lead.affiliate.name})</span> : ''}</td>
                   <td className="px-4 py-3 text-muted-foreground">{agentName(lead.assigned_to)}</td>
-                  <td className="px-4 py-3 text-muted-foreground">{lead.last_contact ? ago(lead.last_contact) : <span className="text-red-400/60">{tr('Never')}</span>}</td>
+                  <td className="px-4 py-3 text-muted-foreground">{lead.last_contact ? ago(lead.last_contact) : <span className="text-red-600/60 dark:text-red-400/60">{tr('Never')}</span>}</td>
                   <td className="px-4 py-3" onClick={e => e.stopPropagation()}>
                     <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                      {lead.phone && <button onClick={() => { const sipUri = brokerConfig?.sip_domain ? `sip:${lead.phone}@${brokerConfig.sip_domain}` : `sip:${lead.phone}`; window.open(sipUri, '_self'); }} className="w-7 h-7 flex items-center justify-center rounded-lg bg-green-500/10 text-green-400 hover:bg-green-500/20"><PhoneIcon /></button>}
-                      <button onClick={() => window.open(`mailto:${lead.email}`)} className="w-7 h-7 flex items-center justify-center rounded-lg bg-blue-500/10 text-blue-400 hover:bg-blue-500/20"><MailIcon /></button>
+                      {lead.phone && <button onClick={() => { const sipUri = brokerConfig?.sip_domain ? `sip:${lead.phone}@${brokerConfig.sip_domain}` : `sip:${lead.phone}`; window.open(sipUri, '_self'); }} className="w-7 h-7 flex items-center justify-center rounded-lg bg-green-500/10 text-green-700 dark:text-green-400 hover:bg-green-500/20"><PhoneIcon /></button>}
+                      <button onClick={() => window.open(`mailto:${lead.email}`)} className="w-7 h-7 flex items-center justify-center rounded-lg bg-primary/10 text-primary hover:bg-primary/20"><MailIcon /></button>
                     </div>
                   </td>
                 </tr>
@@ -166,14 +166,14 @@ export function LeadsTab({
           <div className="relative bg-card border border-border rounded-2xl p-6 w-full max-w-2xl max-h-[80vh] overflow-y-auto shadow-2xl" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-sm font-bold">{tr('CSV Import - Column Mapping')}</h3>
-              <button onClick={() => setShowImportModal(false)} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-secondary/50 text-muted-foreground"><CloseIcon /></button>
+              <button onClick={() => setShowImportModal(false)} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-secondary text-muted-foreground"><CloseIcon /></button>
             </div>
 
             {/* Preview table */}
             <div className="mb-4 overflow-x-auto">
               <div className="text-[10px] text-muted-foreground font-semibold mb-2 uppercase tracking-wider">{tr('Preview (first 3 rows)')}</div>
               <table className="w-full text-[10px] border border-border rounded-lg">
-                <thead><tr className="bg-secondary/10">{importCsvHeaders.map((h, i) => <th key={i} className="px-2 py-1.5 text-left border-b border-border font-semibold">{h}</th>)}</tr></thead>
+                <thead><tr className="bg-secondary">{importCsvHeaders.map((h, i) => <th key={i} className="px-2 py-1.5 text-left border-b border-border font-semibold">{h}</th>)}</tr></thead>
                 <tbody>
                   {importCsvRows.slice(0, 3).map((row, ri) => (
                     <tr key={ri} className="border-b border-border/30">{importCsvHeaders.map((_, ci) => <td key={ci} className="px-2 py-1 text-muted-foreground">{row[ci] || ''}</td>)}</tr>
@@ -208,14 +208,14 @@ export function LeadsTab({
             </div>
 
             {/* Validation info */}
-            {!Object.values(importMapping).includes('email') && <div className="text-[10px] text-red-400 mb-3">{tr('Email mapping is required')}</div>}
-            {!Object.values(importMapping).includes('first_name') && <div className="text-[10px] text-red-400 mb-3">{tr('First Name mapping is required')}</div>}
-            {!Object.values(importMapping).includes('last_name') && <div className="text-[10px] text-red-400 mb-3">{tr('Last Name mapping is required')}</div>}
+            {!Object.values(importMapping).includes('email') && <div className="text-[10px] text-red-600 dark:text-red-400 mb-3">{tr('Email mapping is required')}</div>}
+            {!Object.values(importMapping).includes('first_name') && <div className="text-[10px] text-red-600 dark:text-red-400 mb-3">{tr('First Name mapping is required')}</div>}
+            {!Object.values(importMapping).includes('last_name') && <div className="text-[10px] text-red-600 dark:text-red-400 mb-3">{tr('Last Name mapping is required')}</div>}
 
             <div className="flex items-center justify-between">
               <span className="text-[10px] text-muted-foreground">{importCsvRows.length} rows to import</span>
               <div className="flex gap-2">
-                <button onClick={() => setShowImportModal(false)} className="px-4 py-2 rounded-xl bg-secondary/20 text-xs font-semibold text-muted-foreground">{tr('Cancel')}</button>
+                <button onClick={() => setShowImportModal(false)} className="px-4 py-2 rounded-xl bg-secondary text-xs font-semibold text-muted-foreground">{tr('Cancel')}</button>
                 <button
                   disabled={importLoading || !Object.values(importMapping).includes('email') || !Object.values(importMapping).includes('first_name') || !Object.values(importMapping).includes('last_name')}
                   onClick={async () => {
@@ -235,7 +235,7 @@ export function LeadsTab({
                     } catch (err: any) { alert(tr('Import failed: ') + err.message); }
                     setImportLoading(false);
                   }}
-                  className="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 text-white text-xs font-semibold shadow-lg disabled:opacity-50"
+                  className="px-4 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-semibold shadow-lg shadow-primary/20 hover:brightness-110 disabled:opacity-50"
                 >{importLoading ? tr('Importing...') : tr('Import {n} Leads', { n: importCsvRows.length })}</button>
               </div>
             </div>

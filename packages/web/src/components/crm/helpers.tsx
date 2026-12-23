@@ -1,5 +1,6 @@
 import { tr } from '@/lib/tr';
-import { COUNTRY_FLAG_MAP } from './countries';
+import type { LucideIcon } from 'lucide-react';
+import { COUNTRY_BY_CODE } from './countries';
 // ════════════════════════════════════════════
 // CRM HELPERS & ICONS
 // ════════════════════════════════════════════
@@ -26,33 +27,68 @@ export const ago = (d: string) => {
 export const initials = (fn: string, ln: string) =>
   `${fn[0] || ''}${ln[0] || ''}`.toUpperCase();
 
+// Warm palette (orange & white brand, 23 Dec 2026): deep enough for white initials.
 export const AVATAR_COLORS = [
-  'bg-blue-500', 'bg-purple-500', 'bg-emerald-500', 'bg-amber-500', 'bg-rose-500',
-  'bg-cyan-500', 'bg-indigo-500', 'bg-pink-500', 'bg-teal-500', 'bg-orange-500',
+  'bg-orange-500', 'bg-amber-600', 'bg-emerald-600', 'bg-rose-500', 'bg-teal-600',
+  'bg-lime-600', 'bg-stone-500', 'bg-pink-500', 'bg-red-500', 'bg-yellow-600',
 ];
 
 export const avatarColor = (id: string) => AVATAR_COLORS[id.charCodeAt(0) % AVATAR_COLORS.length];
 
+// Lead stages run warm -> green as a lead progresses; each stays distinct.
+// Text is dark on white and the -400 tone in dark mode.
 export const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string; dot: string }> = {
-  NEW: { get label() { return tr('New'); }, color: 'text-blue-400', bg: 'bg-blue-500/10 border-blue-500/20', dot: 'bg-blue-400' },
-  CONTACTED: { get label() { return tr('Contacted'); }, color: 'text-violet-400', bg: 'bg-violet-500/10 border-violet-500/20', dot: 'bg-violet-400' },
-  INTERESTED: { get label() { return tr('Interested'); }, color: 'text-amber-400', bg: 'bg-amber-500/10 border-amber-500/20', dot: 'bg-amber-400' },
-  DEMO: { get label() { return tr('Demo'); }, color: 'text-cyan-400', bg: 'bg-cyan-500/10 border-cyan-500/20', dot: 'bg-cyan-400' },
-  FTD: { get label() { return tr('FTD'); }, color: 'text-emerald-400', bg: 'bg-emerald-500/10 border-emerald-500/20', dot: 'bg-emerald-400' },
-  CONVERTED: { get label() { return tr('Converted'); }, color: 'text-green-400', bg: 'bg-green-500/10 border-green-500/20', dot: 'bg-green-400' },
-  LOST: { get label() { return tr('Lost'); }, color: 'text-red-400', bg: 'bg-red-500/10 border-red-500/20', dot: 'bg-red-400' },
-  DO_NOT_CALL: { get label() { return tr('DNC'); }, color: 'text-gray-400', bg: 'bg-gray-500/10 border-gray-500/20', dot: 'bg-gray-400' },
+  NEW: { get label() { return tr('New'); }, color: 'text-primary', bg: 'bg-primary/10 border-primary/25', dot: 'bg-primary' },
+  CONTACTED: { get label() { return tr('Contacted'); }, color: 'text-amber-700 dark:text-amber-400', bg: 'bg-amber-500/10 border-amber-500/25', dot: 'bg-amber-500' },
+  INTERESTED: { get label() { return tr('Interested'); }, color: 'text-lime-700 dark:text-lime-400', bg: 'bg-lime-500/10 border-lime-500/25', dot: 'bg-lime-600' },
+  DEMO: { get label() { return tr('Demo'); }, color: 'text-teal-700 dark:text-teal-400', bg: 'bg-teal-500/10 border-teal-500/25', dot: 'bg-teal-600' },
+  FTD: { get label() { return tr('FTD'); }, color: 'text-emerald-700 dark:text-emerald-400', bg: 'bg-emerald-500/10 border-emerald-500/25', dot: 'bg-emerald-600' },
+  CONVERTED: { get label() { return tr('Converted'); }, color: 'text-green-700 dark:text-green-400', bg: 'bg-green-500/10 border-green-500/25', dot: 'bg-green-600' },
+  LOST: { get label() { return tr('Lost'); }, color: 'text-rose-600 dark:text-rose-400', bg: 'bg-rose-500/10 border-rose-500/25', dot: 'bg-rose-600' },
+  DO_NOT_CALL: { get label() { return tr('DNC'); }, color: 'text-stone-600 dark:text-stone-400', bg: 'bg-stone-500/10 border-stone-500/25', dot: 'bg-stone-500' },
 };
 
 export const PRIORITY_CONFIG: Record<string, { label: string; color: string; bg: string }> = {
-  LOW: { get label() { return tr('Low'); }, color: 'text-slate-400', bg: 'bg-slate-500/10' },
-  MEDIUM: { get label() { return tr('Medium'); }, color: 'text-blue-400', bg: 'bg-blue-500/10' },
-  HIGH: { get label() { return tr('High'); }, color: 'text-orange-400', bg: 'bg-orange-500/10' },
-  VIP: { get label() { return tr('VIP'); }, color: 'text-yellow-300', bg: 'bg-yellow-500/15' },
+  LOW: { get label() { return tr('Low'); }, color: 'text-stone-600 dark:text-stone-400', bg: 'bg-stone-500/10' },
+  MEDIUM: { get label() { return tr('Medium'); }, color: 'text-teal-700 dark:text-teal-400', bg: 'bg-teal-500/10' },
+  HIGH: { get label() { return tr('High'); }, color: 'text-orange-700 dark:text-orange-400', bg: 'bg-orange-500/10' },
+  VIP: { get label() { return tr('VIP'); }, color: 'text-yellow-700 dark:text-yellow-300', bg: 'bg-yellow-500/15' },
 };
 
-// Covers every ISO-3166-1 alpha-2 code, plus "UK" as an alias for GB.
-export const COUNTRY_FLAGS: Record<string, string> = { ...COUNTRY_FLAG_MAP };
+/** True when `code` is a known ISO-3166-1 alpha-2 code (or the "UK" alias). */
+export const hasCountry = (code?: string | null): code is string => !!code && !!COUNTRY_BY_CODE[code];
+
+// Country shown as a neutral ISO-code chip ("FR"), never as a flag emoji:
+// Windows renders flag emojis as boxed letter pairs.
+export const CountryCode = ({ code, className = '' }: { code?: string | null; className?: string }) =>
+  hasCountry(code) ? (
+    <span title={COUNTRY_BY_CODE[code].name}
+      className={`inline-flex items-center px-1.5 py-0.5 rounded-md bg-secondary text-[10px] font-semibold leading-none text-muted-foreground tracking-wide ${className}`}>
+      {code}
+    </span>
+  ) : null;
+
+// KPI tile: white card, icon in a tinted chip. Orange by default; green for
+// money in / success, amber for pending, red for overdue / money out.
+const KPI_TINTS = {
+  primary: 'bg-primary/10 text-primary',
+  green: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+  amber: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
+  red: 'bg-red-500/10 text-red-600 dark:text-red-400',
+} as const;
+export type KpiTint = keyof typeof KPI_TINTS;
+
+export const KpiTile = ({ label, value, icon: KpiIcon, tint = 'primary' }: { label: string; value: string; icon: LucideIcon; tint?: KpiTint }) => (
+  <div className="card-modern px-5 py-4">
+    <div className="flex items-center justify-between gap-2">
+      <span className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider">{label}</span>
+      <span className={`w-9 h-9 shrink-0 rounded-xl flex items-center justify-center ${KPI_TINTS[tint]}`}>
+        <KpiIcon className="w-4 h-4" aria-hidden />
+      </span>
+    </div>
+    <div className="text-2xl font-bold mt-2 tabular">{value}</div>
+  </div>
+);
 
 // Icons as inline SVG components
 export const Icon = ({ d, size = 16 }: { d: string; size?: number }) => (

@@ -1,4 +1,5 @@
 // ISO-3166-1 alpha-2 codes with country names, flag emojis, and E.164 dialing codes.
+// The flag field is reference data only: the UI shows the ISO code, never the emoji.
 // Stored lead.country is the ISO2 code; lead.phone is stored as "+<dial><national>".
 
 export type Country = { code: string; name: string; flag: string; dial: string };
@@ -247,7 +248,3 @@ export const COUNTRY_BY_CODE: Record<string, Country> = COUNTRIES.reduce((acc, c
   return acc;
 }, {} as Record<string, Country>);
 
-export const COUNTRY_FLAG_MAP: Record<string, string> = COUNTRIES.reduce((acc, c) => {
-  acc[c.code] = c.flag;
-  return acc;
-}, {} as Record<string, string>);

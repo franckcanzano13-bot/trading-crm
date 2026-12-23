@@ -49,10 +49,10 @@ export function NewLeadModal({ token, tenantId, department, onClose, onLoadLeads
                 {['LOW', 'MEDIUM', 'HIGH', 'VIP'].map(p => <option key={p}>{p}</option>)}
               </select></div>
           </div>
-          {error && <div className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-xl px-3 py-2">{error}</div>}
+          {error && <div className="text-xs text-red-600 dark:text-red-400 bg-red-500/10 border border-red-500/20 rounded-xl px-3 py-2">{error}</div>}
           <div className="flex gap-2 pt-2">
-            <button onClick={onClose} className="px-4 py-2.5 rounded-xl bg-secondary/20 text-xs font-medium">{tr('Cancel')}</button>
-            <button onClick={handleSave} disabled={saving} className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 text-white text-xs font-semibold disabled:opacity-50">
+            <button onClick={onClose} className="px-4 py-2.5 rounded-xl bg-secondary text-xs font-medium">{tr('Cancel')}</button>
+            <button onClick={handleSave} disabled={saving} className="flex-1 py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-semibold hover:brightness-110 disabled:opacity-50">
               {saving ? tr('Creating...') : tr('Create Lead')}
             </button>
           </div>

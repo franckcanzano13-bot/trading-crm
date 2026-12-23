@@ -42,7 +42,7 @@ export async function getTransporter(tenantId: string) {
 /** Wrap an HTML body in the broker's branded email layout. */
 export function wrapEmailHtml(bodyHtml: string, config: BrandingConfig | null | undefined): string {
   const logo = config?.logo_url ? `<img src="${config.logo_url}" alt="${config.company_name}" style="max-height:50px;margin-bottom:20px;" />` : '';
-  const color = config?.primary_color || '#6366f1';
+  const color = config?.primary_color || '#FF640A';
   return `<!DOCTYPE html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><style>
 body{margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f8f9fa;color:#1a1a2e;}

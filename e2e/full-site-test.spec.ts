@@ -33,11 +33,11 @@ test.describe('Full Site E2E Test', () => {
     await expect(page.locator('input[type="password"]')).toBeVisible();
     await expect(page.locator('button[type="submit"]')).toBeVisible();
 
-    // Check bicolor: left panel should exist on desktop
-    await expect(page.locator('.surface-sidebar')).toBeVisible();
+    // Orange & white layout: the brand panel (3D visual + headline) shows on desktop
+    await expect(page.locator('img[src="/brand/glass-ribbon.webp"]')).toBeVisible();
     await expect(page.locator('text=Trade smarter.')).toBeVisible();
 
-    console.log('✓ Login page renders correctly with bicolor layout');
+    console.log('✓ Login page renders correctly with the brand panel');
   });
 
   test('2. Login without Broker ID shows error', async () => {

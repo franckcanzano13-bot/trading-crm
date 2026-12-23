@@ -15,7 +15,6 @@ const translations: Record<string, Record<Lang, string>> = {
   'nav.leads': { en: 'Leads', fr: 'Prospects', ar: 'العملاء المحتملين' },
   'nav.tasks': { en: 'Tasks', fr: 'Tâches', ar: 'المهام' },
   'nav.retention': { en: 'Retention Desk', fr: 'Bureau rétention', ar: 'مكتب الاحتفاظ' },
-  'nav.chat': { en: 'Chat', fr: 'Messagerie', ar: 'المحادثة' },
   'nav.emails': { en: 'Emails', fr: 'Emails', ar: 'البريد الإلكتروني' },
   'nav.affiliates': { en: 'Affiliates', fr: 'Affiliés', ar: 'الشركاء' },
   'nav.reports': { en: 'Reports', fr: 'Rapports', ar: 'التقارير' },

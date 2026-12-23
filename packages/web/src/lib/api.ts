@@ -347,27 +347,6 @@ export const superAdminApi = {
     apiFetch('/api/v1/super/audit-logs', { token }),
 };
 
-// ─── Chat API (trader side + CRM side) ───
-// 23 Dec 2026 — client ↔ staff chat for the retention desk.
-
-export const chatApi = {
-  // Trader
-  getMyMessages: (token: string, tenantId: string) =>
-    apiFetch('/api/v1/chat/messages', { token, tenantId }),
-  sendMyMessage: (token: string, tenantId: string, body: string) =>
-    apiFetch('/api/v1/chat/messages', { method: 'POST', body: JSON.stringify({ body }), token, tenantId }),
-  getMyUnread: (token: string, tenantId: string) =>
-    apiFetch('/api/v1/chat/unread', { token, tenantId }),
-
-  // CRM staff
-  listConversations: (token: string, tenantId: string) =>
-    apiFetch('/api/v1/crm/chats', { token, tenantId }),
-  getConversation: (token: string, tenantId: string, userId: string) =>
-    apiFetch(`/api/v1/crm/chats/${userId}/messages`, { token, tenantId }),
-  sendStaffMessage: (token: string, tenantId: string, userId: string, body: string) =>
-    apiFetch(`/api/v1/crm/chats/${userId}/messages`, { method: 'POST', body: JSON.stringify({ body }), token, tenantId }),
-};
-
 // ─── CRM API ───
 
 export const crmApi = {

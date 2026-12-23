@@ -1,7 +1,7 @@
 'use client';
 import { create } from 'zustand';
 
-type ClientPage = 'dashboard' | 'trade' | 'deposit' | 'history' | 'profile' | 'feed' | 'copy' | 'alerts' | 'help' | 'chat';
+type ClientPage = 'dashboard' | 'trade' | 'deposit' | 'history' | 'profile' | 'feed' | 'copy' | 'alerts' | 'help';
 
 interface NavigationState {
   currentPage: ClientPage;

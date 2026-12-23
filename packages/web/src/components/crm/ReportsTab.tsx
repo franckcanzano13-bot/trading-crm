@@ -21,7 +21,7 @@ export function ReportsTab({ reports, reportsLoading, token, tenantId, setReport
     <div className="space-y-6">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
-          { label: T('reports.volumeToday'), value: `${r.total_volume_today?.toFixed(2) || '0'} lots`, icon: '📊', gradient: 'from-blue-500/10 to-indigo-500/10 border-blue-500/20' },
+          { label: T('reports.volumeToday'), value: `${r.total_volume_today?.toFixed(2) || '0'} lots`, icon: '📊', gradient: 'from-orange-500/10 to-indigo-500/10 border-orange-500/20' },
           { label: T('reports.pnlToday'), value: fmt(r.total_pnl_today || 0), icon: r.total_pnl_today >= 0 ? '📈' : '📉', gradient: r.total_pnl_today >= 0 ? 'from-green-500/10 to-emerald-500/10 border-green-500/20' : 'from-red-500/10 to-rose-500/10 border-red-500/20' },
           { label: T('reports.depositsToday'), value: fmt(r.total_deposits_today || 0), icon: '💰', gradient: 'from-emerald-500/10 to-green-500/10 border-emerald-500/20' },
           { label: T('reports.withdrawalsToday'), value: fmt(r.total_withdrawals_today || 0), icon: '💸', gradient: 'from-amber-500/10 to-orange-500/10 border-amber-500/20' },
@@ -72,7 +72,7 @@ export function ReportsTab({ reports, reportsLoading, token, tenantId, setReport
                 const h = maxDailyVol > 0 ? (d.volume / maxDailyVol) * 100 : 0;
                 return (
                   <div key={d.date} className="flex-1 flex flex-col items-center justify-end group relative" style={{ minWidth: 0 }}>
-                    <div className="w-full rounded-t bg-blue-500/60 hover:bg-blue-500/80 transition-colors" style={{ height: `${Math.max(h, 2)}%` }} />
+                    <div className="w-full rounded-t bg-orange-500/60 hover:bg-orange-500/80 transition-colors" style={{ height: `${Math.max(h, 2)}%` }} />
                     <div className="absolute bottom-full mb-1 hidden group-hover:block bg-card border border-border rounded-lg px-2 py-1 text-[9px] z-10 whitespace-nowrap shadow-lg">
                       <div className="font-semibold">{d.date}</div>
                       <div>{d.trades} trades | {d.volume.toFixed(2)}L</div>

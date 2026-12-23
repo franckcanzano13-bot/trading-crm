@@ -27,14 +27,14 @@ export const initials = (fn: string, ln: string) =>
   `${fn[0] || ''}${ln[0] || ''}`.toUpperCase();
 
 export const AVATAR_COLORS = [
-  'bg-blue-500', 'bg-purple-500', 'bg-emerald-500', 'bg-amber-500', 'bg-rose-500',
+  'bg-orange-500', 'bg-purple-500', 'bg-emerald-500', 'bg-amber-500', 'bg-rose-500',
   'bg-cyan-500', 'bg-indigo-500', 'bg-pink-500', 'bg-teal-500', 'bg-orange-500',
 ];
 
 export const avatarColor = (id: string) => AVATAR_COLORS[id.charCodeAt(0) % AVATAR_COLORS.length];
 
 export const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string; dot: string }> = {
-  NEW: { get label() { return tr('New'); }, color: 'text-blue-400', bg: 'bg-blue-500/10 border-blue-500/20', dot: 'bg-blue-400' },
+  NEW: { get label() { return tr('New'); }, color: 'text-orange-400', bg: 'bg-orange-500/10 border-orange-500/20', dot: 'bg-orange-400' },
   CONTACTED: { get label() { return tr('Contacted'); }, color: 'text-violet-400', bg: 'bg-violet-500/10 border-violet-500/20', dot: 'bg-violet-400' },
   INTERESTED: { get label() { return tr('Interested'); }, color: 'text-amber-400', bg: 'bg-amber-500/10 border-amber-500/20', dot: 'bg-amber-400' },
   DEMO: { get label() { return tr('Demo'); }, color: 'text-cyan-400', bg: 'bg-cyan-500/10 border-cyan-500/20', dot: 'bg-cyan-400' },
@@ -46,7 +46,7 @@ export const STATUS_CONFIG: Record<string, { label: string; color: string; bg: s
 
 export const PRIORITY_CONFIG: Record<string, { label: string; color: string; bg: string }> = {
   LOW: { get label() { return tr('Low'); }, color: 'text-slate-400', bg: 'bg-slate-500/10' },
-  MEDIUM: { get label() { return tr('Medium'); }, color: 'text-blue-400', bg: 'bg-blue-500/10' },
+  MEDIUM: { get label() { return tr('Medium'); }, color: 'text-orange-400', bg: 'bg-orange-500/10' },
   HIGH: { get label() { return tr('High'); }, color: 'text-orange-400', bg: 'bg-orange-500/10' },
   VIP: { get label() { return tr('VIP'); }, color: 'text-yellow-300', bg: 'bg-yellow-500/15' },
 };

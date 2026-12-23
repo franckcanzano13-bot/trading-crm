@@ -36,7 +36,7 @@ const MOCK_POSTS: FeedPost[] = [
       verified: true,
       winRate: 72,
       copiers: 234,
-      gradientFrom: 'from-blue-500',
+      gradientFrom: 'from-orange-500',
       gradientTo: 'to-cyan-400',
     },
     content:

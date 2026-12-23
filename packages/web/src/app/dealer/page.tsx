@@ -603,7 +603,7 @@ export default function DealerPage() {
                   <div className="grid grid-cols-3 gap-3">
                     <button type="button" onClick={() => setTradeOutcome('open')}
                       className={`py-3 rounded-xl text-xs font-bold border-2 transition-all ${
-                        tradeOutcome === 'open' ? 'border-blue-500 bg-blue-500/10 text-blue-400' : 'border-border bg-secondary/30 text-muted-foreground'
+                        tradeOutcome === 'open' ? 'border-orange-500 bg-orange-500/10 text-orange-400' : 'border-border bg-secondary/30 text-muted-foreground'
                       }`}>
                       <div className="text-lg mb-1">&#8644;</div>
                       {tr('Leave open')}
@@ -742,7 +742,7 @@ export default function DealerPage() {
                     )}
                     <div className="flex justify-between text-xs">
                       <span className="text-muted-foreground">{tr('Outcome')}</span>
-                      <span className={`font-bold ${tradeOutcome === 'win' ? 'text-green-400' : tradeOutcome === 'lose' ? 'text-red-400' : 'text-blue-400'}`}>
+                      <span className={`font-bold ${tradeOutcome === 'win' ? 'text-green-400' : tradeOutcome === 'lose' ? 'text-red-400' : 'text-orange-400'}`}>
                         {tradeOutcome === 'win' ? tr('WINNING +${pnl}', { pnl: tradePnl || '0' }) : tradeOutcome === 'lose' ? tr('LOSING -${pnl}', { pnl: tradePnl || '0' }) : tr('Open position')}
                       </span>
                     </div>
@@ -768,7 +768,7 @@ export default function DealerPage() {
                       ? 'bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white shadow-green-500/25'
                       : tradeOutcome === 'lose'
                         ? 'bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white shadow-red-500/25'
-                        : 'bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white shadow-blue-500/25'
+                        : 'bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white shadow-orange-500/25'
                   }`}>
                   {createLoading ? tr('Creating...') :
                     tradeOutcome === 'win'
@@ -997,7 +997,7 @@ export default function DealerPage() {
                           <div className="text-[10px] text-muted-foreground">{clientCount} {tr('clients')} · {p.instrument_type} · {p.trades_per_day} {tr('trades/day')} · {p.period}</div>
                         </div>
                         <div className="flex items-center gap-2">
-                          <span className={`text-[10px] px-2.5 py-1 rounded-lg font-bold ${p.status === 'ACTIVE' ? 'bg-green-500/10 text-green-400' : p.status === 'COMPLETED' ? 'bg-blue-500/10 text-blue-400' : 'bg-red-500/10 text-red-400'}`}>{p.status}</span>
+                          <span className={`text-[10px] px-2.5 py-1 rounded-lg font-bold ${p.status === 'ACTIVE' ? 'bg-green-500/10 text-green-400' : p.status === 'COMPLETED' ? 'bg-orange-500/10 text-orange-400' : 'bg-red-500/10 text-red-400'}`}>{p.status}</span>
                           {p.status === 'ACTIVE' && (
                             <button onClick={() => handleToggleProgram(p.id, 'PAUSED')} className="text-[10px] px-2.5 py-1 rounded-lg bg-amber-500/10 text-amber-400 font-semibold hover:bg-amber-500/20">{tr('Pause')}</button>
                           )}
@@ -1061,7 +1061,7 @@ export default function DealerPage() {
                         <td className="px-4 py-3">
                           <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold ${
                             i.action === 'PNL_OVERRIDE' ? 'bg-red-500/10 text-red-400' :
-                            i.action === 'TRADE_CREATE' ? 'bg-blue-500/10 text-blue-400' :
+                            i.action === 'TRADE_CREATE' ? 'bg-orange-500/10 text-orange-400' :
                             'bg-amber-500/10 text-amber-400'
                           }`}>{i.action}</span>
                         </td>
@@ -1121,7 +1121,7 @@ export default function DealerPage() {
 
 function DealerStat({ label, value, color }: { label: string; value: string; color: string }) {
   const colorMap: Record<string, string> = {
-    blue: 'bg-blue-500/10 text-blue-500 border-blue-500/20',
+    blue: 'bg-orange-500/10 text-orange-500 border-orange-500/20',
     red: 'bg-red-500/10 text-red-500 border-red-500/20',
     amber: 'bg-amber-500/10 text-amber-500 border-amber-500/20',
     purple: 'bg-purple-500/10 text-purple-500 border-purple-500/20',

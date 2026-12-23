@@ -55,7 +55,7 @@ export function TopBar({
                   <div key={n.id} className={`px-4 py-3 border-b border-border/30 text-xs hover:bg-secondary/5 cursor-pointer ${!n.is_read ? 'bg-primary/3' : ''}`}
                     onClick={() => { if (n.link) { setSelectedLead({ id: n.link } as any); setShowNotifications(false); } }}>
                     <div className="flex items-center gap-2">
-                      <span className={`w-2 h-2 rounded-full shrink-0 ${n.type === 'KYC_COMPLETED' ? 'bg-cyan-400' : n.type === 'LEAD_CONVERTED' ? 'bg-green-400' : n.type === 'TRADE_CLOSED' ? 'bg-amber-400' : 'bg-blue-400'}`} />
+                      <span className={`w-2 h-2 rounded-full shrink-0 ${n.type === 'KYC_COMPLETED' ? 'bg-cyan-400' : n.type === 'LEAD_CONVERTED' ? 'bg-green-400' : n.type === 'TRADE_CLOSED' ? 'bg-amber-400' : 'bg-orange-400'}`} />
                       <span className="font-semibold flex-1">{n.title}</span>
                     </div>
                     {n.body && <div className="text-muted-foreground mt-0.5 ml-4">{n.body}</div>}
@@ -67,7 +67,7 @@ export function TopBar({
           )}
         </div>
         <div className="text-[10px] text-muted-foreground">
-          {department !== 'ALL' && <span className={`px-2 py-0.5 rounded-lg font-semibold ${department === 'SELLER' ? 'bg-blue-500/10 text-blue-400' : 'bg-purple-500/10 text-purple-400'}`}>{department}</span>}
+          {department !== 'ALL' && <span className={`px-2 py-0.5 rounded-lg font-semibold ${department === 'SELLER' ? 'bg-orange-500/10 text-orange-400' : 'bg-purple-500/10 text-purple-400'}`}>{department}</span>}
         </div>
       </div>
     </div>

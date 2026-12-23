@@ -89,14 +89,14 @@ function LoginPanel({ onLogin }: { onLogin: (token: string, tenantId: string, ad
     <div className={theme === 'dark' ? 'dark' : ''}>
       <div className="min-h-screen flex bg-background">
         {/* Left brand panel */}
-        <div className="hidden lg:flex lg:w-[480px] bg-gradient-to-br from-indigo-600 via-purple-600 to-blue-700 flex-col justify-between p-12 relative overflow-hidden">
+        <div className="hidden lg:flex lg:w-[480px] bg-gradient-to-br from-indigo-600 via-purple-600 to-orange-700 flex-col justify-between p-12 relative overflow-hidden">
           <div className="absolute inset-0 opacity-10">
             <div className="absolute top-20 left-10 w-72 h-72 bg-white rounded-full blur-3xl" />
-            <div className="absolute bottom-20 right-10 w-96 h-96 bg-blue-300 rounded-full blur-3xl" />
+            <div className="absolute bottom-20 right-10 w-96 h-96 bg-orange-300 rounded-full blur-3xl" />
           </div>
           <div className="relative z-10">
-            <h1 className="text-3xl font-bold text-white">TradeX<span className="text-blue-200">CRM</span></h1>
-            <p className="text-blue-100 mt-1 text-sm">{tr('Enterprise Broker Management')}</p>
+            <h1 className="text-3xl font-bold text-white">TradeX<span className="text-orange-200">CRM</span></h1>
+            <p className="text-orange-100 mt-1 text-sm">{tr('Enterprise Broker Management')}</p>
           </div>
           <div className="relative z-10 space-y-6">
             {[
@@ -108,11 +108,11 @@ function LoginPanel({ onLogin }: { onLogin: (token: string, tenantId: string, ad
                 <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center text-white shrink-0 mt-0.5">
                   <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" /></svg>
                 </div>
-                <div><div className="text-white font-semibold text-sm">{f.title}</div><div className="text-blue-200 text-xs">{f.desc}</div></div>
+                <div><div className="text-white font-semibold text-sm">{f.title}</div><div className="text-orange-200 text-xs">{f.desc}</div></div>
               </div>
             ))}
           </div>
-          <div className="relative z-10 text-blue-200 text-xs">© 2026 <BrandName /></div>
+          <div className="relative z-10 text-orange-200 text-xs">© 2026 <BrandName /></div>
         </div>
 
         {/* Login form */}

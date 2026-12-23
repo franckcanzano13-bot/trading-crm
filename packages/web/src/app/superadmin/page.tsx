@@ -128,11 +128,11 @@ export default function SuperAdminPage() {
         <div className="hidden lg:flex lg:w-[440px] surface-sidebar flex-col justify-between p-10 relative overflow-hidden">
           <div className="absolute inset-0 overflow-hidden pointer-events-none">
             <div className="absolute -top-24 -right-24 w-64 h-64 rounded-full bg-purple-500/10 blur-3xl" />
-            <div className="absolute -bottom-24 -left-24 w-64 h-64 rounded-full bg-blue-500/8 blur-3xl" />
+            <div className="absolute -bottom-24 -left-24 w-64 h-64 rounded-full bg-orange-500/8 blur-3xl" />
           </div>
           <div className="relative z-10">
             <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-purple-500 to-blue-600 flex items-center justify-center shadow-lg shadow-purple-500/25">
+              <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-purple-500 to-orange-600 flex items-center justify-center shadow-lg shadow-purple-500/25">
                 <span className="text-sm font-black text-white">TX</span>
               </div>
               <div>
@@ -184,7 +184,7 @@ export default function SuperAdminPage() {
               )}
               {error && <div className="text-xs text-sell bg-sell/10 border border-sell/20 rounded-lg px-3.5 py-2.5">{error}</div>}
               <button type="submit"
-                className="w-full bg-gradient-to-r from-purple-500 to-blue-600 hover:from-purple-600 hover:to-blue-700 text-white font-semibold text-sm py-3 rounded-lg transition-all shadow-lg shadow-purple-500/25 active:scale-[0.98]">
+                className="w-full bg-gradient-to-r from-purple-500 to-orange-600 hover:from-purple-600 hover:to-orange-700 text-white font-semibold text-sm py-3 rounded-lg transition-all shadow-lg shadow-purple-500/25 active:scale-[0.98]">
                 {tr('Sign In')}
               </button>
             </form>
@@ -214,7 +214,7 @@ export default function SuperAdminPage() {
       <div className="w-[220px] surface-sidebar flex flex-col shrink-0 no-select">
         <div className="px-5 py-5 sidebar-border border-b">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-purple-500 to-blue-600 flex items-center justify-center shadow-lg shadow-purple-500/20">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-purple-500 to-orange-600 flex items-center justify-center shadow-lg shadow-purple-500/20">
               <span className="text-[10px] font-black text-white">TX</span>
             </div>
             <div>
@@ -329,7 +329,7 @@ export default function SuperAdminPage() {
                         <td className="px-4 py-3">
                           <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${
                             t.execution_mode === 'A_BOOK' ? 'bg-green-500/10 text-green-500' :
-                            t.execution_mode === 'B_BOOK' ? 'bg-blue-500/10 text-blue-500' : 'bg-amber-500/10 text-amber-500'
+                            t.execution_mode === 'B_BOOK' ? 'bg-orange-500/10 text-orange-500' : 'bg-amber-500/10 text-amber-500'
                           }`}>{t.execution_mode}</span>
                         </td>
                         <td className="px-4 py-3 text-center font-medium">{t.user_count ?? 0}</td>
@@ -391,8 +391,8 @@ export default function SuperAdminPage() {
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                 <div className="bg-card rounded-xl border border-border p-5">
                   <div className="flex items-center gap-3 mb-3">
-                    <div className="w-10 h-10 rounded-xl bg-blue-500/10 flex items-center justify-center">
-                      <svg className="w-5 h-5 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <div className="w-10 h-10 rounded-xl bg-orange-500/10 flex items-center justify-center">
+                      <svg className="w-5 h-5 text-orange-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5" />
                       </svg>
                     </div>
@@ -471,8 +471,8 @@ export default function SuperAdminPage() {
                 <div className="bg-card rounded-xl border border-border p-5">
                   <div className="flex items-center justify-between mb-3">
                     <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 rounded-lg bg-blue-500/10 flex items-center justify-center">
-                        <svg className="w-4 h-4 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <div className="w-8 h-8 rounded-lg bg-orange-500/10 flex items-center justify-center">
+                        <svg className="w-4 h-4 text-orange-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
                         </svg>
                       </div>
@@ -483,7 +483,7 @@ export default function SuperAdminPage() {
                     </span>
                   </div>
                   <div className="h-3 rounded-full bg-secondary overflow-hidden">
-                    <div className="h-full rounded-full bg-gradient-to-r from-blue-500 to-cyan-500 transition-all" style={{
+                    <div className="h-full rounded-full bg-gradient-to-r from-orange-500 to-cyan-500 transition-all" style={{
                       width: `${Math.min(100, (monitoring.memory?.external / monitoring.memory?.heapTotal) * 100)}%`
                     }} />
                   </div>
@@ -534,7 +534,7 @@ export default function SuperAdminPage() {
                       {activeBrokers.map((t: any) => (
                         <div key={t.id} className="flex items-center justify-between p-2.5 rounded-lg bg-secondary/20 hover:bg-secondary/30 transition-colors">
                           <div className="flex items-center gap-2.5">
-                            <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-purple-500/20 to-blue-500/20 flex items-center justify-center">
+                            <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-purple-500/20 to-orange-500/20 flex items-center justify-center">
                               <span className="text-[9px] font-bold text-purple-400">{t.name?.slice(0, 2).toUpperCase()}</span>
                             </div>
                             <div>
@@ -635,7 +635,7 @@ export default function SuperAdminPage() {
                 {error && <div className="text-xs text-sell bg-sell/10 border border-sell/20 rounded-lg px-3.5 py-2.5">{error}</div>}
 
                 <button type="submit"
-                  className="w-full bg-gradient-to-r from-purple-500 to-blue-600 hover:from-purple-600 hover:to-blue-700 text-white font-semibold text-sm py-3 rounded-lg transition-all shadow-lg shadow-purple-500/25 active:scale-[0.98]">
+                  className="w-full bg-gradient-to-r from-purple-500 to-orange-600 hover:from-purple-600 hover:to-orange-700 text-white font-semibold text-sm py-3 rounded-lg transition-all shadow-lg shadow-purple-500/25 active:scale-[0.98]">
                   {tr('Create Broker')}
                 </button>
               </form>
@@ -689,7 +689,7 @@ export default function SuperAdminPage() {
                 <h3 className="text-sm font-semibold text-foreground mb-5">{tr('Runtime Configuration')}</h3>
                 <div className="space-y-2.5">
                   {[
-                    { label: 'Database', value: 'PostgreSQL 16 (multi-tenant)', color: 'text-blue-400' },
+                    { label: 'Database', value: 'PostgreSQL 16 (multi-tenant)', color: 'text-orange-400' },
                     { label: 'Cache / Pub-Sub', value: 'Redis', color: 'text-red-400' },
                     { label: 'ORM', value: 'Prisma', color: 'text-purple-400' },
                     { label: 'Queue System', value: 'BullMQ', color: 'text-amber-400' },
@@ -779,7 +779,7 @@ export default function SuperAdminPage() {
                         <td className="px-3 py-2.5">
                           <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${
                             a.execution_mode === 'B_BOOK_DEALER' ? 'bg-purple-500/10 text-purple-400' :
-                            a.execution_mode === 'B_BOOK' ? 'bg-blue-500/10 text-blue-400' :
+                            a.execution_mode === 'B_BOOK' ? 'bg-orange-500/10 text-orange-400' :
                             'bg-green-500/10 text-green-400'
                           }`}>{a.execution_mode}</span>
                         </td>
@@ -952,7 +952,7 @@ export default function SuperAdminPage() {
                         <td className="px-3 py-2.5">
                           <span className={`text-[10px] px-2 py-0.5 rounded-md font-semibold ${
                             log.action.includes('CREATE') ? 'bg-green-500/10 text-green-400' :
-                            log.action.includes('UPDATE') ? 'bg-blue-500/10 text-blue-400' :
+                            log.action.includes('UPDATE') ? 'bg-orange-500/10 text-orange-400' :
                             log.action.includes('DELETE') || log.action.includes('DISABLE') ? 'bg-red-500/10 text-red-400' :
                             'bg-secondary/30 text-foreground'
                           }`}>{log.action}</span>

@@ -139,7 +139,7 @@ export function LeadsTab({
                     </span>
                   </td>
                   <td className="px-4 py-3">
-                    {(() => { const ks = (lead as any).kyc_status || 'NONE'; const kc: Record<string,string> = { NONE:'bg-gray-500/10 text-gray-400', SENT:'bg-blue-500/10 text-blue-400', IN_PROGRESS:'bg-amber-500/10 text-amber-400', COMPLETED:'bg-cyan-500/10 text-cyan-400', APPROVED:'bg-green-500/10 text-green-400', REJECTED:'bg-red-500/10 text-red-400' }; return <span className={`text-[9px] px-1.5 py-0.5 rounded font-semibold ${kc[ks]||kc.NONE}`}>{ks === 'NONE' ? '—' : ks}</span>; })()}
+                    {(() => { const ks = (lead as any).kyc_status || 'NONE'; const kc: Record<string,string> = { NONE:'bg-gray-500/10 text-gray-400', SENT:'bg-orange-500/10 text-orange-400', IN_PROGRESS:'bg-amber-500/10 text-amber-400', COMPLETED:'bg-cyan-500/10 text-cyan-400', APPROVED:'bg-green-500/10 text-green-400', REJECTED:'bg-red-500/10 text-red-400' }; return <span className={`text-[9px] px-1.5 py-0.5 rounded font-semibold ${kc[ks]||kc.NONE}`}>{ks === 'NONE' ? '—' : ks}</span>; })()}
                   </td>
                   <td className="px-4 py-3"><span className={`text-[10px] px-2 py-0.5 rounded-lg font-semibold ${pc.bg} ${pc.color}`}>{pc.label}</span></td>
                   <td className="px-4 py-3 text-muted-foreground">{lead.source}{lead.affiliate ? <span className="text-primary/70"> ({lead.affiliate.name})</span> : ''}</td>
@@ -148,7 +148,7 @@ export function LeadsTab({
                   <td className="px-4 py-3" onClick={e => e.stopPropagation()}>
                     <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                       {lead.phone && <button onClick={() => { const sipUri = brokerConfig?.sip_domain ? `sip:${lead.phone}@${brokerConfig.sip_domain}` : `sip:${lead.phone}`; window.open(sipUri, '_self'); }} className="w-7 h-7 flex items-center justify-center rounded-lg bg-green-500/10 text-green-400 hover:bg-green-500/20"><PhoneIcon /></button>}
-                      <button onClick={() => window.open(`mailto:${lead.email}`)} className="w-7 h-7 flex items-center justify-center rounded-lg bg-blue-500/10 text-blue-400 hover:bg-blue-500/20"><MailIcon /></button>
+                      <button onClick={() => window.open(`mailto:${lead.email}`)} className="w-7 h-7 flex items-center justify-center rounded-lg bg-orange-500/10 text-orange-400 hover:bg-orange-500/20"><MailIcon /></button>
                     </div>
                   </td>
                 </tr>

@@ -1,499 +1,376 @@
 import Link from 'next/link';
+import type { ReactNode } from 'react';
+import {
+  ArrowUpRight,
+  Check,
+  Minus,
+  Plus,
+  TrendingUp,
+  TrendingDown,
+} from 'lucide-react';
 
-/* ===== Data ===== */
+/* ============================================================
+   TradeXLabel — Presentation page
+   Editorial / asymmetric layout. Orange accent on warm neutral.
+   ============================================================ */
 
-const INSTRUMENTS = [
-  { s: 'BTC/USDT', p: '98,421.50', d: '+1.24%', up: true },
-  { s: 'ETH/USDT', p: '3,842.10', d: '+2.14%', up: true },
-  { s: 'EUR/USD', p: '1.0847', d: '-0.08%', up: false },
-  { s: 'XAU/USD', p: '2,681.40', d: '+0.52%', up: true },
-  { s: 'GBP/USD', p: '1.2635', d: '+0.21%', up: true },
-  { s: 'SOL/USDT', p: '241.85', d: '+4.70%', up: true },
-  { s: 'XAG/USD', p: '30.42', d: '-0.14%', up: false },
-  { s: 'USD/JPY', p: '157.24', d: '+0.09%', up: true },
-];
-
-const EXECUTION_MODES = [
-  {
-    code: 'A_BOOK',
-    name: 'A-Book',
-    tag: 'Routage LP',
-    desc: 'Les ordres partent chez vos liquidity providers. Vous touchez la commission, pas la perte du client.',
-    bullets: ['STP vers LP', 'Spreads bruts + markup', 'Audit réglementaire propre'],
-  },
-  {
-    code: 'B_BOOK',
-    name: 'B-Book',
-    tag: 'Contrepartie fidèle',
-    desc: 'Vous êtes la contrepartie, mais l’exécution reflète le marché à l’instant. Zéro intervention sur les prix.',
-    bullets: ['Internalisation', 'Marché temps réel', 'Transparence totale'],
-  },
-  {
-    code: 'B_BOOK_DEALER',
-    name: 'B-Book + Dealer',
-    tag: 'Dealing desk intégré',
-    desc: 'Même moteur, avec un desk qui peut requoter, ajuster un slippage ou fermer. Audit interne complet.',
-    bullets: ['Plugin isolé', 'Trade Programs', 'Logs horodatés'],
-    featured: true,
-  },
-];
-
-const PILLARS = [
-  { title: 'Terminal trader', desc: 'TradingView Lightweight Charts, WebSocket, ordres marché/limit/stop, P&L temps réel.' },
-  { title: 'Back-office broker', desc: 'KYC, dépôts/retraits, spreads, levier, rapports volume/P&L/exposition.' },
-  { title: 'CRM intégré', desc: 'Leads, pipeline, campagnes, appels, tâches. Import LXCRM / Sirix.' },
-  { title: 'Moteur de prix', desc: 'Binance + Coinbase fallback crypto. Live-Rates pour forex et métaux. Jamais de mock.' },
-  { title: 'Risque et liquidation', desc: 'Marge en continu, stop-out, protection solde négatif, suspension si feed down.' },
-  { title: 'Dealing desk', desc: 'Plugin isolé, chargé uniquement en B-Book + Dealer. Requote, override, auto.' },
-];
-
-const FACTS = [
-  { k: '3', v: 'modes d’exécution', s: 'A-Book, B-Book, B-Book + Dealer' },
-  { k: '15 s', v: 'durée max d’un prix', s: 'au-delà, ordres refusés' },
-  { k: '24/7', v: 'crypto', s: 'Binance + fallback Coinbase' },
-  { k: '∞', v: 'brokers', s: 'une base, isolation tenant_id' },
-];
-
-const STACK = ['Node 20', 'TypeScript', 'Fastify', 'Postgres 16', 'Redis', 'Prisma', 'BullMQ', 'Next 14', 'Tailwind', 'TradingView'];
-
-/* ===== Custom brand logo (orange) ===== */
-
-function Logo({ size = 40 }: { size?: number }) {
+function Nav() {
   return (
-    <svg width={size} height={size} viewBox="0 0 48 48" className="shrink-0">
-      <defs>
-        <linearGradient id="logoGrad" x1="0" x2="1" y1="0" y2="1">
-          <stop offset="0%" stopColor="#fb923c" />
-          <stop offset="50%" stopColor="#f97316" />
-          <stop offset="100%" stopColor="#ea580c" />
-        </linearGradient>
-        <linearGradient id="logoStroke" x1="0" x2="1" y1="0" y2="1">
-          <stop offset="0%" stopColor="#fdba74" />
-          <stop offset="100%" stopColor="#f97316" />
-        </linearGradient>
-        <filter id="logoGlow" x="-50%" y="-50%" width="200%" height="200%">
-          <feGaussianBlur stdDeviation="2" result="b" />
-          <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
-        </filter>
-      </defs>
-      <g style={{ transformOrigin: '24px 24px', animation: 'spin-slow 14s linear infinite' }}>
-        <circle cx="24" cy="24" r="21" fill="none" stroke="url(#logoStroke)" strokeWidth="0.7" strokeDasharray="2 6" opacity="0.7" />
-      </g>
-      <path d="M24 3.5l17.8 10.3v20.4L24 44.5 6.2 34.2V13.8z" fill="url(#logoGrad)" opacity="0.98" filter="url(#logoGlow)" />
-      <g stroke="white" strokeLinecap="round" strokeLinejoin="round" fill="none">
-        <path d="M14 30 L20 24 L25 28 L34 17" strokeWidth="2.6" />
-        <path d="M30 17 L34 17 L34 21" strokeWidth="2.6" />
-        <circle cx="34" cy="17" r="1.8" fill="white" />
-      </g>
-    </svg>
+    <header className="sticky top-0 z-50 border-b border-stone-200 bg-stone-50/80 backdrop-blur">
+      <div className="mx-auto flex h-16 max-w-[1400px] items-center justify-between px-6">
+        <Link href="/" className="flex items-center gap-2.5">
+          <span className="relative inline-flex h-7 w-7 items-center justify-center rounded-md bg-stone-950 text-stone-50">
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.5">
+              <path d="M4 18L10 10L14 14L20 6" strokeLinecap="round" strokeLinejoin="round" />
+              <circle cx="20" cy="6" r="1.5" fill="#ea580c" stroke="#ea580c" />
+            </svg>
+          </span>
+          <span className="text-[15px] font-semibold tracking-tight text-stone-950">
+            TradeXLabel
+          </span>
+        </Link>
+
+        <nav className="hidden items-center gap-8 text-sm text-stone-600 md:flex">
+          <a href="#product" className="hover:text-stone-950">Produit</a>
+          <a href="#platform" className="hover:text-stone-950">Plateforme</a>
+          <a href="#numbers" className="hover:text-stone-950">Chiffres</a>
+          <a href="#faq" className="hover:text-stone-950">FAQ</a>
+        </nav>
+
+        <div className="flex items-center gap-3">
+          <Link
+            href="/login"
+            className="hidden text-sm font-medium text-stone-700 hover:text-stone-950 sm:block"
+          >
+            Se connecter
+          </Link>
+          <Link
+            href="/login"
+            className="inline-flex items-center gap-1.5 rounded-full bg-stone-950 px-4 py-2 text-sm font-medium text-stone-50 transition hover:bg-stone-800"
+          >
+            Demander un accès
+            <ArrowUpRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+      </div>
+    </header>
   );
 }
 
-/* ===== Terminal (light) ===== */
-
-function Terminal() {
+function Hero() {
   return (
-    <div className="relative rounded-2xl border border-zinc-200 bg-white shadow-[0_40px_120px_-20px_rgba(249,115,22,0.35)] overflow-hidden">
-      <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-orange-400 to-transparent" />
+    <section className="relative overflow-hidden">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -right-40 -top-40 h-[600px] w-[600px] rounded-full opacity-[0.07]"
+        style={{
+          background:
+            'radial-gradient(closest-side, #ea580c 0%, transparent 70%)',
+        }}
+      />
 
-      <div className="flex items-center gap-2 px-4 h-10 border-b border-zinc-200 bg-zinc-50">
-        <span className="w-2.5 h-2.5 rounded-full bg-red-400" />
-        <span className="w-2.5 h-2.5 rounded-full bg-yellow-400" />
-        <span className="w-2.5 h-2.5 rounded-full bg-green-400" />
-        <div className="mx-auto text-[11px] font-mono text-zinc-400 tracking-widest">TRADEXLABEL · TERMINAL</div>
+      <div className="mx-auto max-w-[1400px] px-6 pb-20 pt-16 md:pt-24">
+        <div className="grid items-end gap-10 md:grid-cols-12 md:gap-14">
+          <div className="md:col-span-7">
+            <div className="mb-8 inline-flex items-center gap-2 rounded-full border border-stone-300 bg-white/70 py-1 pl-1.5 pr-3.5 text-xs text-stone-700">
+              <span className="rounded-full bg-orange-600 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white">
+                v2.0
+              </span>
+              <span>Nouvelle génération — disponible 2026</span>
+            </div>
+
+            <h1 className="font-serif text-[clamp(44px,7vw,92px)] font-normal leading-[0.95] tracking-[-0.03em] text-stone-950">
+              L&rsquo;infrastructure
+              <br />
+              des courtiers
+              <br />
+              <span className="italic text-orange-600">modernes</span>.
+            </h1>
+
+            <p className="mt-8 max-w-xl text-lg leading-relaxed text-stone-600">
+              Une plateforme complète pour lancer, exploiter et faire croître un
+              broker white-label. Trading temps réel, CRM, conformité, back-office —
+              dans un seul produit, pensé comme un seul produit.
+            </p>
+
+            <div className="mt-10 flex flex-wrap items-center gap-4">
+              <Link
+                href="/login"
+                className="inline-flex items-center gap-2 rounded-full bg-orange-600 px-6 py-3 text-[15px] font-medium text-white transition hover:bg-orange-700"
+              >
+                Démarrer l&rsquo;essai
+                <ArrowUpRight className="h-4 w-4" />
+              </Link>
+              <a
+                href="#product"
+                className="inline-flex items-center gap-2 text-[15px] font-medium text-stone-900 hover:text-orange-600"
+              >
+                Voir la plateforme
+                <span className="text-orange-600">→</span>
+              </a>
+            </div>
+
+            <div className="mt-14 grid grid-cols-3 gap-6 border-t border-stone-200 pt-8 text-sm">
+              <StatMini k="Latence" v="12 ms" sub="p99 ordre→exec" />
+              <StatMini k="Instruments" v="180+" sub="FX · métaux · crypto" />
+              <StatMini k="Uptime" v="99.99%" sub="moteur de prix" />
+            </div>
+          </div>
+
+          <div className="relative md:col-span-5">
+            <HeroCrmCard />
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function StatMini({ k, v, sub }: { k: string; v: string; sub: string }) {
+  return (
+    <div>
+      <div className="text-xs uppercase tracking-wider text-stone-500">{k}</div>
+      <div className="mt-1.5 font-serif text-3xl tracking-tight text-stone-950">
+        {v}
+      </div>
+      <div className="mt-0.5 text-xs text-stone-500">{sub}</div>
+    </div>
+  );
+}
+
+function HeroCrmCard() {
+  return (
+    <div className="relative">
+      <div className="absolute -top-8 left-6 z-20 flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-3 py-2 shadow-[0_8px_24px_-12px_rgba(0,0,0,0.15)]">
+        <span className="relative flex h-2 w-2">
+          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+          <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+        </span>
+        <span className="text-xs font-medium text-stone-700">42 clients en ligne</span>
       </div>
 
-      <div className="flex items-center justify-between px-4 h-11 border-b border-zinc-100 bg-white">
-        <div className="flex items-center gap-3 text-[11px] font-mono">
-          <span className="text-zinc-900 font-bold">BTC/USDT</span>
-          <span className="text-emerald-600 tabular-nums">98,421.50</span>
-          <span className="text-emerald-600/80">+1.24%</span>
+      <div className="relative overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-[0_30px_60px_-30px_rgba(0,0,0,0.25)]">
+        <div className="flex items-center justify-between border-b border-stone-200 bg-stone-50 px-4 py-3">
+          <div className="flex gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-stone-300" />
+            <span className="h-2.5 w-2.5 rounded-full bg-stone-300" />
+            <span className="h-2.5 w-2.5 rounded-full bg-stone-300" />
+          </div>
+          <div className="text-[11px] font-mono text-stone-500">
+            crm.tradexlabel.com
+          </div>
+          <div className="h-2.5 w-2.5" />
         </div>
-        <div className="flex items-center gap-1">
-          {['1m', '5m', '15m', '1H', '1D'].map((t, i) => (
-            <span key={t} className={`text-[10px] px-2 py-1 rounded font-mono ${i === 0 ? 'bg-orange-500 text-white' : 'text-zinc-400'}`}>
-              {t}
-            </span>
+
+        <div className="border-b border-stone-200 px-5 py-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="text-xs text-stone-500">Portefeuille agent</div>
+              <div className="font-serif text-2xl tracking-tight text-stone-950">
+                €4,281,540
+              </div>
+            </div>
+            <div className="rounded-full bg-orange-50 px-2.5 py-1 text-xs font-medium text-orange-700">
+              +12.4% mois
+            </div>
+          </div>
+
+          <svg viewBox="0 0 320 60" className="mt-3 h-14 w-full">
+            <defs>
+              <linearGradient id="grad1" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#ea580c" stopOpacity="0.25" />
+                <stop offset="100%" stopColor="#ea580c" stopOpacity="0" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M0,45 L20,42 L40,44 L60,38 L80,40 L100,32 L120,34 L140,28 L160,30 L180,22 L200,24 L220,18 L240,20 L260,12 L280,14 L300,8 L320,10 L320,60 L0,60 Z"
+              fill="url(#grad1)"
+            />
+            <path
+              d="M0,45 L20,42 L40,44 L60,38 L80,40 L100,32 L120,34 L140,28 L160,30 L180,22 L200,24 L220,18 L240,20 L260,12 L280,14 L300,8 L320,10"
+              fill="none"
+              stroke="#ea580c"
+              strokeWidth="2"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </div>
+
+        <div className="divide-y divide-stone-200">
+          {[
+            { n: 'Sophie Laurent', s: 'Négociation', a: '€85k', t: 'hot' },
+            { n: 'Marco Bellini', s: 'Deposit', a: '€24k', t: 'warm' },
+            { n: 'Anya Petrova', s: 'KYC validé', a: '€142k', t: 'hot' },
+          ].map((r) => (
+            <div key={r.n} className="flex items-center justify-between px-5 py-3">
+              <div className="flex items-center gap-3">
+                <div className={`h-8 w-8 rounded-full ${r.t === 'hot' ? 'bg-orange-100 text-orange-700' : 'bg-stone-100 text-stone-600'} flex items-center justify-center text-xs font-semibold`}>
+                  {r.n.split(' ').map((x) => x[0]).join('')}
+                </div>
+                <div>
+                  <div className="text-sm font-medium text-stone-900">{r.n}</div>
+                  <div className="text-xs text-stone-500">{r.s}</div>
+                </div>
+              </div>
+              <div className="text-sm font-semibold tabular-nums text-stone-900">
+                {r.a}
+              </div>
+            </div>
           ))}
         </div>
       </div>
 
-      <div className="relative grid grid-cols-5 h-[320px] md:h-[360px] bg-gradient-to-br from-white to-orange-50/40">
-        <div className="col-span-5 md:col-span-4 relative p-4 overflow-hidden">
-          <svg viewBox="0 0 800 320" className="w-full h-full" preserveAspectRatio="none">
-            <defs>
-              <linearGradient id="chartFill" x1="0" x2="0" y1="0" y2="1">
-                <stop offset="0%" stopColor="#f97316" stopOpacity="0.4" />
-                <stop offset="100%" stopColor="#f97316" stopOpacity="0" />
-              </linearGradient>
-              <linearGradient id="chartLine" x1="0" x2="1" y1="0" y2="0">
-                <stop offset="0%" stopColor="#f97316" />
-                <stop offset="100%" stopColor="#ef4444" />
-              </linearGradient>
-            </defs>
-            {[0, 1, 2, 3, 4, 5].map((i) => (
-              <line key={`h${i}`} x1="0" x2="800" y1={53 * i} y2={53 * i} stroke="rgb(0 0 0 / 0.04)" />
-            ))}
-            {[0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-              <line key={`v${i}`} x1={100 * i} x2={100 * i} y1="0" y2="320" stroke="rgb(0 0 0 / 0.03)" />
-            ))}
-            <path
-              d="M0,240 L50,210 L100,225 L150,180 L200,165 L250,175 L300,135 L350,155 L400,110 L450,140 L500,95 L550,115 L600,70 L650,95 L700,45 L750,70 L800,30 L800,320 L0,320 Z"
-              fill="url(#chartFill)"
-            />
-            <path
-              d="M0,240 L50,210 L100,225 L150,180 L200,165 L250,175 L300,135 L350,155 L400,110 L450,140 L500,95 L550,115 L600,70 L650,95 L700,45 L750,70 L800,30"
-              fill="none"
-              stroke="url(#chartLine)"
-              strokeWidth="2.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              style={{ strokeDasharray: 2000, strokeDashoffset: 2000, animation: 'draw 2.6s ease-out forwards' }}
-            />
-            <g>
-              <circle cx="800" cy="30" r="14" fill="#f97316" opacity="0.2" style={{ animation: 'pulse-ring 1.8s ease-out infinite' }} />
-              <circle cx="800" cy="30" r="5" fill="#f97316" />
-              <circle cx="800" cy="30" r="2" fill="#fff" />
-            </g>
-            {['98.5k', '98.0k', '97.5k', '97.0k', '96.5k', '96.0k'].map((v, i) => (
-              <text key={v} x="795" y={53 * i + 12} textAnchor="end" fill="rgb(0 0 0 / 0.3)" fontSize="9" fontFamily="monospace">
-                {v}
-              </text>
-            ))}
-            <line x1="0" x2="800" y1="30" y2="30" stroke="#f97316" strokeWidth="0.6" strokeDasharray="2 4" opacity="0.6" />
-          </svg>
-
-          <div className="absolute top-6 left-6 flex items-center gap-1.5 text-[10px] font-mono text-emerald-700 tracking-widest">
-            <span className="relative flex w-2 h-2">
-              <span className="absolute inset-0 rounded-full bg-emerald-500 animate-ping opacity-75" />
-              <span className="relative inline-flex w-2 h-2 rounded-full bg-emerald-500" />
-            </span>
-            LIVE · WEBSOCKET
-          </div>
-
-          <div
-            aria-hidden
-            className="absolute inset-x-0 top-0 h-8 pointer-events-none"
-            style={{ background: 'linear-gradient(180deg, rgba(249,115,22,0.18), transparent)', animation: 'scan 5s ease-in-out infinite' }}
-          />
+      <div className="absolute -bottom-6 -right-2 z-20 flex items-center gap-3 rounded-xl border border-stone-200 bg-white px-4 py-2.5 shadow-[0_8px_24px_-12px_rgba(0,0,0,0.15)]">
+        <div className="text-xs">
+          <div className="font-mono font-semibold tracking-tight text-stone-950">BTC/USDT</div>
+          <div className="font-mono text-stone-500">98,421.50</div>
         </div>
-
-        <div className="hidden md:flex md:col-span-1 border-l border-zinc-200 flex-col bg-white">
-          <div className="flex-1 p-3 space-y-0.5 overflow-hidden">
-            <div className="text-[9px] uppercase tracking-widest text-zinc-400 mb-2 font-mono">Order Book</div>
-            {[
-              ['98,428.10', '0.421', 42],
-              ['98,427.20', '1.142', 68],
-              ['98,425.50', '0.845', 50],
-              ['98,424.00', '2.014', 85],
-            ].map(([p, q, w], i) => (
-              <div key={`s${i}`} className="relative text-[10px] font-mono flex justify-between px-1 py-0.5">
-                <div className="absolute inset-y-0 right-0 bg-rose-100" style={{ width: `${w}%` }} />
-                <span className="relative text-rose-600">{p}</span>
-                <span className="relative text-zinc-500">{q}</span>
-              </div>
-            ))}
-            <div className="text-[11px] font-mono font-bold text-orange-600 my-1.5 py-1 border-y border-zinc-200 text-center">98,421.50</div>
-            {[
-              ['98,420.00', '1.420', 72],
-              ['98,418.50', '0.740', 48],
-              ['98,415.00', '3.108', 95],
-              ['98,412.00', '0.512', 38],
-            ].map(([p, q, w], i) => (
-              <div key={`b${i}`} className="relative text-[10px] font-mono flex justify-between px-1 py-0.5">
-                <div className="absolute inset-y-0 right-0 bg-emerald-100" style={{ width: `${w}%` }} />
-                <span className="relative text-emerald-700">{p}</span>
-                <span className="relative text-zinc-500">{q}</span>
-              </div>
-            ))}
-          </div>
-
-          <div className="border-t border-zinc-200 p-3">
-            <div className="text-[9px] uppercase tracking-widest text-zinc-400 mb-2 font-mono">Order</div>
-            <div className="flex gap-1.5 mb-2">
-              <div className="flex-1 bg-emerald-500 text-white text-[10px] font-bold text-center py-1.5 rounded shadow-[0_6px_14px_-4px_rgba(16,185,129,0.4)]">BUY</div>
-              <div className="flex-1 bg-rose-50 text-rose-500 text-[10px] font-bold text-center py-1.5 rounded border border-rose-200">SELL</div>
-            </div>
-            <div className="space-y-1 text-[10px] font-mono">
-              <div className="flex justify-between"><span className="text-zinc-400">Vol</span><span className="text-zinc-900">0.50</span></div>
-              <div className="flex justify-between"><span className="text-zinc-400">Px</span><span className="text-emerald-600">98,421.50</span></div>
-              <div className="flex justify-between"><span className="text-zinc-400">Mgn</span><span className="text-zinc-900">$984.21</span></div>
-            </div>
-          </div>
+        <div className="flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-1 text-[11px] font-medium text-emerald-700">
+          <TrendingUp className="h-3 w-3" />
+          +1.24%
         </div>
-      </div>
-
-      <div className="flex items-center justify-between px-4 h-9 border-t border-zinc-200 bg-zinc-50 text-[10px] font-mono">
-        <span className="text-zinc-400">Equity · <span className="text-zinc-900">$12,480.50</span></span>
-        <span className="text-zinc-400">Margin · <span className="text-zinc-900">8.4%</span></span>
-        <span className="text-zinc-400">Open · <span className="text-emerald-600">+$214.30</span></span>
-        <span className="text-zinc-400 hidden md:inline">Latency · <span className="text-orange-600">12 ms</span></span>
       </div>
     </div>
   );
 }
 
-/* ===== Page ===== */
-
-export function Presentation() {
+function Logos() {
   return (
-    <main className="min-h-screen bg-white text-zinc-900 antialiased overflow-x-hidden selection:bg-orange-200">
-      <style>{`
-        @keyframes draw { to { stroke-dashoffset: 0; } }
-        @keyframes pulse-ring { 0% { transform: scale(1); opacity: 0.5; } 100% { transform: scale(2.6); opacity: 0; } }
-        @keyframes scan { 0%, 100% { transform: translateY(0); opacity: 0.4; } 50% { transform: translateY(260px); opacity: 0.9; } }
-        @keyframes spin-slow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-        @keyframes float-a { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(40px, -30px) scale(1.08); } }
-        @keyframes float-b { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(-30px, 40px) scale(1.12); } }
-        @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-        @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
-        @keyframes grid-glow { 0%, 100% { opacity: 0.35; } 50% { opacity: 0.55; } }
-        @keyframes fade-up { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
-        @keyframes blink { 50% { opacity: 0.2; } }
-        @keyframes grad-text { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
-        .anim-fade-up { animation: fade-up 0.9s ease-out both; }
-        .anim-blink { animation: blink 1.1s ease-in-out infinite; }
-      `}</style>
-
-      <div aria-hidden className="fixed inset-0 pointer-events-none -z-10">
-        <div className="absolute -top-40 -left-20 w-[650px] h-[650px] rounded-full opacity-40 blur-3xl" style={{ background: 'radial-gradient(circle, #fb923c 0%, transparent 60%)', animation: 'float-a 18s ease-in-out infinite' }} />
-        <div className="absolute top-40 right-0 w-[550px] h-[550px] rounded-full opacity-30 blur-3xl" style={{ background: 'radial-gradient(circle, #fdba74 0%, transparent 60%)', animation: 'float-b 22s ease-in-out infinite' }} />
-        <div className="absolute top-[600px] left-1/3 w-[500px] h-[500px] rounded-full opacity-25 blur-3xl" style={{ background: 'radial-gradient(circle, #f97316 0%, transparent 60%)', animation: 'float-a 26s ease-in-out infinite reverse' }} />
-        <div
-          className="absolute inset-0"
-          style={{
-            backgroundImage: 'linear-gradient(rgb(249 115 22 / 0.4) 1px, transparent 1px), linear-gradient(90deg, rgb(249 115 22 / 0.4) 1px, transparent 1px)',
-            backgroundSize: '80px 80px',
-            maskImage: 'radial-gradient(ellipse at center top, black 20%, transparent 60%)',
-            WebkitMaskImage: 'radial-gradient(ellipse at center top, black 20%, transparent 60%)',
-            animation: 'grid-glow 6s ease-in-out infinite',
-          }}
-        />
-        <div className="absolute inset-0 bg-[linear-gradient(180deg,transparent,white_80%)]" />
-      </div>
-
-      <header className="sticky top-0 z-40 border-b border-zinc-200/60 bg-white/70 backdrop-blur-2xl">
-        <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-3 group">
-            <div className="relative">
-              <div className="absolute inset-0 rounded-xl bg-gradient-to-br from-orange-400 to-red-500 blur-md opacity-50 group-hover:opacity-80 transition-opacity" />
-              <div className="relative"><Logo size={36} /></div>
-            </div>
-            <div className="flex flex-col leading-none">
-              <span className="font-black tracking-tight text-zinc-900 text-base">TradeXLabel</span>
-              <span className="text-[9px] font-mono text-orange-500 tracking-[0.25em] uppercase mt-0.5 font-bold">White-label · OS</span>
-            </div>
-          </Link>
-          <nav className="hidden md:flex items-center gap-8 text-sm text-zinc-600">
-            <a href="#product" className="hover:text-zinc-900 transition-colors">Produit</a>
-            <a href="#execution" className="hover:text-zinc-900 transition-colors">Exécution</a>
-            <a href="#stack" className="hover:text-zinc-900 transition-colors">Stack</a>
-            <a href="#contact" className="hover:text-zinc-900 transition-colors">Contact</a>
-          </nav>
-          <div className="flex items-center gap-2">
-            <Link href="/login" className="hidden sm:inline-flex text-sm text-zinc-600 hover:text-zinc-900 px-3 py-2 transition-colors">Se connecter</Link>
-            <a
-              href="#contact"
-              className="relative text-sm font-semibold text-white px-4 py-2 rounded-lg overflow-hidden"
-              style={{ background: 'linear-gradient(90deg, #f97316, #fb923c, #f97316)', backgroundSize: '200% 100%', animation: 'shimmer 3s linear infinite' }}
+    <section className="border-y border-stone-200 bg-white">
+      <div className="mx-auto max-w-[1400px] px-6 py-10">
+        <p className="mb-6 text-center text-xs uppercase tracking-[0.2em] text-stone-500">
+          Choisi par les brokers de nouvelle génération
+        </p>
+        <div className="grid grid-cols-3 items-center gap-6 md:grid-cols-6">
+          {['NORDFX', 'CAPITALIS', 'ALTAÏR', 'VEGA PRIME', 'MERIDIAN', 'EQUINOX'].map((name) => (
+            <div
+              key={name}
+              className="text-center font-serif text-xl tracking-tight text-stone-400 transition hover:text-stone-700"
             >
-              <span className="relative">Réserver une démo</span>
-            </a>
-          </div>
-        </div>
-      </header>
-
-      <section className="relative">
-        <div className="max-w-6xl mx-auto px-6 pt-20 md:pt-32 pb-16">
-          <div className="flex justify-center mb-8 anim-fade-up">
-            <div className="inline-flex items-center gap-2 text-xs font-medium bg-white border border-orange-200 rounded-full pl-2 pr-4 py-1 shadow-[0_8px_24px_-8px_rgba(249,115,22,0.3)]">
-              <span className="flex items-center gap-1 bg-gradient-to-r from-orange-500 to-red-500 text-white text-[10px] font-bold rounded-full px-2 py-0.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-white anim-blink" />
-                LIVE
-              </span>
-              <span className="text-zinc-700">Infrastructure trading white-label · production ready</span>
-            </div>
-          </div>
-
-          <h1 className="text-center text-6xl md:text-[96px] font-black tracking-[-0.04em] leading-[0.9] max-w-5xl mx-auto anim-fade-up" style={{ animationDelay: '0.1s' }}>
-            <span className="block text-zinc-900">Le moteur</span>
-            <span
-              className="block bg-clip-text text-transparent"
-              style={{ backgroundImage: 'linear-gradient(90deg, #f97316, #ef4444, #f59e0b, #f97316)', backgroundSize: '300% 100%', animation: 'grad-text 8s ease-in-out infinite' }}
-            >
-              des brokers de demain.
-            </span>
-          </h1>
-
-          <p className="text-center mt-10 text-lg md:text-xl text-zinc-600 max-w-2xl mx-auto leading-relaxed anim-fade-up" style={{ animationDelay: '0.2s' }}>
-            Terminal de trading, back-office, CRM, moteur d’exécution et prix temps réel.
-            Posez votre marque. On a déjà écrit le code.
-          </p>
-
-          <div className="mt-12 flex flex-wrap gap-3 justify-center anim-fade-up" style={{ animationDelay: '0.3s' }}>
-            <a
-              href="#contact"
-              className="relative group font-semibold text-sm px-6 py-3.5 rounded-xl text-white inline-flex items-center gap-2 overflow-hidden"
-              style={{ background: 'linear-gradient(135deg, #f97316, #ea580c)', boxShadow: '0 0 60px rgba(249, 115, 22, 0.5), 0 10px 30px -10px rgba(234, 88, 12, 0.5)' }}
-            >
-              <span className="relative">Réserver une démo</span>
-              <svg className="w-4 h-4 relative group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2.5}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3" />
-              </svg>
-              <span
-                aria-hidden
-                className="absolute inset-0 opacity-70"
-                style={{ background: 'linear-gradient(110deg, transparent 30%, rgba(255,255,255,0.4) 50%, transparent 70%)', backgroundSize: '200% 100%', animation: 'shimmer 3s linear infinite' }}
-              />
-            </a>
-            <a href="#product" className="bg-white hover:bg-zinc-50 border border-zinc-200 hover:border-zinc-300 text-zinc-900 font-semibold text-sm px-6 py-3.5 rounded-xl transition-all shadow-sm">
-              Voir le produit
-            </a>
-          </div>
-
-          <div className="mt-20 md:mt-24 max-w-5xl mx-auto anim-fade-up" style={{ animationDelay: '0.45s' }}>
-            <Terminal />
-          </div>
-        </div>
-
-        <div className="mt-16 relative border-y border-zinc-200 bg-white py-5 overflow-hidden">
-          <div className="absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-white to-transparent z-10 pointer-events-none" />
-          <div className="absolute inset-y-0 right-0 w-24 bg-gradient-to-l from-white to-transparent z-10 pointer-events-none" />
-          <div className="flex gap-10 whitespace-nowrap" style={{ animation: 'marquee 40s linear infinite', width: 'max-content' }}>
-            {[...INSTRUMENTS, ...INSTRUMENTS, ...INSTRUMENTS].map((i, idx) => (
-              <div key={idx} className="flex items-center gap-3 text-sm font-mono">
-                <span className="text-zinc-900 font-semibold">{i.s}</span>
-                <span className="text-zinc-600 tabular-nums">{i.p}</span>
-                <span className={i.up ? 'text-emerald-600' : 'text-rose-600'}>{i.d}</span>
-                <span className="w-1 h-1 rounded-full bg-zinc-300" />
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="relative bg-gradient-to-b from-white to-orange-50/30">
-        <div className="max-w-6xl mx-auto px-6 py-16 grid grid-cols-2 md:grid-cols-4 gap-y-10 gap-x-6">
-          {FACTS.map((f) => (
-            <div key={f.v} className="relative group">
-              <div
-                className="relative text-5xl md:text-6xl font-black tracking-[-0.03em] bg-clip-text text-transparent"
-                style={{ backgroundImage: 'linear-gradient(135deg, #18181b, #f97316 70%, #ef4444)' }}
-              >
-                {f.k}
-              </div>
-              <div className="relative text-sm text-zinc-800 font-semibold mt-2">{f.v}</div>
-              <div className="relative text-xs text-zinc-500 mt-0.5">{f.s}</div>
+              {name}
             </div>
           ))}
         </div>
-      </section>
+      </div>
+    </section>
+  );
+}
 
-      <section id="product" className="relative">
-        <div className="max-w-6xl mx-auto px-6 py-24 md:py-32">
-          <div className="max-w-2xl">
-            <div className="text-xs font-semibold text-orange-600 uppercase tracking-[0.3em]">La plateforme</div>
-            <h2 className="mt-4 text-4xl md:text-6xl font-black tracking-[-0.03em] leading-[1.05] text-zinc-900">
-              Tout ce qu’un broker opère,<br />
-              <span className="text-zinc-400">déjà construit.</span>
+function Product() {
+  return (
+    <section id="product" className="relative py-28">
+      <div className="mx-auto max-w-[1400px] px-6">
+        <div className="mb-16 grid gap-6 md:grid-cols-12">
+          <div className="md:col-span-5">
+            <div className="text-xs font-semibold uppercase tracking-[0.2em] text-orange-600">
+              La plateforme
+            </div>
+            <h2 className="mt-3 font-serif text-5xl tracking-tight text-stone-950 md:text-6xl">
+              Un produit.
+              <br />
+              <span className="italic">Pas une suite.</span>
             </h2>
-            <p className="mt-6 text-zinc-600 leading-relaxed text-lg">
-              Six modules indépendants sur une seule base multi-tenant. Chaque broker est isolé par
-              <code className="text-xs bg-orange-50 border border-orange-200 text-orange-700 rounded px-1.5 py-0.5 mx-1 font-mono">tenant_id</code>,
-              avec son branding, sa config et ses règles d’exécution.
-            </p>
           </div>
-
-          <div className="mt-16 grid md:grid-cols-6 gap-4">
-            {PILLARS.map((p, i) => {
-              const span = i === 0 || i === 3 ? 'md:col-span-4' : 'md:col-span-2';
-              return (
-                <div key={p.title} className={`${span} group relative rounded-2xl p-6 bg-white border border-zinc-200 hover:border-orange-300 hover:shadow-[0_20px_60px_-15px_rgba(249,115,22,0.25)] transition-all hover:-translate-y-1 duration-300`}>
-                  <div className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-gradient-to-br from-orange-500 to-red-500 mb-5 shadow-[0_10px_30px_-10px_rgba(249,115,22,0.6)]">
-                    <span className="text-xs font-mono text-white font-black">{String(i + 1).padStart(2, '0')}</span>
-                  </div>
-                  <h3 className="font-bold text-lg tracking-tight text-zinc-900">{p.title}</h3>
-                  <p className="mt-2 text-sm text-zinc-600 leading-relaxed">{p.desc}</p>
-                </div>
-              );
-            })}
+          <div className="md:col-span-6 md:col-start-7">
+            <p className="text-lg leading-relaxed text-stone-600">
+              Trading, CRM, conformité et back-office partagent le même modèle
+              de données, la même authentification et la même interface. Rien à
+              brancher. Rien à synchroniser. Tout communique nativement.
+            </p>
           </div>
         </div>
-      </section>
 
-      <section id="execution" className="relative border-y border-zinc-200 bg-gradient-to-b from-orange-50/20 via-white to-white">
-        <div className="relative max-w-6xl mx-auto px-6 py-24 md:py-32">
-          <div className="max-w-2xl">
-            <div className="text-xs font-semibold text-orange-600 uppercase tracking-[0.3em]">Modes d’exécution</div>
-            <h2 className="mt-4 text-4xl md:text-6xl font-black tracking-[-0.03em] leading-[1.05] text-zinc-900">
-              Trois modèles. <span className="text-zinc-400">Un seul moteur.</span>
-            </h2>
-            <p className="mt-6 text-zinc-600 leading-relaxed text-lg">
-              Vous choisissez le mode par broker. Le dealing desk est un plugin isolé —
-              il n’est jamais chargé pour un broker régulé qui ne l’active pas.
-            </p>
+        <div className="group relative overflow-hidden rounded-3xl border border-stone-200 bg-stone-950 shadow-[0_40px_80px_-30px_rgba(234,88,12,0.35)]">
+          <div className="flex items-center justify-between border-b border-stone-800 px-5 py-3.5">
+            <div className="flex items-center gap-2 text-sm font-medium text-stone-100">
+              <span className="h-2 w-2 rounded-full bg-orange-500" />
+              Terminal
+            </div>
+            <div className="hidden items-center gap-5 text-xs text-stone-400 md:flex">
+              <span>Marché</span>
+              <span>Watchlist</span>
+              <span>Historique</span>
+            </div>
+            <div className="font-mono text-xs text-stone-500">v2.0.14</div>
           </div>
 
-          <div className="mt-16 grid md:grid-cols-3 gap-5">
-            {EXECUTION_MODES.map((m) => (
-              <div
-                key={m.code}
-                className={`relative rounded-2xl p-8 overflow-hidden transition-all hover:-translate-y-1 duration-300 ${
-                  m.featured
-                    ? 'md:scale-[1.03] bg-gradient-to-br from-orange-500 to-red-500 text-white shadow-[0_30px_80px_-10px_rgba(249,115,22,0.5)] ring-2 ring-orange-400'
-                    : 'bg-white border border-zinc-200 hover:border-orange-300 hover:shadow-[0_20px_60px_-15px_rgba(249,115,22,0.2)]'
-                }`}
-              >
-                {m.featured && (
-                  <div className="relative mb-4">
-                    <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-orange-600 bg-white px-2.5 py-1 rounded-full">
-                      <span className="w-1 h-1 rounded-full bg-orange-500 anim-blink" />
-                      Dealing desk
-                    </span>
+          <div className="grid grid-cols-12 gap-0">
+            <div className="col-span-3 hidden border-r border-stone-800 py-3 md:block">
+              {[
+                { s: 'BTC/USDT', p: '98,421.50', up: true, d: '+1.24%' },
+                { s: 'ETH/USDT', p: '3,842.10', up: true, d: '+2.14%' },
+                { s: 'EUR/USD', p: '1.0847', up: false, d: '-0.08%' },
+                { s: 'XAU/USD', p: '2,681.40', up: true, d: '+0.52%' },
+                { s: 'SOL/USDT', p: '241.85', up: true, d: '+4.70%' },
+                { s: 'GBP/USD', p: '1.2635', up: true, d: '+0.21%' },
+                { s: 'XAG/USD', p: '30.42', up: false, d: '-0.14%' },
+              ].map((r, i) => (
+                <div
+                  key={r.s}
+                  className={`flex items-center justify-between px-4 py-2 text-xs ${i === 0 ? 'bg-stone-900' : ''}`}
+                >
+                  <div>
+                    <div className="font-mono font-semibold text-stone-100">{r.s}</div>
+                    <div className="font-mono text-stone-500">{r.p}</div>
                   </div>
-                )}
-
-                <div className="relative flex items-center justify-between">
-                  <div className={`text-3xl font-black tracking-tight ${m.featured ? 'text-white' : 'text-zinc-900'}`}>{m.name}</div>
-                  <code className={`text-[10px] font-mono rounded px-2 py-1 ${m.featured ? 'text-white/70 bg-black/20' : 'text-zinc-500 bg-zinc-50 border border-zinc-200'}`}>
-                    {m.code}
-                  </code>
+                  <div className={`font-mono text-[11px] ${r.up ? 'text-emerald-400' : 'text-rose-400'}`}>
+                    {r.d}
+                  </div>
                 </div>
-                <div className={`relative mt-1 text-sm font-medium ${m.featured ? 'text-orange-100' : 'text-orange-600'}`}>{m.tag}</div>
-                <p className={`relative mt-6 text-sm leading-relaxed ${m.featured ? 'text-white/90' : 'text-zinc-600'}`}>{m.desc}</p>
-                <ul className={`relative mt-7 space-y-2 border-t pt-5 ${m.featured ? 'border-white/20' : 'border-zinc-100'}`}>
-                  {m.bullets.map((b) => (
-                    <li key={b} className={`flex items-center gap-2.5 text-xs font-mono ${m.featured ? 'text-white/90' : 'text-zinc-700'}`}>
-                      <svg className={`w-3 h-3 ${m.featured ? 'text-white' : 'text-orange-500'}`} viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth={2.3}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M2 6l3 3 5-6" />
-                      </svg>
-                      {b}
-                    </li>
-                  ))}
-                </ul>
+              ))}
+            </div>
+
+            <div className="col-span-12 md:col-span-6 md:border-r md:border-stone-800">
+              <div className="flex items-baseline justify-between px-6 pt-5">
+                <div>
+                  <div className="text-xs text-stone-400">BTC/USDT</div>
+                  <div className="mt-1 font-mono text-3xl font-semibold text-stone-50">
+                    98,421.50
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5 rounded-md bg-emerald-500/15 px-2 py-1 text-xs font-medium text-emerald-400">
+                  <TrendingUp className="h-3.5 w-3.5" />
+                  +1.24%
+                </div>
               </div>
-            ))}
-          </div>
-        </div>
-      </section>
 
-      <section id="stack" className="relative">
-        <div className="max-w-6xl mx-auto px-6 py-24 md:py-32">
-          <div className="grid md:grid-cols-5 gap-12 items-start">
-            <div className="md:col-span-2">
-              <div className="text-xs font-semibold text-orange-600 uppercase tracking-[0.3em]">Stack technique</div>
-              <h2 className="mt-4 text-4xl md:text-6xl font-black tracking-[-0.03em] leading-[1.05] text-zinc-900">
-                Construit <span className="text-zinc-400">pour durer.</span>
-              </h2>
-              <p className="mt-6 text-zinc-600 leading-relaxed text-lg">
-                TypeScript strict de bout en bout, Postgres comme source de vérité, Redis pour le temps réel,
-                Prisma pour les migrations. Containerisé, déployable sur n’importe quel cloud.
-              </p>
-              <div className="mt-8 flex flex-wrap gap-2">
-                {STACK.map((t) => (
+              <svg viewBox="0 0 600 220" className="mt-4 h-[260px] w-full">
+                <defs>
+                  <linearGradient id="chartGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#ea580c" stopOpacity="0.4" />
+                    <stop offset="100%" stopColor="#ea580c" stopOpacity="0" />
+                  </linearGradient>
+                </defs>
+                {[0, 1, 2, 3, 4].map((i) => (
+                  <line
+                    key={i}
+                    x1="0"
+                    x2="600"
+                    y1={44 * i + 20}
+                    y2={44 * i + 20}
+                    stroke="#292524"
+                    strokeDasharray="3 5"
+                  />
+                ))}
+                <path
+                  d="M0,160 C40,150 60,170 100,140 C140,110 180,130 220,100 C260,70 300,90 340,70 C380,50 420,65 460,40 C500,15 540,45 600,25 L600,220 L0,220 Z"
+                  fill="url(#chartGrad)"
+                />
+                <path
+                  d="M0,160 C40,150 60,170 100,140 C140,110 180,130 220,100 C260,70 300,90 340,70 C380,50 420,65 460,40 C500,15 540,45 600,25"
+                  fill="none"
+                  stroke="#f97316"
+                  strokeWidth="2.5"
+                  strokeLinejoin="round"
+                />
+                <circle cx="600" cy="25" r="5" fill="#ea580c" stroke="#fafaf9" strokeWidth="2" />
+              </svg>
+
+              <div className="flex items-center gap-1 px-6 pb-5">
+                {['1m', '5m', '15m', '1H', '4H', '1D'].map((t) => (
                   <span
                     key={t}
-                    className="text-xs text-zinc-700 bg-white border border-zinc-200 rounded-md px-2.5 py-1.5 font-mono hover:border-orange-400 hover:text-orange-600 hover:bg-orange-50 transition-colors"
+                    className={`rounded px-2.5 py-1 text-xs font-medium ${t === '15m' ? 'bg-orange-600 text-white' : 'text-stone-400'}`}
                   >
                     {t}
                   </span>
@@ -501,100 +378,466 @@ export function Presentation() {
               </div>
             </div>
 
-            <div className="md:col-span-3 grid gap-3">
-              {[
-                { n: '01', title: 'Isolation multi-tenant', desc: 'Chaque table tenant filtre sur tenant_id. Un test CI fait échouer tout accès non filtré.' },
-                { n: '02', title: 'Prix temps réel, sans mock', desc: 'Un prix de plus de 15 s vaut zéro : les ordres sont refusés plutôt qu’exécutés sur un chiffre inventé.' },
-                { n: '03', title: 'Sécurité par défaut', desc: 'JWT access + refresh, bcrypt, Zod en entrée, logs structurés Pino.' },
-              ].map((g) => (
-                <div key={g.n} className="group relative rounded-2xl p-6 bg-white border border-zinc-200 hover:border-orange-300 hover:shadow-[0_20px_60px_-15px_rgba(249,115,22,0.2)] transition-all duration-300">
-                  <div className="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-orange-500 to-red-500 opacity-0 group-hover:opacity-100 transition-opacity rounded-l-2xl" />
-                  <div className="relative flex items-start gap-5">
-                    <div className="text-4xl font-black bg-clip-text text-transparent" style={{ backgroundImage: 'linear-gradient(135deg, #f97316, #ef4444)' }}>
-                      {g.n}
-                    </div>
-                    <div className="flex-1 pt-1">
-                      <div className="font-bold text-base text-zinc-900">{g.title}</div>
-                      <p className="mt-1 text-sm text-zinc-600 leading-relaxed">{g.desc}</p>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section id="contact" className="relative">
-        <div className="max-w-6xl mx-auto px-6 py-24 md:py-32">
-          <div className="relative overflow-hidden rounded-3xl p-10 md:p-16 text-center bg-gradient-to-br from-orange-500 via-orange-600 to-red-600 text-white shadow-[0_40px_120px_-20px_rgba(249,115,22,0.5)]">
-            <div aria-hidden className="absolute -top-20 left-1/2 -translate-x-1/2 w-[700px] h-[500px]" style={{ background: 'radial-gradient(ellipse at center, rgba(255,255,255,0.25), transparent 60%)' }} />
-            <div aria-hidden className="absolute -bottom-20 left-1/4 w-[400px] h-[400px]" style={{ background: 'radial-gradient(ellipse at center, rgba(255,255,255,0.15), transparent 60%)' }} />
-            <div
-              aria-hidden
-              className="absolute inset-0 opacity-15"
-              style={{
-                backgroundImage: 'linear-gradient(white 1px, transparent 1px), linear-gradient(90deg, white 1px, transparent 1px)',
-                backgroundSize: '60px 60px',
-                maskImage: 'radial-gradient(ellipse at center, black 30%, transparent 70%)',
-                WebkitMaskImage: 'radial-gradient(ellipse at center, black 30%, transparent 70%)',
-              }}
-            />
-
-            <div className="relative">
-              <h2 className="text-4xl md:text-6xl font-black tracking-[-0.03em] leading-[1.05] max-w-3xl mx-auto">
-                Lancez votre broker sous votre marque.
-              </h2>
-              <p className="mt-6 text-white/85 max-w-xl mx-auto leading-relaxed text-lg">
-                Démo privée, intégration guidée, migration depuis votre CRM existant. Leverate LXCRM / Sirix supportés.
-              </p>
-              <div className="mt-12 flex flex-wrap gap-3 justify-center">
-                <a
-                  href="mailto:contact@tradexlabel.com"
-                  className="relative group font-semibold text-sm text-orange-700 bg-white px-6 py-3.5 rounded-xl inline-flex items-center gap-2 overflow-hidden shadow-[0_20px_40px_-15px_rgba(0,0,0,0.25)]"
-                >
-                  <span className="relative">contact@tradexlabel.com</span>
-                  <svg className="w-4 h-4 relative group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2.5}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3" />
-                  </svg>
-                  <span
-                    aria-hidden
-                    className="absolute inset-0"
-                    style={{ background: 'linear-gradient(110deg, transparent 30%, rgba(249,115,22,0.15) 50%, transparent 70%)', backgroundSize: '200% 100%', animation: 'shimmer 3s linear infinite' }}
-                  />
-                </a>
-                <Link href="/login" className="bg-white/10 hover:bg-white/20 border border-white/30 hover:border-white/50 text-white font-semibold text-sm px-6 py-3.5 rounded-xl transition-all backdrop-blur">
-                  Se connecter
-                </Link>
+            <div className="col-span-12 border-t border-stone-800 p-6 md:col-span-3 md:border-t-0">
+              <div className="mb-4 grid grid-cols-2 gap-2 rounded-lg bg-stone-900 p-1">
+                <button className="rounded-md bg-emerald-500 py-2 text-sm font-semibold text-white">
+                  Buy
+                </button>
+                <button className="rounded-md py-2 text-sm font-semibold text-stone-400">
+                  Sell
+                </button>
               </div>
+              <div className="space-y-3 text-xs">
+                <OrderField label="Volume" value="0.25" />
+                <OrderField label="Prix" value="98,421.50" mono />
+                <OrderField label="SL" value="97,000.00" mono />
+                <OrderField label="TP" value="101,500.00" mono />
+                <div className="my-4 h-px bg-stone-800" />
+                <div className="flex justify-between text-stone-400">
+                  <span>Marge requise</span>
+                  <span className="font-mono text-stone-100">€2,460.54</span>
+                </div>
+                <div className="flex justify-between text-stone-400">
+                  <span>Levier</span>
+                  <span className="font-mono text-stone-100">1:100</span>
+                </div>
+              </div>
+              <button className="mt-5 w-full rounded-lg bg-orange-600 py-3 text-sm font-semibold text-white hover:bg-orange-700">
+                Placer l&rsquo;ordre
+              </button>
             </div>
           </div>
         </div>
-      </section>
 
-      <footer className="border-t border-zinc-200 bg-white">
-        <div className="max-w-6xl mx-auto px-6 py-12 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-          <div className="flex items-center gap-3">
-            <Logo size={32} />
-            <div className="text-sm">
-              <div className="font-semibold text-zinc-900">TradeXLabel</div>
-              <div className="text-xs text-zinc-500">© {new Date().getFullYear()} · Tous droits réservés</div>
-            </div>
-          </div>
-          <div className="flex items-center gap-6 text-sm text-zinc-500">
-            <Link href="/legal/terms" className="hover:text-zinc-900 transition-colors">Conditions</Link>
-            <Link href="/legal/privacy" className="hover:text-zinc-900 transition-colors">Confidentialité</Link>
-            <a href="mailto:contact@tradexlabel.com" className="hover:text-zinc-900 transition-colors">Contact</a>
-          </div>
+        <div className="mt-6 grid gap-6 md:grid-cols-2">
+          <AdminMockCard />
+          <DealerMockCard />
         </div>
-        <div className="max-w-6xl mx-auto px-6 pb-10">
-          <p className="text-[10px] text-zinc-400 leading-relaxed max-w-3xl">
-            Avertissement : le trading de produits à effet de levier comporte un risque de perte
-            significatif. TradeXLabel fournit la technologie ; chaque broker opère sous sa propre
-            licence et porte la responsabilité réglementaire envers ses clients.
-          </p>
-        </div>
-      </footer>
-    </main>
+      </div>
+    </section>
   );
 }
+
+function OrderField({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
+  return (
+    <div className="rounded-lg border border-stone-800 bg-stone-900 px-3 py-2">
+      <div className="text-[10px] uppercase tracking-wider text-stone-500">{label}</div>
+      <div className={`text-sm text-stone-100 ${mono ? 'font-mono' : ''}`}>{value}</div>
+    </div>
+  );
+}
+
+function AdminMockCard() {
+  return (
+    <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white p-6 shadow-sm">
+      <div className="mb-5 flex items-center justify-between">
+        <div>
+          <div className="text-xs font-semibold uppercase tracking-wider text-orange-600">
+            Back-office
+          </div>
+          <h3 className="mt-1 font-serif text-2xl text-stone-950">Vue direction</h3>
+        </div>
+        <div className="font-mono text-xs text-stone-400">Aujourd&rsquo;hui</div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        <KpiTile k="Dépôts" v="€184,250" trend="+8.2%" up />
+        <KpiTile k="Retraits" v="€42,110" trend="-3.1%" />
+        <KpiTile k="Volume" v="€18.4M" trend="+12.4%" up />
+        <KpiTile k="Exposition nette" v="€2.1M" trend="+1.8%" up />
+      </div>
+
+      <div className="mt-5 flex h-20 items-end gap-1.5">
+        {[42, 68, 55, 78, 62, 85, 72, 90, 68, 82, 95, 78].map((h, i) => (
+          <div
+            key={i}
+            className="flex-1 rounded-sm bg-gradient-to-t from-orange-300 to-orange-600"
+            style={{ height: `${h}%` }}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function KpiTile({ k, v, trend, up }: { k: string; v: string; trend: string; up?: boolean }) {
+  return (
+    <div className="rounded-xl border border-stone-200 p-3.5">
+      <div className="text-[11px] uppercase tracking-wider text-stone-500">{k}</div>
+      <div className="mt-1.5 font-mono text-lg font-semibold text-stone-950">{v}</div>
+      <div className={`mt-0.5 flex items-center gap-1 text-xs ${up ? 'text-emerald-600' : 'text-rose-600'}`}>
+        {up ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
+        {trend}
+      </div>
+    </div>
+  );
+}
+
+function DealerMockCard() {
+  return (
+    <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white p-6 shadow-sm">
+      <div className="mb-5 flex items-center justify-between">
+        <div>
+          <div className="text-xs font-semibold uppercase tracking-wider text-orange-600">
+            Dealing desk
+          </div>
+          <h3 className="mt-1 font-serif text-2xl text-stone-950">File d&rsquo;exécution</h3>
+        </div>
+        <div className="flex items-center gap-1.5 rounded-full bg-orange-50 px-2.5 py-1 text-xs font-medium text-orange-700">
+          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-orange-500" />
+          3 en attente
+        </div>
+      </div>
+
+      <div className="space-y-2.5">
+        {[
+          { c: 'A. Martinez', i: 'XAU/USD', v: '1.2 lot', d: 'Marché' },
+          { c: 'L. Nakamura', i: 'EUR/USD', v: '5.0 lot', d: 'Limit 1.0842' },
+          { c: 'R. Okonkwo', i: 'BTC/USDT', v: '0.5 lot', d: 'Marché' },
+        ].map((o) => (
+          <div
+            key={o.c}
+            className="flex items-center justify-between rounded-lg border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs"
+          >
+            <div className="flex-1">
+              <div className="font-medium text-stone-900">{o.c}</div>
+              <div className="text-stone-500">{o.d}</div>
+            </div>
+            <div className="hidden text-center sm:block">
+              <div className="font-mono font-semibold text-stone-900">{o.i}</div>
+              <div className="font-mono text-stone-500">{o.v}</div>
+            </div>
+            <div className="flex gap-1">
+              <button className="rounded-md bg-emerald-500 p-1.5 text-white">
+                <Check className="h-3.5 w-3.5" />
+              </button>
+              <button className="rounded-md bg-stone-200 p-1.5 text-stone-700">
+                <Minus className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Numbers() {
+  return (
+    <section id="numbers" className="bg-stone-950 py-28 text-stone-50">
+      <div className="mx-auto max-w-[1400px] px-6">
+        <div className="max-w-2xl">
+          <div className="text-xs font-semibold uppercase tracking-[0.2em] text-orange-400">
+            Performance
+          </div>
+          <h2 className="mt-3 font-serif text-5xl tracking-tight md:text-6xl">
+            Conçue pour tenir
+            <br />
+            <span className="italic text-orange-400">la charge réelle</span>.
+          </h2>
+        </div>
+
+        <div className="mt-16 grid gap-10 md:grid-cols-4">
+          <BigNum n="12" unit="ms" l="Latence p99 ordre → exécution" />
+          <BigNum n="99.99" unit="%" l="Disponibilité moteur de prix (12 mois)" />
+          <BigNum n="180" unit="+" l="Instruments natifs — FX, métaux, crypto" />
+          <BigNum n="3" unit="" l={'Modes d\u2019exécution A-Book, B-Book, Dealer'} />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function BigNum({ n, unit, l }: { n: string; unit: string; l: string }) {
+  return (
+    <div className="border-l border-stone-800 pl-5">
+      <div className="font-serif text-6xl tracking-tight md:text-7xl">
+        {n}
+        <span className="text-orange-400">{unit}</span>
+      </div>
+      <div className="mt-3 text-sm leading-relaxed text-stone-400">{l}</div>
+    </div>
+  );
+}
+
+function Platform() {
+  const features = [
+    {
+      k: '01',
+      t: 'Moteur de prix temps réel',
+      d: 'Flux Binance, Coinbase et Live-Rates agrégés, markup par instrument, broadcast WebSocket. Zéro prix simulé.',
+    },
+    {
+      k: '02',
+      t: 'Multi-tenant natif',
+      d: 'Isolation par tenant_id au niveau base. Un broker ne voit jamais les données d\u2019un autre. Validé par CI.',
+    },
+    {
+      k: '03',
+      t: 'Trois modes d\u2019exécution',
+      d: 'A-Book, B-Book et B-Book + Dealer. Le module dealer est un plugin isolé — inexistant chez les brokers régulés.',
+    },
+    {
+      k: '04',
+      t: 'CRM intégré',
+      d: 'Leads, pipeline, affiliés, retention, emails — même authentification, même base, même temps réel.',
+    },
+    {
+      k: '05',
+      t: 'Conformité intégrée',
+      d: 'KYC, AML, journaux d\u2019audit, politique de rétention, exports réglementaires. GDPR natif.',
+    },
+    {
+      k: '06',
+      t: 'Observabilité',
+      d: 'Logs structurés Pino, métriques exposées, traces distribuées. Jamais aveugle en production.',
+    },
+  ];
+
+  return (
+    <section id="platform" className="py-28">
+      <div className="mx-auto max-w-[1400px] px-6">
+        <div className="mb-16 flex items-end justify-between">
+          <div>
+            <div className="text-xs font-semibold uppercase tracking-[0.2em] text-orange-600">
+              Ce qu&rsquo;il y a dedans
+            </div>
+            <h2 className="mt-3 font-serif text-5xl tracking-tight text-stone-950 md:text-6xl">
+              Six fondations.
+            </h2>
+          </div>
+          <div className="hidden text-sm text-stone-500 md:block">
+            Tout est inclus. Rien n&rsquo;est optionnel.
+          </div>
+        </div>
+
+        <div className="grid gap-px overflow-hidden rounded-2xl border border-stone-200 bg-stone-200 md:grid-cols-3">
+          {features.map((f) => (
+            <div key={f.k} className="group bg-white p-8 transition hover:bg-orange-50">
+              <div className="flex items-start justify-between">
+                <span className="font-mono text-xs text-stone-400">{f.k}</span>
+                <Plus className="h-4 w-4 text-stone-400 transition group-hover:rotate-45 group-hover:text-orange-600" />
+              </div>
+              <h3 className="mt-16 font-serif text-2xl text-stone-950">{f.t}</h3>
+              <p className="mt-3 text-sm leading-relaxed text-stone-600">{f.d}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Quote() {
+  return (
+    <section className="border-y border-stone-200 bg-white py-28">
+      <div className="mx-auto max-w-4xl px-6 text-center">
+        <svg viewBox="0 0 48 32" className="mx-auto h-8 w-12 text-orange-600">
+          <path d="M0 32V16Q0 8 4 4T16 0v8q-4 0-6 2t-2 6h8v16H0zm24 0V16q0-8 4-12T40 0v8q-4 0-6 2t-2 6h8v16H24z" fill="currentColor" />
+        </svg>
+        <blockquote className="mt-8 font-serif text-3xl leading-tight tracking-tight text-stone-950 md:text-4xl">
+          «&nbsp;La différence avec les suites éclatées qu&rsquo;on a utilisées avant, c&rsquo;est que{' '}
+          <span className="italic text-orange-600">
+            tout se parle sans que personne ne l&rsquo;ait branché
+          </span>
+          . Un client ouvert au CRM existe immédiatement côté trading. Ça change le métier.&nbsp;»
+        </blockquote>
+        <div className="mt-8 flex items-center justify-center gap-3">
+          <div className="h-10 w-10 rounded-full bg-gradient-to-br from-orange-400 to-orange-700" />
+          <div className="text-left">
+            <div className="text-sm font-semibold text-stone-950">Elena Marchetti</div>
+            <div className="text-xs text-stone-500">COO — Capitalis Markets</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Compliance() {
+  const badges = ['ISO 27001', 'SOC 2 Type II', 'GDPR', 'PSD2', 'PCI DSS'];
+  return (
+    <section className="py-16">
+      <div className="mx-auto max-w-[1400px] px-6">
+        <div className="flex flex-col items-center gap-6 md:flex-row md:justify-between">
+          <p className="text-sm text-stone-600">
+            Sécurité et conformité — par défaut, pas en option.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-3">
+            {badges.map((b) => (
+              <span
+                key={b}
+                className="font-mono text-xs font-semibold tracking-wide text-stone-500"
+              >
+                {b}
+              </span>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Faq() {
+  const items = [
+    {
+      q: 'Combien de temps pour lancer un broker ?',
+      a: 'Un tenant complet (trading + CRM + back-office + domaine) est provisionné en quelques jours. La personnalisation marque, instruments et spreads est incluse.',
+    },
+    {
+      q: 'Comment est géré le multi-tenant ?',
+      a: 'Base unique, tables partagées, colonne tenant_id sur chaque ligne de données broker. L\u2019isolation est vérifiée par la CI à chaque PR.',
+    },
+    {
+      q: 'Que se passe-t-il si un flux de prix tombe ?',
+      a: 'Bascule automatique sur la source secondaire. Au-delà de 15 secondes de prix indisponible, les ordres sont refusés avec le code PRICE_UNAVAILABLE. Jamais de prix simulé.',
+    },
+    {
+      q: 'Peut-on rester A-Book pur ?',
+      a: 'Oui. Le module dealer est un plugin séparé, chargé uniquement si execution_mode = B_BOOK_DEALER. Pour un broker régulé A-Book, ce code n\u2019existe pas dans le runtime.',
+    },
+  ];
+  return (
+    <section id="faq" className="py-28">
+      <div className="mx-auto max-w-4xl px-6">
+        <h2 className="font-serif text-5xl tracking-tight text-stone-950 md:text-6xl">
+          Questions.
+        </h2>
+        <div className="mt-12 divide-y divide-stone-200 border-t border-stone-200">
+          {items.map((it) => (
+            <details key={it.q} className="group py-6">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-6">
+                <span className="text-lg font-medium text-stone-950">{it.q}</span>
+                <Plus className="h-5 w-5 shrink-0 text-stone-400 transition group-open:rotate-45 group-open:text-orange-600" />
+              </summary>
+              <p className="mt-4 max-w-2xl text-base leading-relaxed text-stone-600">
+                {it.a}
+              </p>
+            </details>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Cta() {
+  return (
+    <section className="relative overflow-hidden bg-orange-600 py-28 text-white">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 opacity-20"
+        style={{
+          backgroundImage:
+            'radial-gradient(ellipse at top right, rgba(255,255,255,0.4), transparent 60%)',
+        }}
+      />
+      <div className="relative mx-auto max-w-[1400px] px-6">
+        <div className="grid items-end gap-10 md:grid-cols-12">
+          <div className="md:col-span-7">
+            <h2 className="font-serif text-6xl leading-[0.95] tracking-tight md:text-7xl">
+              Lancez votre
+              <br />
+              broker en 2026.
+            </h2>
+            <p className="mt-6 max-w-xl text-lg text-orange-50">
+              Démo guidée, environnement de test, et estimation projet sous 48 heures.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-3 md:col-span-5 md:justify-end">
+            <Link
+              href="/login"
+              className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3.5 text-[15px] font-semibold text-orange-700 transition hover:bg-stone-100"
+            >
+              Demander une démo
+              <ArrowUpRight className="h-4 w-4" />
+            </Link>
+            <Link
+              href="/login"
+              className="inline-flex items-center gap-2 rounded-full border border-white/40 px-6 py-3.5 text-[15px] font-semibold text-white transition hover:bg-white/10"
+            >
+              Se connecter
+            </Link>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Footer() {
+  const cols = [
+    { t: 'Produit', l: ['Terminal', 'CRM', 'Back-office', 'Dealer desk', 'API'] },
+    { t: 'Plateforme', l: ['Infrastructure', 'Sécurité', 'Multi-tenant', 'Conformité'] },
+    { t: 'Ressources', l: ['Documentation', 'Changelog', 'Statut', 'Contact'] },
+    { t: 'Société', l: ['À propos', 'Mentions légales', 'Confidentialité', 'Cookies'] },
+  ];
+  return (
+    <footer className="border-t border-stone-200 bg-stone-50 py-16">
+      <div className="mx-auto max-w-[1400px] px-6">
+        <div className="grid gap-10 md:grid-cols-12">
+          <div className="md:col-span-4">
+            <div className="flex items-center gap-2.5">
+              <span className="relative inline-flex h-7 w-7 items-center justify-center rounded-md bg-stone-950 text-stone-50">
+                <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.5">
+                  <path d="M4 18L10 10L14 14L20 6" strokeLinecap="round" strokeLinejoin="round" />
+                  <circle cx="20" cy="6" r="1.5" fill="#ea580c" stroke="#ea580c" />
+                </svg>
+              </span>
+              <span className="text-[15px] font-semibold tracking-tight text-stone-950">
+                TradeXLabel
+              </span>
+            </div>
+            <p className="mt-4 max-w-xs text-sm leading-relaxed text-stone-600">
+              L&rsquo;infrastructure complète pour lancer, exploiter et faire croître un
+              broker de nouvelle génération.
+            </p>
+          </div>
+          {cols.map((c) => (
+            <div key={c.t} className="md:col-span-2">
+              <div className="text-xs font-semibold uppercase tracking-wider text-stone-500">
+                {c.t}
+              </div>
+              <ul className="mt-4 space-y-2.5 text-sm text-stone-700">
+                {c.l.map((l) => (
+                  <li key={l}>
+                    <a href="#" className="hover:text-orange-600">
+                      {l}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+        <div className="mt-14 flex flex-col items-start justify-between gap-4 border-t border-stone-200 pt-6 text-xs text-stone-500 md:flex-row md:items-center">
+          <div>© 2026 TradeXLabel. Tous droits réservés.</div>
+          <div className="flex items-center gap-2">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
+            Plateforme opérationnelle · 99.99%
+          </div>
+        </div>
+      </div>
+    </footer>
+  );
+}
+
+export function Presentation(): ReactNode {
+  return (
+    <div className="min-h-screen bg-stone-50 text-stone-950 antialiased">
+      <Nav />
+      <Hero />
+      <Logos />
+      <Product />
+      <Numbers />
+      <Platform />
+      <Quote />
+      <Compliance />
+      <Faq />
+      <Cta />
+      <Footer />
+    </div>
+  );
+}
+export default Presentation;

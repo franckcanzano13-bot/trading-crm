@@ -65,7 +65,7 @@ export function ClientProfile() {
     <div className="p-8 max-w-3xl mx-auto space-y-6 pb-16">
       {/* Page Header */}
       <div>
-        <h1 className="text-2xl font-bold text-foreground">{tr('Account Settings')}</h1>
+        <h1 className="font-serif text-3xl tracking-tight text-foreground">{tr('Account Settings')}</h1>
         <p className="text-sm text-muted-foreground mt-1">{tr('Manage your profile, preferences, and security settings')}</p>
       </div>
 

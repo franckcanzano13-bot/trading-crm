@@ -51,7 +51,7 @@ export function ClientHistory() {
     <div className="p-8 max-w-6xl mx-auto space-y-8">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">{tr('History')}</h1>
+        <h1 className="font-serif text-3xl tracking-tight text-foreground">{tr('History')}</h1>
         <p className="text-sm text-muted-foreground mt-1">
           {tr('Review your past trades and account transactions')}
         </p>

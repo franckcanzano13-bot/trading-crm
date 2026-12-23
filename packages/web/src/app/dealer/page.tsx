@@ -353,7 +353,7 @@ export default function DealerPage() {
       <div className="w-[220px] flex flex-col shrink-0" style={{ background: 'var(--sidebar-bg, #0d0d0d)', borderRight: '1px solid rgba(255,255,255,0.06)' }}>
         <div className="px-5 py-5 border-b border-white/5">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-red-500 to-red-700 flex items-center justify-center shadow-lg shadow-red-500/20">
+            <div className="w-9 h-9 rounded-xl bg-red-600 flex items-center justify-center shadow-lg">
               <span className="text-[10px] font-black text-white">DX</span>
             </div>
             <div>
@@ -579,11 +579,11 @@ export default function DealerPage() {
                     <div className="flex gap-2">
                       <button type="button" onClick={() => setTradeSide('BUY')}
                         className={`flex-1 py-2.5 rounded-lg text-xs font-bold transition-all ${
-                          tradeSide === 'BUY' ? 'bg-green-500 text-white shadow-lg shadow-green-500/25' : 'bg-secondary text-muted-foreground'
+                          tradeSide === 'BUY' ? 'bg-green-500 text-white shadow-lg' : 'bg-secondary text-muted-foreground'
                         }`}>BUY</button>
                       <button type="button" onClick={() => setTradeSide('SELL')}
                         className={`flex-1 py-2.5 rounded-lg text-xs font-bold transition-all ${
-                          tradeSide === 'SELL' ? 'bg-red-500 text-white shadow-lg shadow-red-500/25' : 'bg-secondary text-muted-foreground'
+                          tradeSide === 'SELL' ? 'bg-red-500 text-white shadow-lg' : 'bg-secondary text-muted-foreground'
                         }`}>SELL</button>
                     </div>
                   </div>
@@ -767,10 +767,10 @@ export default function DealerPage() {
                 <button type="submit" disabled={createLoading}
                   className={`w-full font-semibold text-sm py-3 rounded-lg transition-all shadow-lg active:scale-[0.98] disabled:opacity-50 ${
                     tradeOutcome === 'win'
-                      ? 'bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white shadow-green-500/25'
+                      ? 'bg-green-600 hover:bg-green-700 text-white'
                       : tradeOutcome === 'lose'
-                        ? 'bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white shadow-red-500/25'
-                        : 'bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white shadow-orange-500/25'
+                        ? 'bg-red-600 hover:bg-red-700 text-white'
+                        : 'bg-orange-600 hover:bg-orange-700 text-white'
                   }`}>
                   {createLoading ? tr('Creating...') :
                     tradeOutcome === 'win'
@@ -870,8 +870,8 @@ export default function DealerPage() {
                         <button onClick={handleCloseTrade} disabled={closeLoading}
                           className={`flex-1 font-semibold text-sm py-2.5 rounded-lg transition-all shadow-lg disabled:opacity-50 ${
                             parseFloat(closePnl) >= 0
-                              ? 'bg-gradient-to-r from-green-500 to-green-600 text-white shadow-green-500/25'
-                              : 'bg-gradient-to-r from-red-500 to-red-600 text-white shadow-red-500/25'
+                              ? 'bg-green-600 text-white'
+                              : 'bg-red-600 text-white'
                           }`}>
                           {closeLoading ? '...' : parseFloat(closePnl) >= 0 ? tr('Close +${pnl}', { pnl: closePnl }) : tr('Close -${pnl}', { pnl: Math.abs(parseFloat(closePnl)) })}
                         </button>
@@ -892,7 +892,7 @@ export default function DealerPage() {
                   <p className="text-sm text-muted-foreground mt-1">{tr('Steer selected clients to a final % over a period. The daily batch runs automatically.')}</p>
                 </div>
                 <button onClick={() => setShowProgramForm(v => !v)}
-                  className="text-xs font-semibold px-4 py-2.5 rounded-lg bg-gradient-to-r from-red-500 to-red-600 text-white shadow-lg shadow-red-500/25 hover:from-red-600 hover:to-red-700 transition-all">
+                  className="text-xs font-semibold px-4 py-2.5 rounded-lg bg-red-600 text-white shadow-lg hover:from-red-600 hover:to-red-700 transition-all">
                   {showProgramForm ? tr('Cancel') : tr('+ New Program')}
                 </button>
               </div>
@@ -980,7 +980,7 @@ export default function DealerPage() {
                   </div>
 
                   <button type="submit" disabled={progLoading}
-                    className="w-full font-semibold text-sm py-3 rounded-lg transition-all shadow-lg active:scale-[0.98] disabled:opacity-50 bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white shadow-red-500/25">
+                    className="w-full font-semibold text-sm py-3 rounded-lg transition-all shadow-lg active:scale-[0.98] disabled:opacity-50 bg-red-600 hover:bg-red-700 text-white">
                     {progLoading ? tr('Creating...') : tr('Create Program')}
                   </button>
                 </form>
@@ -1019,7 +1019,7 @@ export default function DealerPage() {
                         <div className="bg-secondary/20 rounded-lg py-2"><div className="text-sm font-bold text-foreground">{p.days_remaining}d</div><div className="text-[9px] text-muted-foreground">{tr('Remaining')}</div></div>
                       </div>
                       <div className="h-2 bg-secondary/30 rounded-full overflow-hidden">
-                        <div className="h-full bg-gradient-to-r from-red-500 to-red-600 rounded-full transition-all" style={{ width: `${Math.max(2, pct)}%` }} />
+                        <div className="h-full bg-red-600 rounded-full transition-all" style={{ width: `${Math.max(2, pct)}%` }} />
                       </div>
                       <div className="text-[10px] text-muted-foreground mt-1">{pct.toFixed(0)}% {tr('of target')} · {tr('Invest')} {p.invest_pct}% / {tr('trade')}</div>
                     </div>

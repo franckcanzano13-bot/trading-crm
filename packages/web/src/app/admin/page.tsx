@@ -92,7 +92,7 @@ function DepositModal({
               {tr('Cancel')}
             </button>
             <button type="submit" disabled={loading || !accountId}
-              className="flex-1 bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white font-semibold text-sm py-2.5 rounded-lg transition-all shadow-lg shadow-green-500/25 disabled:opacity-50">
+              className="flex-1 bg-green-600 hover:bg-green-700 text-white font-semibold text-sm py-2.5 rounded-lg transition-all shadow-lg disabled:opacity-50">
               {loading ? tr('Processing...') : tr('Deposit')}
             </button>
           </div>
@@ -505,7 +505,7 @@ export default function AdminPage() {
                 {canOpen('deposits') && (
                 <button
                   onClick={() => setShowDepositModal(true)}
-                  className="bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white font-semibold text-xs px-4 py-2.5 rounded-lg transition-all shadow-lg shadow-green-500/25 whitespace-nowrap"
+                  className="bg-green-600 hover:bg-green-700 text-white font-semibold text-xs px-4 py-2.5 rounded-lg transition-all shadow-lg whitespace-nowrap"
                 >
                   + {tr('Deposit')}
                 </button>

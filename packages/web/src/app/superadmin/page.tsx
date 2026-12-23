@@ -219,7 +219,7 @@ export default function SuperAdminPage() {
       <div className="w-[220px] surface-sidebar flex flex-col shrink-0 no-select">
         <div className="px-5 py-5 sidebar-border border-b">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center shadow-lg shadow-amber-500/20">
+            <div className="w-9 h-9 rounded-xl bg-orange-600 flex items-center justify-center shadow-lg">
               <span className="text-[10px] font-black text-white">TX</span>
             </div>
             <div>
@@ -464,7 +464,7 @@ export default function SuperAdminPage() {
                     </span>
                   </div>
                   <div className="h-3 rounded-full bg-secondary overflow-hidden">
-                    <div className="h-full rounded-full bg-gradient-to-r from-amber-500 to-orange-500 transition-all" style={{
+                    <div className="h-full rounded-full bg-orange-600 transition-all" style={{
                       width: `${Math.min(100, (monitoring.memory?.heapUsed / monitoring.memory?.heapTotal) * 100)}%`
                     }} />
                   </div>
@@ -488,7 +488,7 @@ export default function SuperAdminPage() {
                     </span>
                   </div>
                   <div className="h-3 rounded-full bg-secondary overflow-hidden">
-                    <div className="h-full rounded-full bg-gradient-to-r from-orange-500 to-cyan-500 transition-all" style={{
+                    <div className="h-full rounded-full bg-orange-500 transition-all" style={{
                       width: `${Math.min(100, (monitoring.memory?.external / monitoring.memory?.heapTotal) * 100)}%`
                     }} />
                   </div>
@@ -539,7 +539,7 @@ export default function SuperAdminPage() {
                       {activeBrokers.map((t: any) => (
                         <div key={t.id} className="flex items-center justify-between p-2.5 rounded-lg bg-secondary/20 hover:bg-secondary/30 transition-colors">
                           <div className="flex items-center gap-2.5">
-                            <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-amber-500/20 to-orange-500/20 flex items-center justify-center">
+                            <div className="w-7 h-7 rounded-lg bg-orange-500/10 flex items-center justify-center">
                               <span className="text-[9px] font-bold text-amber-400">{t.name?.slice(0, 2).toUpperCase()}</span>
                             </div>
                             <div>
@@ -640,7 +640,7 @@ export default function SuperAdminPage() {
                 {error && <div className="text-xs text-sell bg-sell/10 border border-sell/20 rounded-lg px-3.5 py-2.5">{error}</div>}
 
                 <button type="submit"
-                  className="w-full bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white font-semibold text-sm py-3 rounded-lg transition-all shadow-lg shadow-amber-500/25 active:scale-[0.98]">
+                  className="w-full bg-orange-600 hover:bg-orange-700 text-white font-semibold text-sm py-3 rounded-lg transition-all shadow-lg active:scale-[0.98]">
                   {tr('Create Broker')}
                 </button>
               </form>

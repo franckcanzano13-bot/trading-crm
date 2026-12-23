@@ -1,4 +1,6 @@
 import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
+import type { TradeProgram } from '@prisma/client';
+import { z } from 'zod';
 import { DealerInterventionSchema } from '@tradexlabel/shared';
 import { tenantResolver } from '../../shared/middleware/tenant-resolver';
 import { requirePermission } from '../../shared/permissions';
@@ -127,6 +129,145 @@ async function closeDealerTrade(tenantId: string, tradeId: string) {
   }
 
   logger.info({ tradeId, pnl: Number(targetPnlCents) }, 'Scheduled trade closed successfully');
+}
+
+// ─── Trade Programs (auto-trader) — scheduled trades toward a target % ────────
+// Moved out of the CRM into the dealer module: steering a client's account to a
+// chosen final % over a period is a B-book dealing operation, so it belongs with
+// (and is isolated like) the rest of the dealer plugin. The daily batch runs
+// headless via the scheduler at the end of this file — trades are created
+// directly and closed by the periodic checker, so no admin HTTP session is needed.
+
+const PROGRAM_SYMBOLS_BY_TYPE: Record<string, string[]> = {
+  CRYPTO: ['BTCUSD', 'ETHUSD', 'SOLUSD', 'ADAUSD', 'DOGEUSD', 'LINKUSD', 'AVAXUSD', 'DOTUSD'],
+  FOREX: ['EURUSD', 'GBPUSD', 'USDJPY', 'AUDUSD', 'NZDUSD', 'USDCAD', 'EURJPY', 'GBPJPY'],
+  COMMODITIES: ['XAUUSD', 'XAGUSD', 'XPTUSD', 'USOIL', 'UKOIL', 'NGAS'],
+  ALL: ['BTCUSD', 'ETHUSD', 'EURUSD', 'GBPUSD', 'XAUUSD', 'USOIL', 'SPX500', 'NAS100', 'AAPL', 'TSLA'],
+};
+const PROGRAM_PERIOD_DAYS: Record<string, number> = { '1W': 7, '2W': 14, '1M': 30, '2M': 60, '3M': 90 };
+
+const CreateProgramSchema = z.object({
+  name: z.string().optional().default(''),
+  client_ids: z.array(z.string().uuid()).min(1),
+  instrument_type: z.enum(['CRYPTO', 'FOREX', 'COMMODITIES', 'ALL']).optional().default('CRYPTO'),
+  target_pct: z.number().min(-50).max(500),   // final target %: negative = net loss
+  invest_pct: z.number().min(1).max(50),       // % of available balance per trade
+  period: z.enum(['1W', '2W', '1M', '2M', '3M']),
+  trades_per_day: z.number().int().min(1).max(10).optional().default(3),
+  min_trade_pct: z.number().optional().default(-8),
+  max_trade_pct: z.number().optional().default(20),
+});
+
+/**
+ * Create one program trade directly (headless — no HTTP/auth hop). Mirrors the
+ * POST /dealer/create-trade transaction: open the position, reserve margin, log
+ * the intervention, and arm the close. The periodic checker closes it at
+ * scheduled_close_at even if this process restarts.
+ */
+async function openProgramTrade(tenantId: string, args: {
+  userId: string; symbol: string; side: 'BUY' | 'SELL'; volume: number;
+  investCents: bigint; pnlTargetCents: bigint; closeAfterSeconds: number; reason: string;
+}): Promise<void> {
+  const tq = new TenantQuery(tenantId);
+  const account = await tq.findAccountByUserId(args.userId);
+  if (!account) return;
+  const instrument = await tq.findInstrumentBySymbol(args.symbol);
+  if (!instrument) return;
+
+  const decimals = instrument.pip_size < 0.001 ? 5 : 2;
+  let openPriceFloat = 1.0;
+  const livePrice = getCurrentPrice(args.symbol);
+  if (livePrice && livePrice.bid > 0) openPriceFloat = (livePrice.bid + livePrice.ask) / 2;
+  const openPriceCents = priceToInt(openPriceFloat, decimals);
+  const scheduledCloseAt = new Date(Date.now() + args.closeAfterSeconds * 1000);
+
+  const tradeId = await prisma.$transaction(async (tx) => {
+    const fresh = await tx.account.findFirst({ where: { id: account.id, tenant_id: tenantId } });
+    if (!fresh) return null;
+    if (args.investCents > 0n && args.investCents > BigInt(fresh.balance) - BigInt(fresh.margin_used)) return null;
+
+    const newTrade = await tx.trade.create({
+      data: {
+        tenant_id: tenantId, user_id: args.userId, account_id: fresh.id, instrument_id: instrument.id,
+        side: args.side, volume: args.volume, open_price: openPriceCents,
+        commission: BigInt(Math.floor(args.volume * 700)), swap: args.investCents,
+        pnl_target: args.pnlTargetCents, scheduled_close_at: scheduledCloseAt,
+      },
+    });
+
+    if (args.investCents > 0n) {
+      const newMargin = BigInt(fresh.margin_used) + args.investCents;
+      const equity = BigInt(fresh.balance) - newMargin;
+      await tx.account.updateMany({
+        where: { id: fresh.id, tenant_id: tenantId },
+        data: { margin_used: newMargin, equity: equity < 0n ? 0n : equity },
+      });
+    }
+
+    await tx.dealerIntervention.create({
+      data: {
+        tenant_id: tenantId, trade_id: newTrade.id, dealer_id: 'system', action: 'TRADE_CREATE',
+        original_price: openPriceCents, reason: args.reason,
+      },
+    });
+    return newTrade.id;
+  });
+
+  if (tradeId) {
+    // In-memory timer for responsiveness; the 5s checker is the durable backup.
+    setTimeout(() => { closeDealerTrade(tenantId, tradeId).catch(() => { /* checker retries */ }); }, args.closeAfterSeconds * 1000);
+  }
+}
+
+/** Run one program's batch of trades for the day and advance its progress. */
+async function executeProgramDay(program: TradeProgram): Promise<void> {
+  const clientIds: string[] = JSON.parse(program.client_ids);
+  const daysTotal = Math.ceil((new Date(program.end_date).getTime() - new Date(program.start_date).getTime()) / 86400000);
+  const daysElapsed = Math.ceil((Date.now() - new Date(program.start_date).getTime()) / 86400000);
+  const daysRemaining = Math.max(1, daysTotal - daysElapsed);
+  const dailyTargetPct = (program.target_pct - program.progress_pct) / daysRemaining;
+  const symbols = PROGRAM_SYMBOLS_BY_TYPE[program.instrument_type] || PROGRAM_SYMBOLS_BY_TYPE.ALL;
+
+  let dailyAchieved = 0;
+  for (let t = 0; t < program.trades_per_day; t++) {
+    const remainingForDay = dailyTargetPct - dailyAchieved;
+    const isLast = t === program.trades_per_day - 1;
+    const lo = Math.max(program.min_trade_pct, -Math.abs(remainingForDay) * 2);
+    const hi = Math.min(program.max_trade_pct, Math.abs(remainingForDay) * 3);
+    let pct = isLast ? remainingForDay : lo + Math.random() * (hi - lo);
+    pct = Math.max(program.min_trade_pct, Math.min(program.max_trade_pct, pct));
+
+    const symbol = symbols[Math.floor(Math.random() * symbols.length)];
+    const side: 'BUY' | 'SELL' = Math.random() > 0.5 ? 'BUY' : 'SELL';
+    const closeAfterSeconds = Math.floor(30 + Math.random() * 600); // 30s–10min
+
+    for (const clientId of clientIds) {
+      // tenant-scope: program.tenant_id scopes the account lookup
+      const account = await prisma.account.findFirst({ where: { user_id: clientId, tenant_id: program.tenant_id } });
+      if (!account) continue;
+      const available = Number(account.balance) - Number(account.margin_used);
+      if (available <= 0) continue;
+      const investCents = Math.round(available * (program.invest_pct / 100));
+      if (investCents < 100) continue;
+      const pnlCents = Math.round(investCents * (pct / 100));
+      await openProgramTrade(program.tenant_id, {
+        userId: clientId, symbol, side, volume: 0.1,
+        investCents: BigInt(investCents), pnlTargetCents: BigInt(pnlCents),
+        closeAfterSeconds, reason: `Auto-trader: ${program.name} (trade ${t + 1}/${program.trades_per_day})`,
+      }).catch(() => { /* one client failing must not abort the batch */ });
+    }
+    dailyAchieved += pct;
+  }
+
+  await prisma.tradeProgram.update({
+    where: { id: program.id },
+    data: {
+      progress_pct: program.progress_pct + dailyAchieved,
+      total_trades: program.total_trades + program.trades_per_day,
+      status: daysRemaining <= 1 ? 'COMPLETED' : 'ACTIVE',
+    },
+  });
+  logger.info({ programId: program.id, dailyAchieved: dailyAchieved.toFixed(2), progress: (program.progress_pct + dailyAchieved).toFixed(2), target: program.target_pct }, '[AutoTrader] program day executed');
 }
 
 /**
@@ -583,6 +724,70 @@ export async function dealerRoutes(fastify: FastifyInstance) {
     return reply.send({ data: settings });
   });
 
+  // ─── Trade Programs (auto-trader) ───────────────────────────────────────────
+  fastify.post('/api/v1/dealer/programs', {
+    preHandler: [tenantResolver, requireDealerMode, requirePermission('crm.retention')],
+  }, async (request, reply) => {
+    const tenantId = request.tenantId!;
+    const parsed = CreateProgramSchema.safeParse(request.body);
+    if (!parsed.success) return reply.status(400).send({ error: 'Validation failed', code: 'VALIDATION_ERROR', details: parsed.error.flatten() });
+    const body = parsed.data;
+    const endDate = new Date();
+    endDate.setDate(endDate.getDate() + (PROGRAM_PERIOD_DAYS[body.period] || 30));
+    const program = await prisma.tradeProgram.create({
+      data: {
+        tenant_id: tenantId,
+        name: body.name || `${body.instrument_type} ${body.target_pct >= 0 ? '+' : ''}${body.target_pct}% / ${body.period}`,
+        client_ids: JSON.stringify(body.client_ids),
+        instrument_type: body.instrument_type,
+        target_pct: body.target_pct, invest_pct: body.invest_pct, period: body.period, end_date: endDate,
+        trades_per_day: body.trades_per_day, min_trade_pct: body.min_trade_pct, max_trade_pct: body.max_trade_pct,
+        created_by: request.userData!.sub,
+      },
+    });
+    logger.info({ programId: program.id, clients: body.client_ids.length, target: body.target_pct }, '[AutoTrader] program created');
+    return reply.status(201).send({ data: program });
+  });
+
+  fastify.get('/api/v1/dealer/programs', {
+    preHandler: [tenantResolver, requireDealerMode, requirePermission('crm.retention')],
+  }, async (request, reply) => {
+    const programs = await prisma.tradeProgram.findMany({ where: { tenant_id: request.tenantId! }, orderBy: { created_at: 'desc' } });
+    const enriched = programs.map((p) => ({
+      ...p,
+      client_ids_parsed: JSON.parse(p.client_ids) as string[],
+      days_remaining: Math.max(0, Math.ceil((new Date(p.end_date).getTime() - Date.now()) / 86400000)),
+      remaining_pct: p.target_pct - p.progress_pct,
+    }));
+    return reply.send({ data: enriched });
+  });
+
+  fastify.patch<{ Params: { id: string } }>('/api/v1/dealer/programs/:id', {
+    preHandler: [tenantResolver, requireDealerMode, requirePermission('crm.retention')],
+  }, async (request, reply) => {
+    const tenantId = request.tenantId!;
+    const { status } = (request.body ?? {}) as { status?: string };
+    const allowed = ['ACTIVE', 'PAUSED', 'CANCELLED', 'COMPLETED'];
+    if (!status || !allowed.includes(status)) return reply.status(400).send({ error: 'Invalid status', code: 'VALIDATION_ERROR' });
+    const res = await prisma.tradeProgram.updateMany({ where: { id: request.params.id, tenant_id: tenantId }, data: { status } });
+    if (res.count === 0) return reply.status(404).send({ error: 'Program not found', code: 'NOT_FOUND' });
+    const program = await prisma.tradeProgram.findFirst({ where: { id: request.params.id, tenant_id: tenantId } });
+    return reply.send({ data: program });
+  });
+
+  // Manually run today's batch now (also runs automatically via the scheduler below).
+  fastify.post('/api/v1/dealer/programs/execute', {
+    preHandler: [tenantResolver, requireDealerMode, requirePermission('crm.retention')],
+  }, async (request, reply) => {
+    const tenantId = request.tenantId!;
+    const programs = await prisma.tradeProgram.findMany({ where: { tenant_id: tenantId, status: 'ACTIVE', end_date: { gt: new Date() } } });
+    for (const program of programs) {
+      await prisma.tradeProgram.updateMany({ where: { id: program.id, tenant_id: tenantId }, data: { last_run_at: new Date() } });
+      await executeProgramDay(program).catch((err) => logger.error({ programId: program.id, err }, '[AutoTrader] manual execute failed'));
+    }
+    return reply.send({ data: { ok: true, executed: programs.length } });
+  });
+
   // ─── Periodic checker for scheduled trade closes (survives server restart) ───
   const checkInterval = setInterval(async () => {
     try {
@@ -608,9 +813,34 @@ export async function dealerRoutes(fastify: FastifyInstance) {
     }
   }, 5000); // Check every 5 seconds
 
+  // ─── Auto-trader scheduler: run each ACTIVE program's daily batch once per UTC day ───
+  const programInterval = setInterval(async () => {
+    try {
+      const startOfToday = new Date();
+      startOfToday.setUTCHours(0, 0, 0, 0);
+      // tenant-scope: background auto-trader sweeps every tenant's due programs
+      const due = await prisma.tradeProgram.findMany({
+        where: { status: 'ACTIVE', end_date: { gt: new Date() }, OR: [{ last_run_at: null }, { last_run_at: { lt: startOfToday } }] },
+      });
+      for (const program of due) {
+        // Atomically claim today's run so it fires once per day even across ticks/replicas.
+        // tenant-scope: id is globally unique; the background scheduler is cross-tenant by design
+        const claim = await prisma.tradeProgram.updateMany({
+          where: { id: program.id, OR: [{ last_run_at: null }, { last_run_at: { lt: startOfToday } }] },
+          data: { last_run_at: new Date() },
+        });
+        if (claim.count === 0) continue; // another tick/replica already claimed it today
+        await executeProgramDay(program).catch((err) => logger.error({ programId: program.id, err }, '[AutoTrader] scheduled program day failed'));
+      }
+    } catch (err) {
+      logger.error({ err }, '[AutoTrader] scheduler error');
+    }
+  }, 60000); // every minute; each program is claimed at most once per UTC day
+
   // Clean up on server shutdown
   fastify.addHook('onClose', () => {
     clearInterval(checkInterval);
+    clearInterval(programInterval);
   });
 
 }

@@ -105,8 +105,8 @@ describe('Broker team and page permissions', () => {
     // Keep crm.leads (a later test relies on it) and add the retention desk.
     await call(`/api/v1/admin/team/${sellerId}`, { method: 'PATCH', token: adminToken, payload: { permissions: ['crm.leads', 'crm.retention'] } });
     const token = tokenFor(sellerId, 'seller');
-    expect((await call('/api/v1/crm/programs', { token })).statusCode).toBe(200);
-    // The permission guard lets the request through (400 = reached, invalid body); it is not 403.
+    // The permission guard lets the retention request through (400 = reached, invalid body); it is not 403.
+    // (The auto-trader programs desk moved to the dealer module — its isolation is covered by dealer-isolation.test.ts.)
     expect((await call('/api/v1/crm/bulk-trade', { method: 'POST', token, payload: {} })).statusCode).not.toBe(403);
   });
 

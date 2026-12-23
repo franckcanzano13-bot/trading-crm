@@ -98,4 +98,35 @@ describe('Dealer route isolation by execution_mode', () => {
       expect([200, 401]).toContain(res.statusCode);
     }
   });
+
+  // The auto-trader programs desk lives in the dealer module (moved out of the
+  // CRM on 23 Dec 2026), so it is isolated the same way: A_BOOK never sees it.
+  it('returns 403 DEALER_DISABLED for /dealer/programs on an A_BOOK tenant', async () => {
+    const res = await app.inject({
+      method: 'GET',
+      url: '/api/v1/dealer/programs',
+      headers: {
+        authorization: `Bearer ${abookAdminToken}`,
+        'x-tenant-id': abookTenantId,
+      },
+    });
+    expect(res.statusCode).toBe(403);
+    expect(JSON.parse(res.body).code).toBe('DEALER_DISABLED');
+  });
+
+  it('does NOT return 403 DEALER_DISABLED for /dealer/programs on a B_BOOK_DEALER tenant', async () => {
+    const res = await app.inject({
+      method: 'GET',
+      url: '/api/v1/dealer/programs',
+      headers: {
+        authorization: `Bearer ${dealerAdminToken}`,
+        'x-tenant-id': dealerTenantId,
+      },
+    });
+    if (res.statusCode === 403) {
+      expect(JSON.parse(res.body).code).not.toBe('DEALER_DISABLED');
+    } else {
+      expect([200, 401]).toContain(res.statusCode);
+    }
+  });
 });

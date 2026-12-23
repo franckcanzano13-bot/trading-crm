@@ -1,7 +1,6 @@
 'use client';
 import { useRef } from 'react';
-import { crmApi } from '@/lib/api';
-import { fmtTime, avatarColor, PlusIcon } from './helpers';
+import { fmtTime, avatarColor } from './helpers';
 
 export interface RetentionTabProps {
   token: string;
@@ -10,7 +9,6 @@ export interface RetentionTabProps {
   dealerClients: any[];
   dealerPositions: any[];
   dealerInstruments: any[];
-  programs: any[];
   // Single-trade state
   dealerSelectedClient: string;
   setDealerSelectedClient: (s: string) => void;
@@ -52,13 +50,12 @@ export interface RetentionTabProps {
   bulkLoading: boolean;
   bulkResult: any;
   // Tabs
-  retentionTab: 'single' | 'bulk' | 'programs';
-  setRetentionTab: (s: 'single' | 'bulk' | 'programs') => void;
+  retentionTab: 'single' | 'bulk';
+  setRetentionTab: (s: 'single' | 'bulk') => void;
   // Filter
   filterClientId: string | null;
   setFilterClientId: (s: string | null) => void;
   // Actions
-  onShowNewProgram: () => void;
   onDealerTrade: () => void;
   onCloseDealerTrade: (tradeId: string, pnlOverride?: number) => void;
   onBulkTrade: () => void;
@@ -67,7 +64,7 @@ export interface RetentionTabProps {
 
 export function RetentionTab(props: RetentionTabProps) {
   const {
-    token, tenantId, dealerClients, dealerPositions, dealerInstruments, programs,
+    dealerClients, dealerPositions, dealerInstruments,
     dealerSelectedClient, setDealerSelectedClient, dealerSymbol, setDealerSymbol,
     dealerSide, setDealerSide, dealerInvestAmount, setDealerInvestAmount,
     dealerOutcome, setDealerOutcome, dealerPnl, setDealerPnl,
@@ -80,7 +77,7 @@ export function RetentionTab(props: RetentionTabProps) {
     bulkLoading, bulkResult,
     retentionTab, setRetentionTab,
     filterClientId, setFilterClientId,
-    onShowNewProgram, onDealerTrade, onCloseDealerTrade, onBulkTrade, onLoadDealerData,
+    onDealerTrade, onCloseDealerTrade, onBulkTrade,
   } = props;
 
   const clientListRef = useRef<HTMLDivElement>(null);
@@ -112,7 +109,6 @@ export function RetentionTab(props: RetentionTabProps) {
       <div className="flex items-center gap-1 bg-secondary/10 rounded-xl p-1 w-fit">
         {[
           { key: 'bulk' as const, label: 'Bulk Trade', icon: '📊' },
-          { key: 'programs' as const, label: 'Auto-Trader', icon: '🤖' },
           { key: 'single' as const, label: 'Single Trade', icon: '🎯' },
         ].map(t => (
           <button key={t.key} onClick={() => setRetentionTab(t.key)}
@@ -266,59 +262,6 @@ export function RetentionTab(props: RetentionTabProps) {
               </button>
             </div>
           </div>
-        </div>
-      )}
-
-      {/* ═══ AUTO-TRADER PROGRAMS ═══ */}
-      {retentionTab === 'programs' && (
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold">Auto-Trader Programs</h3>
-            <button onClick={onShowNewProgram} className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-purple-500 to-indigo-600 text-white text-xs font-semibold shadow-lg shadow-purple-500/20">
-              <PlusIcon /> New Program
-            </button>
-          </div>
-          {/* Active programs */}
-          {programs.map((p: any) => {
-            const clientCount = p.client_ids_parsed?.length || 0;
-            const pct = p.target_pct > 0 ? Math.min(100, (p.progress_pct / p.target_pct) * 100) : 0;
-            return (
-              <div key={p.id} className="bg-card border border-border rounded-2xl p-5">
-                <div className="flex items-center justify-between mb-3">
-                  <div>
-                    <div className="text-sm font-bold">{p.name}</div>
-                    <div className="text-[10px] text-muted-foreground">{clientCount} clients · {p.instrument_type} · {p.trades_per_day} trades/day · {p.period}</div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className={`text-[10px] px-2.5 py-1 rounded-lg font-bold ${p.status === 'ACTIVE' ? 'bg-green-500/10 text-green-400' : p.status === 'COMPLETED' ? 'bg-blue-500/10 text-blue-400' : 'bg-red-500/10 text-red-400'}`}>{p.status}</span>
-                    {p.status === 'ACTIVE' && (
-                      <button onClick={async () => { await crmApi.updateProgram(token, tenantId, p.id, { status: 'PAUSED' }); onLoadDealerData(); }} className="text-[10px] px-2.5 py-1 rounded-lg bg-yellow-500/10 text-yellow-400 font-semibold">Pause</button>
-                    )}
-                    {p.status === 'PAUSED' && (
-                      <button onClick={async () => { await crmApi.updateProgram(token, tenantId, p.id, { status: 'ACTIVE' }); onLoadDealerData(); }} className="text-[10px] px-2.5 py-1 rounded-lg bg-green-500/10 text-green-400 font-semibold">Resume</button>
-                    )}
-                  </div>
-                </div>
-                <div className="grid grid-cols-4 gap-3 text-center mb-3">
-                  <div className="bg-secondary/5 rounded-lg py-2"><div className="text-sm font-bold">{p.target_pct}%</div><div className="text-[9px] text-muted-foreground">Target</div></div>
-                  <div className="bg-secondary/5 rounded-lg py-2"><div className={`text-sm font-bold ${p.progress_pct >= 0 ? 'text-green-400' : 'text-red-400'}`}>{p.progress_pct?.toFixed(1)}%</div><div className="text-[9px] text-muted-foreground">Progress</div></div>
-                  <div className="bg-secondary/5 rounded-lg py-2"><div className="text-sm font-bold">{p.total_trades}</div><div className="text-[9px] text-muted-foreground">Trades</div></div>
-                  <div className="bg-secondary/5 rounded-lg py-2"><div className="text-sm font-bold">{p.days_remaining}d</div><div className="text-[9px] text-muted-foreground">Remaining</div></div>
-                </div>
-                <div className="h-2 bg-secondary/10 rounded-full overflow-hidden">
-                  <div className="h-full bg-gradient-to-r from-purple-500 to-indigo-500 rounded-full transition-all" style={{ width: `${Math.max(2, pct)}%` }} />
-                </div>
-                <div className="text-[10px] text-muted-foreground mt-1">{pct.toFixed(0)}% of target achieved · Invest {p.invest_pct}% per trade</div>
-              </div>
-            );
-          })}
-          {programs.length === 0 && <div className="text-center py-12 text-muted-foreground text-sm">No programs yet. Create one to auto-trade for your clients.</div>}
-          {programs.some((p: any) => p.status === 'ACTIVE') && (
-            <button onClick={async () => { await crmApi.executePrograms(token, tenantId); onLoadDealerData(); }}
-              className="px-4 py-2.5 rounded-xl bg-purple-500/15 text-purple-400 text-xs font-semibold border border-purple-500/20 hover:bg-purple-500/25">
-              Run Daily Trades Now
-            </button>
-          )}
         </div>
       )}
 

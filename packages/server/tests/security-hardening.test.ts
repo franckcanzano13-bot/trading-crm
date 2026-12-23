@@ -113,13 +113,14 @@ describe('Security hardening — 16 Dec 2026', () => {
       }
     });
 
-    it('outcome-setting trades (bulk trades, programs, desk) are off by default but grantable', async () => {
+    it('outcome-setting trades (bulk trades, desk) are off by default but grantable', async () => {
       // Off by default: default seller / retention cannot reach them.
+      // (The auto-trader programs desk moved to the dealer module — its isolation
+      // is covered by dealer-isolation.test.ts; this tenant is B_BOOK, not dealer.)
       for (const role of ['seller', 'retention'] as const) {
         const token = staffToken(role);
         for (const r of await Promise.all([
           call('/api/v1/crm/bulk-trade', { method: 'POST', token, payload: {} }),
-          call('/api/v1/crm/programs', { token }),
           call('/api/v1/dealer/create-trade', { method: 'POST', token, payload: {} }),
         ])) {
           expect(r.statusCode).toBe(403);
@@ -131,7 +132,6 @@ describe('Security hardening — 16 Dec 2026', () => {
       await prisma.tenantAdmin.update({ where: { id: staffIds.seller }, data: { permissions: { set: ['crm.retention'] } } });
       try {
         const token = staffToken('seller');
-        expect((await call('/api/v1/crm/programs', { token })).statusCode).toBe(200);
         expect((await call('/api/v1/crm/bulk-trade', { method: 'POST', token, payload: {} })).statusCode).not.toBe(403);
       } finally {
         await prisma.tenantAdmin.update({ where: { id: staffIds.seller }, data: { permissions: { set: DEFAULT_PERMISSIONS.seller } } });

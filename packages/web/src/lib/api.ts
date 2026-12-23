@@ -495,14 +495,4 @@ export const crmApi = {
   // Bulk Trade
   bulkTrade: (token: string, tenantId: string, data: any) =>
     apiFetch('/api/v1/crm/bulk-trade', { method: 'POST', body: JSON.stringify(data), token, tenantId }),
-
-  // Trade Programs
-  getPrograms: (token: string, tenantId: string) =>
-    apiFetch('/api/v1/crm/programs', { token, tenantId }),
-  createProgram: (token: string, tenantId: string, data: any) =>
-    apiFetch('/api/v1/crm/programs', { method: 'POST', body: JSON.stringify(data), token, tenantId }),
-  updateProgram: (token: string, tenantId: string, id: string, data: any) =>
-    apiFetch(`/api/v1/crm/programs/${id}`, { method: 'PATCH', body: JSON.stringify(data), token, tenantId }),
-  executePrograms: (token: string, tenantId: string) =>
-    apiFetch('/api/v1/crm/programs/execute', { method: 'POST', token, tenantId }),
 };

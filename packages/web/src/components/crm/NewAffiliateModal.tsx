@@ -2,6 +2,7 @@
 import { tr } from '@/lib/tr';
 import { useState } from 'react';
 import { crmApi } from '@/lib/api';
+import { PhoneInput } from './PhoneCountryInputs';
 
 export function NewAffiliateModal({ token, tenantId, onClose, onLoadAffiliates }: {
   token: string;
@@ -22,6 +23,10 @@ export function NewAffiliateModal({ token, tenantId, onClose, onLoadAffiliates }
           <div className="grid grid-cols-2 gap-3">
             <div><label className="text-[10px] text-muted-foreground mb-1 block">{tr('Name')}</label><input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className="w-full bg-background border border-border rounded-xl px-3.5 py-2.5 text-xs" /></div>
             <div><label className="text-[10px] text-muted-foreground mb-1 block">{tr('Email')}</label><input value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} className="w-full bg-background border border-border rounded-xl px-3.5 py-2.5 text-xs" /></div>
+          </div>
+          <div>
+            <label className="text-[10px] text-muted-foreground mb-1 block">{tr('Phone')}</label>
+            <PhoneInput value={form.phone} country="" onChange={phone => setForm({ ...form, phone })} />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div><label className="text-[10px] text-muted-foreground mb-1 block">{tr('Company')}</label><input value={form.company} onChange={e => setForm({ ...form, company: e.target.value })} className="w-full bg-background border border-border rounded-xl px-3.5 py-2.5 text-xs" /></div>

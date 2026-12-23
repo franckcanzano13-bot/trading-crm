@@ -111,9 +111,9 @@ function Hero() {
             </div>
 
             <div className="mt-14 grid grid-cols-3 gap-6 border-t border-stone-200 pt-8 text-sm">
-              <StatMini k="Latence" v="12 ms" sub="p99 ordre→exec" />
-              <StatMini k="Instruments" v="180+" sub="FX · métaux · crypto" />
-              <StatMini k="Uptime" v="99.99%" sub="moteur de prix" />
+              <StatMini k="Exécution" v="3 modes" sub="A-Book · B-Book · Dealer" />
+              <StatMini k="Classes" v="FX · XAU · XAG" sub="et crypto majeures" />
+              <StatMini k="Prix" v="100% live" sub="aucun prix simulé" />
             </div>
           </div>
 
@@ -231,28 +231,6 @@ function HeroCrmCard() {
         </div>
       </div>
     </div>
-  );
-}
-
-function Logos() {
-  return (
-    <section className="border-y border-stone-200 bg-white">
-      <div className="mx-auto max-w-[1400px] px-6 py-10">
-        <p className="mb-6 text-center text-xs uppercase tracking-[0.2em] text-stone-500">
-          Choisi par les brokers de nouvelle génération
-        </p>
-        <div className="grid grid-cols-3 items-center gap-6 md:grid-cols-6">
-          {['NORDFX', 'CAPITALIS', 'ALTAÏR', 'VEGA PRIME', 'MERIDIAN', 'EQUINOX'].map((name) => (
-            <div
-              key={name}
-              className="text-center font-serif text-xl tracking-tight text-stone-400 transition hover:text-stone-700"
-            >
-              {name}
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
   );
 }
 
@@ -538,10 +516,10 @@ function Numbers() {
         </div>
 
         <div className="mt-16 grid gap-10 md:grid-cols-4">
-          <BigNum n="12" unit="ms" l="Latence p99 ordre → exécution" />
-          <BigNum n="99.99" unit="%" l="Disponibilité moteur de prix (12 mois)" />
-          <BigNum n="180" unit="+" l="Instruments natifs — FX, métaux, crypto" />
           <BigNum n="3" unit="" l={'Modes d\u2019exécution A-Book, B-Book, Dealer'} />
+          <BigNum n="0" unit="" l="Prix simulé — flux live uniquement" />
+          <BigNum n="15" unit="s" l={'Âge max d\u2019un prix avant refus d\u2019ordre'} />
+          <BigNum n="1" unit="" l="Base multi-tenant, isolation par tenant_id" />
         </div>
       </div>
     </section>
@@ -622,57 +600,6 @@ function Platform() {
               <p className="mt-3 text-sm leading-relaxed text-stone-600">{f.d}</p>
             </div>
           ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function Quote() {
-  return (
-    <section className="border-y border-stone-200 bg-white py-28">
-      <div className="mx-auto max-w-4xl px-6 text-center">
-        <svg viewBox="0 0 48 32" className="mx-auto h-8 w-12 text-orange-600">
-          <path d="M0 32V16Q0 8 4 4T16 0v8q-4 0-6 2t-2 6h8v16H0zm24 0V16q0-8 4-12T40 0v8q-4 0-6 2t-2 6h8v16H24z" fill="currentColor" />
-        </svg>
-        <blockquote className="mt-8 font-serif text-3xl leading-tight tracking-tight text-stone-950 md:text-4xl">
-          «&nbsp;La différence avec les suites éclatées qu&rsquo;on a utilisées avant, c&rsquo;est que{' '}
-          <span className="italic text-orange-600">
-            tout se parle sans que personne ne l&rsquo;ait branché
-          </span>
-          . Un client ouvert au CRM existe immédiatement côté trading. Ça change le métier.&nbsp;»
-        </blockquote>
-        <div className="mt-8 flex items-center justify-center gap-3">
-          <div className="h-10 w-10 rounded-full bg-gradient-to-br from-orange-400 to-orange-700" />
-          <div className="text-left">
-            <div className="text-sm font-semibold text-stone-950">Elena Marchetti</div>
-            <div className="text-xs text-stone-500">COO — Capitalis Markets</div>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function Compliance() {
-  const badges = ['ISO 27001', 'SOC 2 Type II', 'GDPR', 'PSD2', 'PCI DSS'];
-  return (
-    <section className="py-16">
-      <div className="mx-auto max-w-[1400px] px-6">
-        <div className="flex flex-col items-center gap-6 md:flex-row md:justify-between">
-          <p className="text-sm text-stone-600">
-            Sécurité et conformité — par défaut, pas en option.
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-3">
-            {badges.map((b) => (
-              <span
-                key={b}
-                className="font-mono text-xs font-semibold tracking-wide text-stone-500"
-              >
-                {b}
-              </span>
-            ))}
-          </div>
         </div>
       </div>
     </section>
@@ -815,7 +742,7 @@ function Footer() {
           <div>© 2026 TradeXLabel. Tous droits réservés.</div>
           <div className="flex items-center gap-2">
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
-            Plateforme opérationnelle · 99.99%
+            Plateforme en production
           </div>
         </div>
       </div>
@@ -828,12 +755,9 @@ export function Presentation(): ReactNode {
     <div className="min-h-screen bg-stone-50 text-stone-950 antialiased">
       <Nav />
       <Hero />
-      <Logos />
       <Product />
       <Numbers />
       <Platform />
-      <Quote />
-      <Compliance />
       <Faq />
       <Cta />
       <Footer />

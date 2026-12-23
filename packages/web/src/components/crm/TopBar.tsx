@@ -67,7 +67,7 @@ export function TopBar({
           )}
         </div>
         <div className="text-[10px] text-muted-foreground">
-          {department !== 'ALL' && <span className={`px-2 py-0.5 rounded-lg font-semibold ${department === 'SELLER' ? 'bg-orange-500/10 text-orange-400' : 'bg-purple-500/10 text-purple-400'}`}>{department}</span>}
+          {department !== 'ALL' && <span className={`px-2 py-0.5 rounded-lg font-semibold ${department === 'SELLER' ? 'bg-orange-500/10 text-orange-400' : 'bg-amber-500/10 text-amber-400'}`}>{department}</span>}
         </div>
       </div>
     </div>

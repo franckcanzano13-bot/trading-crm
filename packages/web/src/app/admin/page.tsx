@@ -263,31 +263,36 @@ export default function AdminPage() {
   if (!isLoggedIn) {
     return (
       <div className="min-h-screen flex bg-background">
-        {/* Left branding panel */}
-        <div className="hidden lg:flex lg:w-[440px] surface-sidebar flex-col justify-between p-10 relative overflow-hidden">
-          <div className="absolute inset-0 overflow-hidden pointer-events-none">
-            <div className="absolute -top-24 -right-24 w-64 h-64 rounded-full bg-orange-500/10 blur-3xl" />
-            <div className="absolute -bottom-24 -left-24 w-64 h-64 rounded-full bg-purple-500/8 blur-3xl" />
-          </div>
-          <div className="relative z-10">
-            <div className="flex items-center gap-3">
-              <BrandMark size="lg" />
-              <div>
-                <BrandName className="text-xl font-bold block" />
-                <span className="text-[11px] sidebar-muted">{tr('Broker Admin')}</span>
+        {/* Left branding panel — editorial dark warm-stone */}
+        <div className="relative hidden overflow-hidden lg:flex lg:w-[480px] xl:w-[540px]">
+          <img
+            src="/brand/hero/trader-desk.png"
+            alt=""
+            aria-hidden
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+          <div className="absolute inset-0 bg-gradient-to-br from-stone-950/90 via-stone-950/80 to-stone-900/65" />
+          <div className="relative z-10 flex w-full flex-col justify-between p-10 text-stone-50">
+            <div>
+              <div className="flex items-center gap-3">
+                <BrandMark size="lg" />
+                <div>
+                  <BrandName className="block text-xl font-semibold tracking-tight" />
+                  <span className="text-xs uppercase tracking-[0.2em] text-stone-400">{tr('Broker Admin')}</span>
+                </div>
               </div>
             </div>
-          </div>
-          <div className="relative z-10 space-y-4">
-            <h2 className="text-2xl font-bold leading-tight">
-              {tr('Manage your')}<br /><span className="text-orange-400">{tr('brokerage')}</span>
-            </h2>
-            <p className="sidebar-muted text-sm leading-relaxed max-w-sm">
-              {tr('Monitor clients, manage instruments, track positions, and control your trading platform.')}
-            </p>
-          </div>
-          <div className="relative z-10">
-            <p className="text-[10px] sidebar-muted">{tr('Back office')}</p>
+            <div className="space-y-5">
+              <h2 className="font-serif text-4xl leading-[1.05] tracking-tight xl:text-5xl">
+                {tr('Manage your')}
+                <br />
+                <span className="italic text-orange-400">{tr('brokerage')}</span>.
+              </h2>
+              <p className="max-w-sm text-sm leading-relaxed text-stone-300">
+                {tr('Monitor clients, manage instruments, track positions, and control your trading platform.')}
+              </p>
+            </div>
+            <p className="text-[10px] uppercase tracking-[0.25em] text-stone-400">{tr('Back office')}</p>
           </div>
         </div>
 
@@ -297,9 +302,9 @@ export default function AdminPage() {
             <div className="flex justify-end mb-4">
               <LanguageSwitch />
             </div>
-            <div className="hidden lg:block mb-8">
-              <h1 className="text-2xl font-bold text-foreground">{tr('Admin Login')}</h1>
-              <p className="text-sm text-muted-foreground mt-1">{tr('Sign in to your broker admin panel')}</p>
+            <div className="mb-10 hidden lg:block">
+              <h1 className="font-serif text-4xl leading-tight tracking-tight text-foreground">{tr('Admin Login')}</h1>
+              <p className="mt-2 text-sm text-muted-foreground">{tr('Sign in to your broker admin panel')}</p>
             </div>
             <div className="lg:hidden text-center mb-8">
               <div className="inline-flex items-center gap-2.5 mb-2">
@@ -331,7 +336,7 @@ export default function AdminPage() {
                 <div className="text-xs text-sell bg-sell/10 border border-sell/20 rounded-lg px-3.5 py-2.5">{error}</div>
               )}
               <button type="submit"
-                className="w-full bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white font-semibold text-sm py-3 rounded-lg transition-all shadow-lg shadow-orange-500/25 active:scale-[0.98]">
+                className="w-full rounded-full bg-orange-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-orange-700 active:scale-[0.98]">
                 {tr('Sign In')}
               </button>
             </form>
@@ -430,7 +435,7 @@ export default function AdminPage() {
           {/* Header */}
           {visibleTabs.some((t) => t.key === tab) && <>
           <div className="mb-8">
-            <h1 className="text-2xl font-bold text-foreground">{TABS.find(t => t.key === tab)?.label}</h1>
+            <h1 className="font-serif text-3xl tracking-tight text-foreground">{TABS.find(t => t.key === tab)?.label}</h1>
             <p className="text-sm text-muted-foreground mt-1">{tabDescriptions[tab]}</p>
           </div>
 
@@ -607,7 +612,7 @@ export default function AdminPage() {
                       <td className="px-4 py-3">
                         <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${
                           i.type === 'FOREX' ? 'bg-orange-500/10 text-orange-500' :
-                          i.type === 'CRYPTO' ? 'bg-purple-500/10 text-purple-500' :
+                          i.type === 'CRYPTO' ? 'bg-amber-500/10 text-amber-500' :
                           i.type === 'INDICES' ? 'bg-amber-500/10 text-amber-500' : 'bg-secondary text-muted-foreground'
                         }`}>{i.type}</span>
                       </td>
@@ -933,7 +938,7 @@ function StatCard({ label, value, icon, color }: { label: string; value: string;
     blue: 'bg-orange-500/10 text-orange-500',
     green: 'bg-green-500/10 text-green-500',
     amber: 'bg-amber-500/10 text-amber-500',
-    purple: 'bg-purple-500/10 text-purple-500',
+    purple: 'bg-amber-500/10 text-amber-500',
     red: 'bg-red-500/10 text-red-500',
   };
   return (

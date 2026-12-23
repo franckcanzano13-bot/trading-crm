@@ -28,7 +28,7 @@ export function EmailsTab({
           <button onClick={async () => { await crmApi.seedEmailTemplates(token, tenantId); const r = await crmApi.getEmailTemplates(token, tenantId); setEmailTemplates(r || []); }}
             className="text-[10px] px-3 py-2 rounded-xl bg-secondary/20 text-muted-foreground hover:text-foreground font-semibold">{tr('Load Defaults')}</button>
           <button onClick={() => onShowTemplateEditor(null)}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 text-white text-xs font-semibold shadow-lg shadow-indigo-500/20">
+            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-600 text-white text-xs font-semibold shadow-lg shadow-orange-500/20">
             <PlusIcon /> {tr('New Template')}
           </button>
         </div>

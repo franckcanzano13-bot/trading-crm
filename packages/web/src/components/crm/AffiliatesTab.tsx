@@ -11,7 +11,7 @@ export function AffiliatesTab({ affiliates, onShowNewAffiliate }: {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-bold">{tr('Affiliates & Partners')}</h3>
-        <button onClick={onShowNewAffiliate} className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 text-white text-xs font-semibold shadow-lg shadow-indigo-500/20"><PlusIcon /> {tr('New Affiliate')}</button>
+        <button onClick={onShowNewAffiliate} className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-600 text-white text-xs font-semibold shadow-lg shadow-orange-500/20"><PlusIcon /> {tr('New Affiliate')}</button>
       </div>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {affiliates.map(a => (

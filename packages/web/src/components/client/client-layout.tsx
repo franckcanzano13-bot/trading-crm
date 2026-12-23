@@ -10,6 +10,7 @@ import { ClientDeposit } from '@/components/client/client-deposit';
 import { ClientHistory } from '@/components/client/client-history';
 import { ClientProfile } from '@/components/client/client-profile';
 import { ClientHelp } from '@/components/client/client-help';
+import { ClientChat } from '@/components/client/client-chat';
 import { TradingTerminal } from '@/components/trading/trading-terminal';
 import { TraderNotifications } from '@/components/notifications/trader-notifications';
 
@@ -38,6 +39,7 @@ export function ClientLayout() {
           {currentPage === 'history' && <ClientHistory />}
           {currentPage === 'profile' && <ClientProfile />}
           {currentPage === 'help' && <ClientHelp />}
+          {currentPage === 'chat' && <ClientChat />}
         </main>
       </div>
     );

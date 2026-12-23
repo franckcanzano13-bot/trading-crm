@@ -167,10 +167,10 @@ const SORT_OPTIONS: { key: SortBy; label: string; icon: JSX.Element }[] = [
 ];
 
 const AVATAR_GRADIENTS = [
-  'from-orange-500 to-indigo-600',
+  'from-orange-500 to-orange-600',
   'from-emerald-500 to-teal-600',
   'from-orange-500 to-rose-600',
-  'from-violet-500 to-purple-600',
+  'from-orange-500 to-amber-600',
   'from-cyan-500 to-orange-600',
   'from-amber-500 to-orange-600',
 ];
@@ -371,8 +371,8 @@ export function ClientCopy() {
 
         <div className="bg-card rounded-2xl card-modern p-5">
           <div className="flex items-center gap-3 mb-3">
-            <div className="w-10 h-10 rounded-2xl bg-violet-500/10 flex items-center justify-center">
-              <svg className="w-5 h-5 text-violet-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <div className="w-10 h-10 rounded-2xl bg-orange-500/10 flex items-center justify-center">
+              <svg className="w-5 h-5 text-orange-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
               </svg>
             </div>

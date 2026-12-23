@@ -631,7 +631,7 @@ export function LeadDetail({ lead, agents, token, tenantId, onClose, onRefresh, 
                         {err && <div className="text-xs text-red-400 bg-red-500/10 rounded-xl px-3 py-2">{err}</div>}
 
                         <button onClick={handleSend} disabled={sending || !subject || !bodyHtml}
-                          className="w-full py-3 rounded-xl bg-gradient-to-r from-orange-500 to-indigo-600 text-white font-bold text-xs disabled:opacity-40 shadow-lg shadow-orange-500/25">
+                          className="w-full py-3 rounded-xl bg-gradient-to-r from-orange-500 to-orange-600 text-white font-bold text-xs disabled:opacity-40 shadow-lg shadow-orange-500/25">
                           {sending ? tr('Sending...') : tr('Send Email to {name}', { name: d.first_name })}
                         </button>
                       </>

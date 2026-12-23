@@ -4,7 +4,7 @@ import { LANGUAGES, type Lang } from '@/lib/i18n';
 import { Icon } from './helpers';
 
 const ROLE_LABELS: Record<string, { label: string; color: string }> = {
-  admin: { get label() { return tr('Admin'); }, color: 'bg-purple-500/15 text-purple-400' },
+  admin: { get label() { return tr('Admin'); }, color: 'bg-amber-500/15 text-amber-400' },
   seller: { get label() { return tr('Seller'); }, color: 'bg-orange-500/15 text-orange-400' },
   retention: { get label() { return tr('Retention'); }, color: 'bg-orange-500/15 text-orange-400' },
 };
@@ -65,7 +65,7 @@ export function Sidebar({
       {/* Agent info + role badge */}
       <div className="px-4 py-3 border-b border-border/50">
         <div className="flex items-center gap-2.5">
-          <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-white text-[10px] font-bold ${userRole === 'seller' ? 'bg-gradient-to-br from-orange-500 to-cyan-600' : userRole === 'retention' ? 'bg-gradient-to-br from-orange-500 to-red-600' : 'bg-gradient-to-br from-indigo-500 to-purple-600'}`}>
+          <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-white text-[10px] font-bold ${userRole === 'seller' ? 'bg-gradient-to-br from-orange-500 to-cyan-600' : userRole === 'retention' ? 'bg-gradient-to-br from-orange-500 to-red-600' : 'bg-gradient-to-br from-orange-500 to-amber-600'}`}>
             {admin?.name?.[0] || 'A'}
           </div>
           <div className="min-w-0 flex-1">

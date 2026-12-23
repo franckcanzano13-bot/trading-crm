@@ -27,15 +27,15 @@ export const initials = (fn: string, ln: string) =>
   `${fn[0] || ''}${ln[0] || ''}`.toUpperCase();
 
 export const AVATAR_COLORS = [
-  'bg-orange-500', 'bg-purple-500', 'bg-emerald-500', 'bg-amber-500', 'bg-rose-500',
-  'bg-cyan-500', 'bg-indigo-500', 'bg-pink-500', 'bg-teal-500', 'bg-orange-500',
+  'bg-orange-500', 'bg-amber-500', 'bg-emerald-500', 'bg-amber-500', 'bg-rose-500',
+  'bg-cyan-500', 'bg-orange-500', 'bg-pink-500', 'bg-teal-500', 'bg-orange-500',
 ];
 
 export const avatarColor = (id: string) => AVATAR_COLORS[id.charCodeAt(0) % AVATAR_COLORS.length];
 
 export const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string; dot: string }> = {
   NEW: { get label() { return tr('New'); }, color: 'text-orange-400', bg: 'bg-orange-500/10 border-orange-500/20', dot: 'bg-orange-400' },
-  CONTACTED: { get label() { return tr('Contacted'); }, color: 'text-violet-400', bg: 'bg-violet-500/10 border-violet-500/20', dot: 'bg-violet-400' },
+  CONTACTED: { get label() { return tr('Contacted'); }, color: 'text-orange-400', bg: 'bg-orange-500/10 border-orange-500/20', dot: 'bg-orange-400' },
   INTERESTED: { get label() { return tr('Interested'); }, color: 'text-amber-400', bg: 'bg-amber-500/10 border-amber-500/20', dot: 'bg-amber-400' },
   DEMO: { get label() { return tr('Demo'); }, color: 'text-cyan-400', bg: 'bg-cyan-500/10 border-cyan-500/20', dot: 'bg-cyan-400' },
   FTD: { get label() { return tr('FTD'); }, color: 'text-emerald-400', bg: 'bg-emerald-500/10 border-emerald-500/20', dot: 'bg-emerald-400' },

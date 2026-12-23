@@ -57,8 +57,8 @@ const MOCK_POSTS: FeedPost[] = [
       verified: true,
       winRate: 68,
       copiers: 189,
-      gradientFrom: 'from-violet-500',
-      gradientTo: 'to-purple-400',
+      gradientFrom: 'from-orange-500',
+      gradientTo: 'to-amber-400',
     },
     content:
       'Gold looking very bullish above $2,050. The macro backdrop strongly supports further upside with rate cut expectations priced in for Q2. Holding my long from $2,020 with a trailing stop at $2,040. Target remains $2,100.',

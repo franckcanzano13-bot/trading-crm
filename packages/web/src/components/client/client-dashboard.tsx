@@ -75,15 +75,15 @@ export function ClientDashboard() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-sm text-muted-foreground">{greeting()}</p>
-          <h1 className="text-2xl font-semibold tracking-tight mt-0.5">{user?.name || tr('Trader')}</h1>
+          <h1 className="mt-0.5 font-serif text-3xl tracking-tight text-foreground">{user?.name || tr('Trader')}</h1>
         </div>
         <div className="flex gap-2">
           <button onClick={() => setPage('deposit')}
-            className="px-5 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 transition-opacity">
+            className="rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90">
             {tr('Deposit Funds')}
           </button>
           <button onClick={() => setPage('trade')}
-            className="px-5 py-2.5 rounded-xl border border-border bg-card text-sm font-semibold hover:bg-secondary transition-colors">
+            className="rounded-full border border-border bg-card px-5 py-2.5 text-sm font-semibold text-foreground transition hover:bg-secondary">
             {tr('Start Trading')}
           </button>
         </div>
@@ -92,7 +92,7 @@ export function ClientDashboard() {
       {/* Balance panel */}
       <div className="panel p-6">
         <div className="text-sm text-muted-foreground">{tr('Total balance')}</div>
-        <div className="mt-1 text-4xl font-semibold tracking-tight tabular">{formatCurrency(balance)}</div>
+        <div className="mt-1 font-serif text-5xl tracking-tight tabular text-foreground">{formatCurrency(balance)}</div>
         <div className="mt-6 pt-5 border-t border-border grid grid-cols-2 md:grid-cols-4 gap-5">
           <Figure label={tr('Equity')} value={formatCurrency(equity)} />
           <Figure label={tr('Free Margin')} value={formatCurrency(freeMargin)} tone={freeMargin < 0 ? 'sell' : undefined} />

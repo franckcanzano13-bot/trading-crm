@@ -21,7 +21,7 @@ export function ReportsTab({ reports, reportsLoading, token, tenantId, setReport
     <div className="space-y-6">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
-          { label: T('reports.volumeToday'), value: `${r.total_volume_today?.toFixed(2) || '0'} lots`, icon: '📊', gradient: 'from-orange-500/10 to-indigo-500/10 border-orange-500/20' },
+          { label: T('reports.volumeToday'), value: `${r.total_volume_today?.toFixed(2) || '0'} lots`, icon: '📊', gradient: 'from-orange-500/10 to-orange-500/10 border-orange-500/20' },
           { label: T('reports.pnlToday'), value: fmt(r.total_pnl_today || 0), icon: r.total_pnl_today >= 0 ? '📈' : '📉', gradient: r.total_pnl_today >= 0 ? 'from-green-500/10 to-emerald-500/10 border-green-500/20' : 'from-red-500/10 to-rose-500/10 border-red-500/20' },
           { label: T('reports.depositsToday'), value: fmt(r.total_deposits_today || 0), icon: '💰', gradient: 'from-emerald-500/10 to-green-500/10 border-emerald-500/20' },
           { label: T('reports.withdrawalsToday'), value: fmt(r.total_withdrawals_today || 0), icon: '💸', gradient: 'from-amber-500/10 to-orange-500/10 border-amber-500/20' },
@@ -50,8 +50,8 @@ export function ReportsTab({ reports, reportsLoading, token, tenantId, setReport
                   <div key={inst.symbol} className="flex items-center gap-3">
                     <span className="text-[11px] font-mono font-semibold w-24 shrink-0">{inst.symbol}</span>
                     <div className="flex-1 h-6 bg-secondary/10 rounded-lg overflow-hidden">
-                      <div className="h-full rounded-lg flex items-center px-2 bg-indigo-500/30" style={{ width: `${Math.max(pct, 8)}%` }}>
-                        <span className="text-[9px] font-bold text-indigo-300">{inst.count} trades</span>
+                      <div className="h-full rounded-lg flex items-center px-2 bg-orange-500/30" style={{ width: `${Math.max(pct, 8)}%` }}>
+                        <span className="text-[9px] font-bold text-orange-300">{inst.count} trades</span>
                       </div>
                     </div>
                     <span className="text-[10px] text-muted-foreground w-16 text-right">{inst.volume.toFixed(2)}L</span>

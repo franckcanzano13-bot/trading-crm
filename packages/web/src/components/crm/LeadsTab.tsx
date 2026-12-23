@@ -95,7 +95,7 @@ export function LeadsTab({
               e.target.value = '';
             }} />
           </label>
-          <button onClick={onShowNewLead} className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 text-white text-xs font-semibold shadow-lg shadow-indigo-500/20 hover:shadow-indigo-500/30 transition-all">
+          <button onClick={onShowNewLead} className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-600 text-white text-xs font-semibold shadow-lg shadow-orange-500/20 hover:shadow-orange-500/30 transition-all">
             <PlusIcon /> {T('btn.newLead')}
           </button>
         </div>
@@ -235,7 +235,7 @@ export function LeadsTab({
                     } catch (err: any) { alert(tr('Import failed: ') + err.message); }
                     setImportLoading(false);
                   }}
-                  className="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 text-white text-xs font-semibold shadow-lg disabled:opacity-50"
+                  className="px-4 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-600 text-white text-xs font-semibold shadow-lg disabled:opacity-50"
                 >{importLoading ? tr('Importing...') : tr('Import {n} Leads', { n: importCsvRows.length })}</button>
               </div>
             </div>

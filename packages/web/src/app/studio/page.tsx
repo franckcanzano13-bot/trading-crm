@@ -53,7 +53,7 @@ export default function StudioPage() {
       {/* sidebar */}
       <aside className="surface-sidebar hidden min-h-screen w-[244px] shrink-0 flex-col md:flex">
         <div className="flex h-16 items-center gap-2.5 px-5">
-          <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[hsl(var(--primary))] to-[#a855f7] text-white shadow-lg"><Icon name="pulse" size={20} /></span>
+          <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-lg"><Icon name="pulse" size={20} /></span>
           <div><p className="text-sm font-bold leading-tight">TradeXLabel</p><p className="text-[10px] sidebar-muted">Broker OS · v4.0</p></div>
         </div>
         <nav className="flex-1 px-3 pb-6 scrollbar-none">

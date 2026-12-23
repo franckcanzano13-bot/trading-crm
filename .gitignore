@@ -12,6 +12,7 @@ prisma/*.db
 **/prisma/*.db
 **/prisma/*.db-journal
 *.png
+!packages/web/public/**/*.png
 .claude/plugins/superpowers/
 .claude/settings.local.json
 FIXES_NOTES.md

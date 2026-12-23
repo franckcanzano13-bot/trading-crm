@@ -124,6 +124,37 @@ function Hero() {
   );
 }
 
+function Showcase() {
+  return (
+    <section className="relative overflow-hidden border-y border-stone-200 bg-stone-100">
+      <div className="relative aspect-[16/9] w-full">
+        <img
+          src="/brand/hero/trader-desk.png"
+          alt="TradeXLabel — tableau de bord sur un bureau en lin"
+          className="h-full w-full object-cover"
+          loading="lazy"
+        />
+      </div>
+      <div className="mx-auto max-w-[1400px] px-6 py-10">
+        <div className="grid gap-6 md:grid-cols-12">
+          <div className="md:col-span-7">
+            <p className="font-serif text-2xl leading-snug text-stone-950 md:text-3xl">
+              Le trading, posé — comme l&rsquo;information qu&rsquo;on lit le dimanche matin.
+            </p>
+          </div>
+          <div className="md:col-span-5 md:pt-2">
+            <p className="text-sm leading-relaxed text-stone-600">
+              Chiffres en serif, hiérarchie éditoriale, une seule couleur
+              d&rsquo;accent. Aucune surcharge visuelle — juste ce qu&rsquo;un
+              trader doit lire pour agir.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function StatMini({ k, v, sub }: { k: string; v: string; sub: string }) {
   return (
     <div>
@@ -703,6 +734,7 @@ export function Presentation(): ReactNode {
     <div className="min-h-screen bg-stone-50 text-stone-950 antialiased">
       <Nav />
       <Hero />
+      <Showcase />
       <Product />
       <Numbers />
       <Platform />

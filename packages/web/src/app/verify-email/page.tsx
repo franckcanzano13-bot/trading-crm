@@ -8,7 +8,7 @@ import Link from 'next/link';
 import { authApi } from '@/lib/api';
 
 export default function VerifyEmailPage() {
-  useClientLanguage(); // 17 Dec 2026: English / French (stores/language-store)
+  useClientLanguage();
   const [state, setState] = useState<'working' | 'done' | 'error' | 'missing'>('working');
   const [message, setMessage] = useState('');
 
@@ -27,28 +27,58 @@ export default function VerifyEmailPage() {
   }, []);
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-background px-4">
-      <div className="w-full max-w-sm bg-card/60 border border-border rounded-2xl p-8 shadow-xl text-center">
-        <h1 className="text-lg font-semibold text-foreground mb-4">{tr('Email confirmation')}</h1>
-        {state === 'working' && <p className="text-sm text-muted-foreground">{tr('Confirming your address…')}</p>}
-        {state === 'done' && (
-          <div className="text-sm text-foreground bg-primary/10 border border-primary/20 rounded-lg px-4 py-3">
-            {tr('Your email is confirmed. Trading is now enabled on your account.')}
-            <div className="mt-4"><Link href="/" className="text-xs text-primary hover:underline">{tr('Go to the trading terminal')}</Link></div>
+    <main className="flex min-h-screen items-center justify-center bg-stone-50 px-4 text-stone-950 antialiased">
+      <div className="w-full max-w-md text-center">
+        <div className="mb-10">
+          <div className="text-xs font-semibold uppercase tracking-[0.25em] text-orange-600">
+            TradeXLabel
           </div>
-        )}
-        {state === 'missing' && (
-          <div className="text-sm text-sell bg-sell/10 border border-sell/20 rounded-lg px-4 py-3">
-            {tr('This link is missing its token. Sign in and use “Resend confirmation email” from your profile.')}
-          </div>
-        )}
-        {state === 'error' && (
-          <div className="text-sm text-sell bg-sell/10 border border-sell/20 rounded-lg px-4 py-3">
-            {message}
-            <div className="mt-3 text-xs text-muted-foreground">{tr('Sign in and request a new link if this one has expired.')}</div>
-            <div className="mt-4"><Link href="/" className="text-xs text-primary hover:underline">{tr('Back to sign in')}</Link></div>
-          </div>
-        )}
+          <h1 className="mt-4 font-serif text-4xl leading-tight tracking-tight">
+            {tr('Email confirmation')}
+          </h1>
+        </div>
+
+        <div className="rounded-2xl border border-stone-200 bg-white p-6 text-left shadow-sm">
+          {state === 'working' && (
+            <p className="text-sm text-stone-500">{tr('Confirming your address…')}</p>
+          )}
+          {state === 'done' && (
+            <div className="text-sm text-stone-700">
+              {tr('Your email is confirmed. Trading is now enabled on your account.')}
+              <div className="mt-5">
+                <Link
+                  href="/"
+                  className="inline-flex items-center gap-2 text-xs font-semibold text-orange-600 hover:text-orange-700"
+                >
+                  {tr('Go to the trading terminal')}
+                  <span>→</span>
+                </Link>
+              </div>
+            </div>
+          )}
+          {state === 'missing' && (
+            <div className="text-sm text-red-700">
+              {tr('This link is missing its token. Sign in and use “Resend confirmation email” from your profile.')}
+            </div>
+          )}
+          {state === 'error' && (
+            <div className="text-sm text-red-700">
+              {message}
+              <div className="mt-3 text-xs text-stone-500">
+                {tr('Sign in and request a new link if this one has expired.')}
+              </div>
+              <div className="mt-5">
+                <Link
+                  href="/"
+                  className="inline-flex items-center gap-2 text-xs font-semibold text-orange-600 hover:text-orange-700"
+                >
+                  {tr('Back to sign in')}
+                  <span>→</span>
+                </Link>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </main>
   );

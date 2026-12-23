@@ -1,4 +1,5 @@
 import { tr } from '@/lib/tr';
+import { COUNTRY_FLAG_MAP } from './countries';
 // ════════════════════════════════════════════
 // CRM HELPERS & ICONS
 // ════════════════════════════════════════════
@@ -50,11 +51,8 @@ export const PRIORITY_CONFIG: Record<string, { label: string; color: string; bg:
   VIP: { get label() { return tr('VIP'); }, color: 'text-yellow-300', bg: 'bg-yellow-500/15' },
 };
 
-export const COUNTRY_FLAGS: Record<string, string> = {
-  US: '🇺🇸', UK: '🇬🇧', DE: '🇩🇪', FR: '🇫🇷', SA: '🇸🇦', AE: '🇦🇪', JP: '🇯🇵', CN: '🇨🇳',
-  IN: '🇮🇳', BR: '🇧🇷', KR: '🇰🇷', IT: '🇮🇹', ES: '🇪🇸', CA: '🇨🇦', AU: '🇦🇺', NL: '🇳🇱',
-  CH: '🇨🇭', SE: '🇸🇪', SG: '🇸🇬', MY: '🇲🇾',
-};
+// Covers every ISO-3166-1 alpha-2 code, plus "UK" as an alias for GB.
+export const COUNTRY_FLAGS: Record<string, string> = { ...COUNTRY_FLAG_MAP };
 
 // Icons as inline SVG components
 export const Icon = ({ d, size = 16 }: { d: string; size?: number }) => (

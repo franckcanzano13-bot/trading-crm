@@ -96,7 +96,7 @@ export function LeadDetail({ lead, agents, token, tenantId, onClose, onRefresh, 
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
       <div className="relative ml-auto w-full sm:w-[560px] bg-card h-full overflow-hidden flex flex-col border-l border-border shadow-2xl" onClick={e => e.stopPropagation()}>
         {/* Header */}
-        <div className="shrink-0 bg-gradient-to-r from-card to-secondary/5 border-b border-border px-6 py-5">
+        <div className="shrink-0 bg-card border-b border-border px-6 py-5">
           <div className="flex items-start justify-between">
             <div className="flex items-center gap-3">
               <div className={`w-12 h-12 rounded-xl ${avatarColor(d.id)} flex items-center justify-center text-white font-bold text-sm shadow-lg`}>
@@ -126,7 +126,7 @@ export function LeadDetail({ lead, agents, token, tenantId, onClose, onRefresh, 
                 setEmailTemplatesList(tpls || []);
                 setShowSendEmail(true);
               }}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-500/15 text-blue-400 hover:bg-blue-500/25 text-xs font-semibold transition-all border border-blue-500/20">
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-orange-500/15 text-orange-400 hover:bg-orange-500/25 text-xs font-semibold transition-all border border-orange-500/20">
               <MailIcon /> {tr('Send Email')}
             </button>
             {d.status === 'CONVERTED' || d.converted_user_id ? (
@@ -180,7 +180,7 @@ export function LeadDetail({ lead, agents, token, tenantId, onClose, onRefresh, 
           <div>
             <label className="text-[10px] text-muted-foreground font-medium block mb-1">{tr('Department')}</label>
             <select value={d.department} onChange={async e => { await crmApi.updateLead(token, tenantId, lead.id, { department: e.target.value, assigned_to: null }); reload(); onRefresh(); }}
-              className={`w-full border rounded-lg px-2.5 py-1.5 text-[11px] font-bold focus:outline-none focus:ring-1 focus:ring-primary/30 ${d.department === 'SELLER' ? 'bg-blue-500/10 border-blue-500/20 text-blue-400' : 'bg-orange-500/10 border-orange-500/20 text-orange-400'}`}>
+              className={`w-full border rounded-lg px-2.5 py-1.5 text-[11px] font-bold focus:outline-none focus:ring-1 focus:ring-primary/30 ${d.department === 'SELLER' ? 'bg-orange-500/10 border-orange-500/20 text-orange-400' : 'bg-orange-500/10 border-orange-500/20 text-orange-400'}`}>
               <option value="SELLER">SELLER</option>
               <option value="RETENTION">RETENTION</option>
             </select>
@@ -297,7 +297,7 @@ export function LeadDetail({ lead, agents, token, tenantId, onClose, onRefresh, 
           {tab === 'activity' && activities.map((item, i) => (
             <div key={i} className="flex gap-3">
               <div className="flex flex-col items-center">
-                <div className={`w-7 h-7 rounded-full flex items-center justify-center text-white text-[10px] shrink-0 ${item.type === 'call' ? 'bg-green-500/20 text-green-400' : 'bg-blue-500/20 text-blue-400'}`}>
+                <div className={`w-7 h-7 rounded-full flex items-center justify-center text-white text-[10px] shrink-0 ${item.type === 'call' ? 'bg-green-500/20 text-green-400' : 'bg-orange-500/20 text-orange-400'}`}>
                   {item.type === 'call' ? '📞' : '📝'}
                 </div>
                 {i < activities.length - 1 && <div className="w-px flex-1 bg-border/50 mt-1" />}
@@ -347,7 +347,7 @@ export function LeadDetail({ lead, agents, token, tenantId, onClose, onRefresh, 
 
           {tab === 'tasks' && detail?.tasks?.map(t => (
             <div key={t.id} className="flex items-center gap-3 bg-secondary/5 rounded-xl px-4 py-3 border border-border/30">
-              <div className={`w-2.5 h-2.5 rounded-full ${t.status === 'COMPLETED' ? 'bg-green-400' : t.status === 'PENDING' ? 'bg-yellow-400' : 'bg-blue-400'}`} />
+              <div className={`w-2.5 h-2.5 rounded-full ${t.status === 'COMPLETED' ? 'bg-green-400' : t.status === 'PENDING' ? 'bg-yellow-400' : 'bg-orange-400'}`} />
               <div className="flex-1">
                 <div className="text-xs font-semibold">{t.title}</div>
                 <div className="text-[10px] text-muted-foreground">{t.type} · Due {fmtDate(t.due_at)}</div>
@@ -366,7 +366,7 @@ export function LeadDetail({ lead, agents, token, tenantId, onClose, onRefresh, 
 
             const ks = d.kyc_status || kycData?.kyc_status || 'NONE';
             const KYC_STATUS_COLORS: Record<string, string> = {
-              NONE: 'bg-gray-500/10 text-gray-400', SENT: 'bg-blue-500/10 text-blue-400',
+              NONE: 'bg-gray-500/10 text-gray-400', SENT: 'bg-orange-500/10 text-orange-400',
               IN_PROGRESS: 'bg-amber-500/10 text-amber-400', COMPLETED: 'bg-cyan-500/10 text-cyan-400',
               APPROVED: 'bg-green-500/10 text-green-400', REJECTED: 'bg-red-500/10 text-red-400',
               EXPIRED: 'bg-gray-500/10 text-gray-400',
@@ -383,7 +383,7 @@ export function LeadDetail({ lead, agents, token, tenantId, onClose, onRefresh, 
                   <div className="flex gap-1.5">
                     {(ks === 'NONE' || ks === 'EXPIRED' || ks === 'REJECTED') && (
                       <button onClick={async () => { await crmApi.sendKyc(token, tenantId, lead.id); setKycData(null); reload(); }}
-                        className="text-[10px] px-3 py-1.5 rounded-lg bg-blue-500/15 text-blue-400 hover:bg-blue-500/25 font-semibold border border-blue-500/20">
+                        className="text-[10px] px-3 py-1.5 rounded-lg bg-orange-500/15 text-orange-400 hover:bg-orange-500/25 font-semibold border border-orange-500/20">
                         {ks === 'NONE' ? tr('Send KYC') : tr('Resend KYC')}
                       </button>
                     )}
@@ -631,7 +631,7 @@ export function LeadDetail({ lead, agents, token, tenantId, onClose, onRefresh, 
                         {err && <div className="text-xs text-red-400 bg-red-500/10 rounded-xl px-3 py-2">{err}</div>}
 
                         <button onClick={handleSend} disabled={sending || !subject || !bodyHtml}
-                          className="w-full py-3 rounded-xl bg-gradient-to-r from-blue-500 to-indigo-600 text-white font-bold text-xs disabled:opacity-40 shadow-lg shadow-blue-500/25">
+                          className="w-full py-3 rounded-xl bg-orange-600 text-white font-bold text-xs disabled:opacity-40 shadow-lg shadow-orange-500/25">
                           {sending ? tr('Sending...') : tr('Send Email to {name}', { name: d.first_name })}
                         </button>
                       </>

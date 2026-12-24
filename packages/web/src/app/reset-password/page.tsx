@@ -8,7 +8,7 @@ import Link from 'next/link';
 import { authApi } from '@/lib/api';
 
 export default function ResetPasswordPage() {
-  useClientLanguage(); // 17 Dec 2026: English / French (stores/language-store)
+  useClientLanguage();
   const [type, setType] = useState<'user' | 'admin'>('user');
   const [token, setToken] = useState('');
   const [password, setPassword] = useState('');
@@ -44,37 +44,84 @@ export default function ResetPasswordPage() {
     }
   };
 
-  const input = 'w-full bg-card border border-border rounded-lg text-sm px-3.5 py-2.5 text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/40 transition';
+  const input =
+    'w-full rounded-lg border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-stone-950 placeholder:text-stone-400 transition focus:border-orange-500/60 focus:outline-none focus:ring-2 focus:ring-orange-500/20';
   const backHref = type === 'admin' ? '/crm' : '/';
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-background px-4">
-      <div className="w-full max-w-sm bg-card/60 border border-border rounded-2xl p-8 shadow-xl">
-        <h1 className="text-lg font-semibold text-foreground mb-1">{tr('Choose a new password')}</h1>
-        <p className="text-xs text-muted-foreground mb-6">{type === 'admin' ? 'Broker staff account' : 'Trading account'}</p>
+    <main className="flex min-h-screen items-center justify-center bg-stone-50 px-4 text-stone-950 antialiased">
+      <div className="w-full max-w-md">
+        <div className="mb-10 text-center">
+          <div className="text-xs font-semibold uppercase tracking-[0.25em] text-orange-600">
+            TradeXLabel
+          </div>
+          <h1 className="mt-4 font-serif text-4xl leading-tight tracking-tight">
+            {tr('Choose a new password')}
+          </h1>
+          <p className="mt-3 text-sm text-stone-500">
+            {type === 'admin' ? tr('Broker staff account') : tr('Trading account')}
+          </p>
+        </div>
 
         {!token ? (
-          <div className="text-sm text-sell bg-sell/10 border border-sell/20 rounded-lg px-4 py-3">
-            {tr('This link is missing its token. Request a new one from the')} <Link href={`/forgot-password?type=${type}`} className="underline">{tr('forgot password')}</Link> {tr('page.')}
+          <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-700">
+            {tr('This link is missing its token. Request a new one from the')}{' '}
+            <Link href={`/forgot-password?type=${type}`} className="font-medium underline">
+              {tr('forgot password')}
+            </Link>{' '}
+            {tr('page.')}
           </div>
         ) : done ? (
-          <div className="text-sm text-foreground bg-primary/10 border border-primary/20 rounded-lg px-4 py-3">
+          <div className="rounded-2xl border border-stone-200 bg-white p-6 text-sm text-stone-700">
             {tr('Your password has been changed.')}
-            <div className="mt-4"><Link href={backHref} className="text-xs text-primary hover:underline">{tr('Sign in')}</Link></div>
+            <div className="mt-5">
+              <Link
+                href={backHref}
+                className="inline-flex items-center gap-2 text-xs font-semibold text-orange-600 hover:text-orange-700"
+              >
+                {tr('Sign in')}
+                <span>→</span>
+              </Link>
+            </div>
           </div>
         ) : (
-          <form onSubmit={submit} className="space-y-4">
+          <form onSubmit={submit} className="space-y-4 rounded-2xl border border-stone-200 bg-white p-6 shadow-sm">
             <div>
-              <label className="text-xs text-muted-foreground font-medium block mb-1.5">{tr('New password')}</label>
-              <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} className={input} />
+              <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-stone-500">
+                {tr('New password')}
+              </label>
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                minLength={8}
+                className={input}
+              />
             </div>
             <div>
-              <label className="text-xs text-muted-foreground font-medium block mb-1.5">{tr('Confirm password')}</label>
-              <input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required minLength={8} className={input} />
+              <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-stone-500">
+                {tr('Confirm password')}
+              </label>
+              <input
+                type="password"
+                value={confirm}
+                onChange={(e) => setConfirm(e.target.value)}
+                required
+                minLength={8}
+                className={input}
+              />
             </div>
-            {error && <div className="text-xs text-sell bg-sell/10 border border-sell/20 rounded-lg px-3.5 py-2.5">{error}</div>}
-            <button type="submit" disabled={loading}
-              className="w-full bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-semibold text-sm py-3 rounded-lg transition-all disabled:opacity-50">
+            {error && (
+              <div className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700">
+                {error}
+              </div>
+            )}
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full rounded-full bg-orange-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-50"
+            >
               {loading ? tr('Saving…') : tr('Save new password')}
             </button>
           </form>

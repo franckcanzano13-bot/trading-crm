@@ -25,8 +25,8 @@ interface Catalogue { permissions: PermissionDef[]; defaults: Record<'seller' | 
 
 const ROLE_LABEL: Record<StaffMember['role'], string> = { admin: 'Admin', seller: 'Seller', retention: 'Retention' };
 const ROLE_STYLE: Record<StaffMember['role'], string> = {
-  admin: 'bg-purple-500/10 text-purple-400',
-  seller: 'bg-blue-500/10 text-blue-400',
+  admin: 'bg-amber-500/10 text-amber-400',
+  seller: 'bg-orange-500/10 text-orange-400',
   retention: 'bg-amber-500/10 text-amber-400',
 };
 const input = 'w-full bg-background border border-border rounded-lg text-sm px-3 py-2 text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:ring-2 focus:ring-primary/30';

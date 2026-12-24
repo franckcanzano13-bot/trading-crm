@@ -176,8 +176,8 @@ export function ClientSidebar() {
 
         {/* User card */}
         <div className="flex items-center gap-3 px-3 py-2.5 rounded-lg" style={{ backgroundColor: 'hsl(var(--surface-sidebar-hover))' }}>
-          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-400/30 to-blue-600/30 flex items-center justify-center ring-1 ring-white/10 shrink-0">
-            <span className="text-[11px] font-bold text-blue-400">{user?.name?.charAt(0) || 'U'}</span>
+          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-orange-400/30 to-orange-600/30 flex items-center justify-center ring-1 ring-white/10 shrink-0">
+            <span className="text-[11px] font-bold text-orange-400">{user?.name?.charAt(0) || 'U'}</span>
           </div>
           <div className="flex-1 min-w-0">
             <div className="text-xs font-semibold truncate">{user?.name || 'Trader'}</div>

@@ -11,19 +11,19 @@
     --card-foreground: 222 47% 11%;
     --popover: 0 0% 100%;
     --popover-foreground: 222 47% 11%;
-    --primary: 217 91% 55%;
+    --primary: 25 95% 53%;
     --primary-foreground: 0 0% 100%;
     --secondary: 220 14% 94%;
     --secondary-foreground: 222 47% 11%;
     --muted: 220 14% 94%;
     --muted-foreground: 220 9% 46%;
-    --accent: 220 14% 97%;
+    --accent: 24 100% 97%;
     --accent-foreground: 222 47% 11%;
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
     --border: 220 13% 91%;
     --input: 220 13% 93%;
-    --ring: 217 91% 55%;
+    --ring: 25 95% 53%;
     --radius: 0.75rem;
 
     --color-buy: #22c55e;
@@ -35,15 +35,15 @@
     --chart-text: #6b7280;
     --chart-grid: #f3f4f6;
     --chart-border: #e5e7eb;
-    --chart-crosshair: #3b82f6;
+    --chart-crosshair: #ea580c;
 
-    /* Bicolor surfaces — dark sidebar in light mode (like eToro) */
-    --surface-sidebar: 222 47% 11%;
-    --surface-sidebar-fg: 210 40% 98%;
-    --surface-sidebar-muted: 215 20% 55%;
-    --surface-sidebar-border: 220 30% 18%;
-    --surface-sidebar-hover: 220 33% 16%;
-    --surface-sidebar-active: 217 91% 55%;
+    /* Bicolor surfaces — warm-dark sidebar in light mode */
+    --surface-sidebar: 24 10% 10%;
+    --surface-sidebar-fg: 30 20% 97%;
+    --surface-sidebar-muted: 30 10% 60%;
+    --surface-sidebar-border: 24 10% 18%;
+    --surface-sidebar-hover: 24 12% 16%;
+    --surface-sidebar-active: 25 95% 53%;
 
     --surface-header: 0 0% 100%;
     --surface-topbar: 220 20% 97%;
@@ -60,19 +60,19 @@
     --card-foreground: 220 14% 96%;
     --popover: 222 26% 11%;
     --popover-foreground: 220 14% 96%;
-    --primary: 247 89% 69%;
+    --primary: 25 95% 55%;
     --primary-foreground: 0 0% 100%;
     --secondary: 222 24% 15%;
     --secondary-foreground: 220 14% 96%;
     --muted: 222 24% 15%;
     --muted-foreground: 224 13% 60%;
-    --accent: 222 24% 16%;
+    --accent: 25 60% 18%;
     --accent-foreground: 220 14% 96%;
     --destructive: 0 91% 71%;
     --destructive-foreground: 0 0% 100%;
     --border: 224 20% 17%;
     --input: 222 24% 15%;
-    --ring: 247 89% 69%;
+    --ring: 25 95% 55%;
     --radius: 0.875rem;
 
     --color-buy: #34d399;
@@ -84,14 +84,14 @@
     --chart-text: #8b93a7;
     --chart-grid: #161b26;
     --chart-border: #232836;
-    --chart-crosshair: #7c6cf6;
+    --chart-crosshair: #fb923c;
 
-    --surface-sidebar: 222 30% 5%;
-    --surface-sidebar-fg: 220 14% 92%;
-    --surface-sidebar-muted: 224 13% 58%;
-    --surface-sidebar-border: 224 20% 12%;
-    --surface-sidebar-hover: 222 24% 10%;
-    --surface-sidebar-active: 247 89% 69%;
+    --surface-sidebar: 24 10% 6%;
+    --surface-sidebar-fg: 30 20% 95%;
+    --surface-sidebar-muted: 30 10% 58%;
+    --surface-sidebar-border: 24 10% 14%;
+    --surface-sidebar-hover: 24 12% 11%;
+    --surface-sidebar-active: 25 95% 55%;
 
     --surface-header: 222 26% 9%;
     --surface-topbar: 222 26% 8%;
@@ -205,7 +205,7 @@
 
 /* Gradient accent backgrounds */
 .gradient-primary {
-  background: linear-gradient(135deg, hsl(var(--primary)), hsl(217 91% 45%));
+  background: linear-gradient(135deg, hsl(var(--primary)), hsl(14 90% 50%));
 }
 .gradient-buy {
   background: linear-gradient(135deg, #22c55e, #16a34a);
@@ -216,7 +216,7 @@
 
 /* Hero gradient for welcome banners */
 .gradient-hero {
-  background: linear-gradient(135deg, hsl(var(--primary)), hsl(217 80% 65%), hsl(270 60% 60%));
+  background: linear-gradient(135deg, hsl(var(--primary)), hsl(14 85% 58%), hsl(30 90% 50%));
 }
 .dark .gradient-hero {
   background: hsl(var(--card));

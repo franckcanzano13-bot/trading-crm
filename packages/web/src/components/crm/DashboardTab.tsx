@@ -14,14 +14,14 @@ export function DashboardTab({ dashboard, T }: {
     <div className="space-y-6">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
-          { label: T('header.totalLeads'), value: String(d.total_leads ?? 0), icon: '👥', gradient: 'from-blue-500/10 to-indigo-500/10 border-blue-500/20' },
-          { label: T('header.myLeads'), value: String(d.my_leads ?? 0), icon: '🎯', gradient: 'from-purple-500/10 to-violet-500/10 border-purple-500/20' },
+          { label: T('header.totalLeads'), value: String(d.total_leads ?? 0), icon: '👥', gradient: 'from-orange-500/10 to-orange-500/10 border-orange-500/20' },
+          { label: T('header.myLeads'), value: String(d.my_leads ?? 0), icon: '🎯', gradient: 'from-amber-500/10 to-orange-500/10 border-amber-500/20' },
           { label: T('header.ftdVolume'), value: fmt(d.total_ftd_amount ?? 0), icon: '💰', gradient: 'from-emerald-500/10 to-green-500/10 border-emerald-500/20' },
           { label: 'FTDs', value: String(d.total_ftd_count ?? 0), icon: '✅', gradient: 'from-green-500/10 to-teal-500/10 border-green-500/20' },
-          { label: T('header.todayCalls'), value: String(d.today_calls ?? 0), icon: '📞', gradient: 'from-cyan-500/10 to-blue-500/10 border-cyan-500/20' },
+          { label: T('header.todayCalls'), value: String(d.today_calls ?? 0), icon: '📞', gradient: 'from-cyan-500/10 to-orange-500/10 border-cyan-500/20' },
           { label: T('header.todayTasks'), value: String(d.today_tasks ?? 0), icon: '📋', gradient: 'from-amber-500/10 to-orange-500/10 border-amber-500/20' },
           { label: T('header.overdue'), value: String(d.overdue_tasks ?? 0), icon: '⚠️', gradient: 'from-red-500/10 to-rose-500/10 border-red-500/20' },
-          { label: tr('Affiliates'), value: String(d.total_affiliates ?? 0), icon: '🤝', gradient: 'from-indigo-500/10 to-purple-500/10 border-indigo-500/20' },
+          { label: tr('Affiliates'), value: String(d.total_affiliates ?? 0), icon: '🤝', gradient: 'from-orange-500/10 to-amber-500/10 border-orange-500/20' },
         ].map((card, i) => (
           <div key={i} className={`bg-gradient-to-br ${card.gradient} border rounded-2xl px-5 py-4`}>
             <div className="flex items-center justify-between">

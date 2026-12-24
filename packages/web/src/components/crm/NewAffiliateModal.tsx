@@ -40,7 +40,7 @@ export function NewAffiliateModal({ token, tenantId, onClose, onLoadAffiliates }
           {error && <div className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-xl px-3 py-2">{error}</div>}
           <div className="flex gap-2 pt-2">
             <button onClick={onClose} className="px-4 py-2.5 rounded-xl bg-secondary/20 text-xs font-medium">{tr('Cancel')}</button>
-            <button onClick={handleSave} disabled={saving} className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 text-white text-xs font-semibold disabled:opacity-50">{saving ? tr('Creating...') : tr('Create Affiliate')}</button>
+            <button onClick={handleSave} disabled={saving} className="flex-1 py-2.5 rounded-xl bg-orange-600 text-white text-xs font-semibold disabled:opacity-50">{saving ? tr('Creating...') : tr('Create Affiliate')}</button>
           </div>
         </div>
       </div>

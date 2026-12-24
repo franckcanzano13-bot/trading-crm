@@ -271,32 +271,34 @@ export default function DealerPage() {
   if (!isLoggedIn) {
     return (
       <div className="min-h-screen flex bg-background">
-        <div className="hidden lg:flex lg:w-[440px] flex-col justify-between p-10 relative overflow-hidden" style={{ background: 'linear-gradient(135deg, #1a0a0a 0%, #2d0a0a 50%, #1a0505 100%)' }}>
+        <div className="relative hidden overflow-hidden lg:flex lg:w-[480px] xl:w-[540px] bg-stone-950">
           <div className="absolute inset-0 overflow-hidden pointer-events-none">
-            <div className="absolute -top-24 -right-24 w-64 h-64 rounded-full bg-red-500/10 blur-3xl" />
-            <div className="absolute -bottom-24 -left-24 w-64 h-64 rounded-full bg-red-800/10 blur-3xl" />
+            <div className="absolute -top-24 -right-24 h-64 w-64 rounded-full bg-red-900/40 blur-3xl" />
+            <div className="absolute -bottom-24 -left-24 h-64 w-64 rounded-full bg-red-900/30 blur-3xl" />
           </div>
-          <div className="relative z-10">
-            <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-red-500 to-red-700 flex items-center justify-center shadow-lg shadow-red-500/25">
-                <span className="text-sm font-black text-white">DX</span>
-              </div>
-              <div>
-                <span className="text-xl font-bold text-white block">{tr('Dealing Desk')}</span>
-                <span className="text-[11px] text-red-300/60">{tr('B-Book Dealer Mode')}</span>
+          <div className="relative z-10 flex w-full flex-col justify-between p-10 text-stone-50">
+            <div>
+              <div className="flex items-center gap-3">
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-red-900/60 ring-1 ring-red-500/40">
+                  <span className="text-sm font-black text-red-200">DX</span>
+                </div>
+                <div>
+                  <span className="block font-serif text-xl tracking-tight">{tr('Dealing Desk')}</span>
+                  <span className="text-[11px] uppercase tracking-[0.2em] text-stone-400">{tr('Internal console')}</span>
+                </div>
               </div>
             </div>
-          </div>
-          <div className="relative z-10 space-y-4">
-            <h2 className="text-2xl font-bold text-white leading-tight">
-              {tr('Control your')}<br /><span className="text-red-400">{tr('execution')}</span>
-            </h2>
-            <p className="text-red-200/50 text-sm leading-relaxed max-w-sm">
-              {tr('Create trades for clients, decide P&L outcomes, manage positions and interventions.')}
-            </p>
-          </div>
-          <div className="relative z-10">
-            <p className="text-[10px] text-red-300/30">{tr('Dealer desk — confidential')}</p>
+            <div className="space-y-5">
+              <h2 className="font-serif text-4xl leading-[1.05] tracking-tight xl:text-5xl">
+                {tr('Control your')}
+                <br />
+                <span className="italic text-red-400">{tr('execution')}</span>.
+              </h2>
+              <p className="max-w-sm text-sm leading-relaxed text-stone-300">
+                {tr('Create trades for clients, decide P&L outcomes, manage positions and interventions.')}
+              </p>
+            </div>
+            <p className="text-[10px] uppercase tracking-[0.25em] text-stone-500">{tr('Dealer desk — confidential')}</p>
           </div>
         </div>
 
@@ -305,8 +307,8 @@ export default function DealerPage() {
             <div className="flex justify-end mb-4">
               <LanguageSwitch />
             </div>
-            <h1 className="text-2xl font-bold text-foreground mb-1">{tr('Dealer Login')}</h1>
-            <p className="text-sm text-muted-foreground mb-8">{tr('Access the dealing desk')}</p>
+            <h1 className="font-serif text-4xl leading-tight tracking-tight text-foreground">{tr('Dealer Login')}</h1>
+            <p className="mb-10 mt-2 text-sm text-muted-foreground">{tr('Access the dealing desk')}</p>
             <form onSubmit={handleLogin} className="space-y-4">
               <div>
                 <label className="text-xs text-muted-foreground font-medium block mb-1.5">{tr('Tenant ID')}</label>
@@ -326,7 +328,7 @@ export default function DealerPage() {
               </div>
               {loginError && <div className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3.5 py-2.5">{loginError}</div>}
               <button type="submit"
-                className="w-full bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 text-white font-semibold text-sm py-3 rounded-lg transition-all shadow-lg shadow-red-500/25 active:scale-[0.98]">
+                className="w-full rounded-full bg-red-700 px-6 py-3 text-sm font-semibold text-white transition hover:bg-red-800 active:scale-[0.98]">
                 {tr('Access Dealing Desk')}
               </button>
             </form>
@@ -351,7 +353,7 @@ export default function DealerPage() {
       <div className="w-[220px] flex flex-col shrink-0" style={{ background: 'var(--sidebar-bg, #0d0d0d)', borderRight: '1px solid rgba(255,255,255,0.06)' }}>
         <div className="px-5 py-5 border-b border-white/5">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-red-500 to-red-700 flex items-center justify-center shadow-lg shadow-red-500/20">
+            <div className="w-9 h-9 rounded-xl bg-red-600 flex items-center justify-center shadow-lg">
               <span className="text-[10px] font-black text-white">DX</span>
             </div>
             <div>
@@ -407,7 +409,7 @@ export default function DealerPage() {
           {tab === 'desk' && (
             <div className="space-y-6">
               <div>
-                <h1 className="text-2xl font-bold text-foreground">{tr('Dealing Desk')}</h1>
+                <h1 className="font-serif text-3xl tracking-tight text-foreground">{tr('Dealing Desk')}</h1>
                 <p className="text-sm text-muted-foreground mt-1">{tr('Overview of positions and clients')}</p>
               </div>
 
@@ -476,7 +478,7 @@ export default function DealerPage() {
             return (
             <div className="space-y-6">
               <div>
-                <h1 className="text-2xl font-bold text-foreground">{tr('Create a Trade')}</h1>
+                <h1 className="font-serif text-3xl tracking-tight text-foreground">{tr('Create a Trade')}</h1>
                 <p className="text-sm text-muted-foreground mt-1">{tr('Open a position for a client and choose the outcome')}</p>
               </div>
 
@@ -577,11 +579,11 @@ export default function DealerPage() {
                     <div className="flex gap-2">
                       <button type="button" onClick={() => setTradeSide('BUY')}
                         className={`flex-1 py-2.5 rounded-lg text-xs font-bold transition-all ${
-                          tradeSide === 'BUY' ? 'bg-green-500 text-white shadow-lg shadow-green-500/25' : 'bg-secondary text-muted-foreground'
+                          tradeSide === 'BUY' ? 'bg-green-500 text-white shadow-lg' : 'bg-secondary text-muted-foreground'
                         }`}>BUY</button>
                       <button type="button" onClick={() => setTradeSide('SELL')}
                         className={`flex-1 py-2.5 rounded-lg text-xs font-bold transition-all ${
-                          tradeSide === 'SELL' ? 'bg-red-500 text-white shadow-lg shadow-red-500/25' : 'bg-secondary text-muted-foreground'
+                          tradeSide === 'SELL' ? 'bg-red-500 text-white shadow-lg' : 'bg-secondary text-muted-foreground'
                         }`}>SELL</button>
                     </div>
                   </div>
@@ -603,7 +605,7 @@ export default function DealerPage() {
                   <div className="grid grid-cols-3 gap-3">
                     <button type="button" onClick={() => setTradeOutcome('open')}
                       className={`py-3 rounded-xl text-xs font-bold border-2 transition-all ${
-                        tradeOutcome === 'open' ? 'border-blue-500 bg-blue-500/10 text-blue-400' : 'border-border bg-secondary/30 text-muted-foreground'
+                        tradeOutcome === 'open' ? 'border-orange-500 bg-orange-500/10 text-orange-400' : 'border-border bg-secondary/30 text-muted-foreground'
                       }`}>
                       <div className="text-lg mb-1">&#8644;</div>
                       {tr('Leave open')}
@@ -742,7 +744,7 @@ export default function DealerPage() {
                     )}
                     <div className="flex justify-between text-xs">
                       <span className="text-muted-foreground">{tr('Outcome')}</span>
-                      <span className={`font-bold ${tradeOutcome === 'win' ? 'text-green-400' : tradeOutcome === 'lose' ? 'text-red-400' : 'text-blue-400'}`}>
+                      <span className={`font-bold ${tradeOutcome === 'win' ? 'text-green-400' : tradeOutcome === 'lose' ? 'text-red-400' : 'text-orange-400'}`}>
                         {tradeOutcome === 'win' ? tr('WINNING +${pnl}', { pnl: tradePnl || '0' }) : tradeOutcome === 'lose' ? tr('LOSING -${pnl}', { pnl: tradePnl || '0' }) : tr('Open position')}
                       </span>
                     </div>
@@ -765,10 +767,10 @@ export default function DealerPage() {
                 <button type="submit" disabled={createLoading}
                   className={`w-full font-semibold text-sm py-3 rounded-lg transition-all shadow-lg active:scale-[0.98] disabled:opacity-50 ${
                     tradeOutcome === 'win'
-                      ? 'bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white shadow-green-500/25'
+                      ? 'bg-green-600 hover:bg-green-700 text-white'
                       : tradeOutcome === 'lose'
-                        ? 'bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white shadow-red-500/25'
-                        : 'bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white shadow-blue-500/25'
+                        ? 'bg-red-600 hover:bg-red-700 text-white'
+                        : 'bg-orange-600 hover:bg-orange-700 text-white'
                   }`}>
                   {createLoading ? tr('Creating...') :
                     tradeOutcome === 'win'
@@ -786,7 +788,7 @@ export default function DealerPage() {
           {tab === 'positions' && (
             <div className="space-y-6">
               <div>
-                <h1 className="text-2xl font-bold text-foreground">{tr('Open Positions')}</h1>
+                <h1 className="font-serif text-3xl tracking-tight text-foreground">{tr('Open Positions')}</h1>
                 <p className="text-sm text-muted-foreground mt-1">{tr('Click "Close" to choose the P&L')}</p>
               </div>
 
@@ -868,8 +870,8 @@ export default function DealerPage() {
                         <button onClick={handleCloseTrade} disabled={closeLoading}
                           className={`flex-1 font-semibold text-sm py-2.5 rounded-lg transition-all shadow-lg disabled:opacity-50 ${
                             parseFloat(closePnl) >= 0
-                              ? 'bg-gradient-to-r from-green-500 to-green-600 text-white shadow-green-500/25'
-                              : 'bg-gradient-to-r from-red-500 to-red-600 text-white shadow-red-500/25'
+                              ? 'bg-green-600 text-white'
+                              : 'bg-red-600 text-white'
                           }`}>
                           {closeLoading ? '...' : parseFloat(closePnl) >= 0 ? tr('Close +${pnl}', { pnl: closePnl }) : tr('Close -${pnl}', { pnl: Math.abs(parseFloat(closePnl)) })}
                         </button>
@@ -886,11 +888,11 @@ export default function DealerPage() {
             <div className="space-y-6">
               <div className="flex items-start justify-between">
                 <div>
-                  <h1 className="text-2xl font-bold text-foreground">{tr('Auto-Trader Programs')}</h1>
+                  <h1 className="font-serif text-3xl tracking-tight text-foreground">{tr('Auto-Trader Programs')}</h1>
                   <p className="text-sm text-muted-foreground mt-1">{tr('Steer selected clients to a final % over a period. The daily batch runs automatically.')}</p>
                 </div>
                 <button onClick={() => setShowProgramForm(v => !v)}
-                  className="text-xs font-semibold px-4 py-2.5 rounded-lg bg-gradient-to-r from-red-500 to-red-600 text-white shadow-lg shadow-red-500/25 hover:from-red-600 hover:to-red-700 transition-all">
+                  className="text-xs font-semibold px-4 py-2.5 rounded-lg bg-red-600 text-white shadow-lg hover:from-red-600 hover:to-red-700 transition-all">
                   {showProgramForm ? tr('Cancel') : tr('+ New Program')}
                 </button>
               </div>
@@ -978,7 +980,7 @@ export default function DealerPage() {
                   </div>
 
                   <button type="submit" disabled={progLoading}
-                    className="w-full font-semibold text-sm py-3 rounded-lg transition-all shadow-lg active:scale-[0.98] disabled:opacity-50 bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white shadow-red-500/25">
+                    className="w-full font-semibold text-sm py-3 rounded-lg transition-all shadow-lg active:scale-[0.98] disabled:opacity-50 bg-red-600 hover:bg-red-700 text-white">
                     {progLoading ? tr('Creating...') : tr('Create Program')}
                   </button>
                 </form>
@@ -997,7 +999,7 @@ export default function DealerPage() {
                           <div className="text-[10px] text-muted-foreground">{clientCount} {tr('clients')} · {p.instrument_type} · {p.trades_per_day} {tr('trades/day')} · {p.period}</div>
                         </div>
                         <div className="flex items-center gap-2">
-                          <span className={`text-[10px] px-2.5 py-1 rounded-lg font-bold ${p.status === 'ACTIVE' ? 'bg-green-500/10 text-green-400' : p.status === 'COMPLETED' ? 'bg-blue-500/10 text-blue-400' : 'bg-red-500/10 text-red-400'}`}>{p.status}</span>
+                          <span className={`text-[10px] px-2.5 py-1 rounded-lg font-bold ${p.status === 'ACTIVE' ? 'bg-green-500/10 text-green-400' : p.status === 'COMPLETED' ? 'bg-orange-500/10 text-orange-400' : 'bg-red-500/10 text-red-400'}`}>{p.status}</span>
                           {p.status === 'ACTIVE' && (
                             <button onClick={() => handleToggleProgram(p.id, 'PAUSED')} className="text-[10px] px-2.5 py-1 rounded-lg bg-amber-500/10 text-amber-400 font-semibold hover:bg-amber-500/20">{tr('Pause')}</button>
                           )}
@@ -1017,7 +1019,7 @@ export default function DealerPage() {
                         <div className="bg-secondary/20 rounded-lg py-2"><div className="text-sm font-bold text-foreground">{p.days_remaining}d</div><div className="text-[9px] text-muted-foreground">{tr('Remaining')}</div></div>
                       </div>
                       <div className="h-2 bg-secondary/30 rounded-full overflow-hidden">
-                        <div className="h-full bg-gradient-to-r from-red-500 to-red-600 rounded-full transition-all" style={{ width: `${Math.max(2, pct)}%` }} />
+                        <div className="h-full bg-red-600 rounded-full transition-all" style={{ width: `${Math.max(2, pct)}%` }} />
                       </div>
                       <div className="text-[10px] text-muted-foreground mt-1">{pct.toFixed(0)}% {tr('of target')} · {tr('Invest')} {p.invest_pct}% / {tr('trade')}</div>
                     </div>
@@ -1040,7 +1042,7 @@ export default function DealerPage() {
           {tab === 'interventions' && (
             <div className="space-y-6">
               <div>
-                <h1 className="text-2xl font-bold text-foreground">{tr('Audit Log')}</h1>
+                <h1 className="font-serif text-3xl tracking-tight text-foreground">{tr('Audit Log')}</h1>
                 <p className="text-sm text-muted-foreground mt-1">{tr('History of all dealer interventions')}</p>
               </div>
 
@@ -1061,7 +1063,7 @@ export default function DealerPage() {
                         <td className="px-4 py-3">
                           <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold ${
                             i.action === 'PNL_OVERRIDE' ? 'bg-red-500/10 text-red-400' :
-                            i.action === 'TRADE_CREATE' ? 'bg-blue-500/10 text-blue-400' :
+                            i.action === 'TRADE_CREATE' ? 'bg-orange-500/10 text-orange-400' :
                             'bg-amber-500/10 text-amber-400'
                           }`}>{i.action}</span>
                         </td>
@@ -1084,7 +1086,7 @@ export default function DealerPage() {
           {tab === 'settings' && (
             <div className="space-y-6">
               <div>
-                <h1 className="text-2xl font-bold text-foreground">{tr('Dealer Settings')}</h1>
+                <h1 className="font-serif text-3xl tracking-tight text-foreground">{tr('Dealer Settings')}</h1>
                 <p className="text-sm text-muted-foreground mt-1">{tr('Dealer module configuration')}</p>
               </div>
 
@@ -1121,10 +1123,10 @@ export default function DealerPage() {
 
 function DealerStat({ label, value, color }: { label: string; value: string; color: string }) {
   const colorMap: Record<string, string> = {
-    blue: 'bg-blue-500/10 text-blue-500 border-blue-500/20',
+    blue: 'bg-orange-500/10 text-orange-500 border-orange-500/20',
     red: 'bg-red-500/10 text-red-500 border-red-500/20',
     amber: 'bg-amber-500/10 text-amber-500 border-amber-500/20',
-    purple: 'bg-purple-500/10 text-purple-500 border-purple-500/20',
+    purple: 'bg-amber-500/10 text-amber-500 border-amber-500/20',
     green: 'bg-green-500/10 text-green-500 border-green-500/20',
   };
   return (

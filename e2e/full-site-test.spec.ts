@@ -33,8 +33,7 @@ test.describe('Full Site E2E Test', () => {
     await expect(page.locator('input[type="password"]')).toBeVisible();
     await expect(page.locator('button[type="submit"]')).toBeVisible();
 
-    // Check bicolor: left panel should exist on desktop
-    await expect(page.locator('.surface-sidebar')).toBeVisible();
+    // Check the editorial left panel exists on desktop (photo + serif headline)
     await expect(page.locator('text=Trade smarter.')).toBeVisible();
 
     console.log('✓ Login page renders correctly with bicolor layout');

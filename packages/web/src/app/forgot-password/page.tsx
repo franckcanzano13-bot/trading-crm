@@ -9,7 +9,7 @@ import Link from 'next/link';
 import { authApi } from '@/lib/api';
 
 export default function ForgotPasswordPage() {
-  useClientLanguage(); // 17 Dec 2026: English / French (stores/language-store)
+  useClientLanguage();
   const [type, setType] = useState<'user' | 'admin'>('user');
   const [tenantId, setTenantId] = useState('');
   const [email, setEmail] = useState('');
@@ -42,38 +42,85 @@ export default function ForgotPasswordPage() {
     }
   };
 
-  const input = 'w-full bg-card border border-border rounded-lg text-sm px-3.5 py-2.5 text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/40 transition';
+  const input =
+    'w-full rounded-lg border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-stone-950 placeholder:text-stone-400 transition focus:border-orange-500/60 focus:outline-none focus:ring-2 focus:ring-orange-500/20';
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-background px-4">
-      <div className="w-full max-w-sm bg-card/60 border border-border rounded-2xl p-8 shadow-xl">
-        <h1 className="text-lg font-semibold text-foreground mb-1">{tr('Reset your password')}</h1>
-        <p className="text-xs text-muted-foreground mb-6">
-          {type === 'admin' ? 'Broker staff account' : 'Trading account'} — enter the email you signed up with.
-        </p>
+    <main className="flex min-h-screen items-center justify-center bg-stone-50 px-4 text-stone-950 antialiased">
+      <div className="w-full max-w-md">
+        <div className="mb-10 text-center">
+          <div className="text-xs font-semibold uppercase tracking-[0.25em] text-orange-600">
+            TradeXLabel
+          </div>
+          <h1 className="mt-4 font-serif text-4xl leading-tight tracking-tight">
+            {tr('Reset your password')}
+          </h1>
+          <p className="mt-3 text-sm text-stone-500">
+            {type === 'admin'
+              ? tr('Broker staff account')
+              : tr('Trading account')} — {tr('enter the email you signed up with.')}
+          </p>
+        </div>
 
         {done ? (
-          <div className="text-sm text-foreground bg-primary/10 border border-primary/20 rounded-lg px-4 py-3">
-            {tr('If an account exists for')} <span className="font-medium">{email}</span>{tr(', a reset link has been sent. It is valid for 30 minutes.')}
-            <div className="mt-4"><Link href="/" className="text-xs text-primary hover:underline">{tr('Back to sign in')}</Link></div>
+          <div className="rounded-2xl border border-stone-200 bg-white p-6 text-sm text-stone-700">
+            {tr('If an account exists for')}{' '}
+            <span className="font-medium text-stone-950">{email}</span>
+            {tr(', a reset link has been sent. It is valid for 30 minutes.')}
+            <div className="mt-5">
+              <Link
+                href="/"
+                className="inline-flex items-center gap-2 text-xs font-semibold text-orange-600 hover:text-orange-700"
+              >
+                {tr('Back to sign in')}
+                <span>→</span>
+              </Link>
+            </div>
           </div>
         ) : (
-          <form onSubmit={submit} className="space-y-4">
+          <form onSubmit={submit} className="space-y-4 rounded-2xl border border-stone-200 bg-white p-6 shadow-sm">
             <div>
-              <label className="text-xs text-muted-foreground font-medium block mb-1.5">{tr('Broker ID')}</label>
-              <input value={tenantId} onChange={(e) => setTenantId(e.target.value)} required className={`${input} font-mono`} />
+              <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-stone-500">
+                {tr('Broker ID')}
+              </label>
+              <input
+                value={tenantId}
+                onChange={(e) => setTenantId(e.target.value)}
+                required
+                className={`${input} font-mono`}
+              />
             </div>
             <div>
-              <label className="text-xs text-muted-foreground font-medium block mb-1.5">{tr('Email')}</label>
-              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required className={input} />
+              <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-stone-500">
+                {tr('Email')}
+              </label>
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                className={input}
+              />
             </div>
-            {error && <div className="text-xs text-sell bg-sell/10 border border-sell/20 rounded-lg px-3.5 py-2.5">{error}</div>}
-            <button type="submit" disabled={loading}
-              className="w-full bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-semibold text-sm py-3 rounded-lg transition-all disabled:opacity-50">
+            {error && (
+              <div className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700">
+                {error}
+              </div>
+            )}
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full rounded-full bg-orange-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-50"
+            >
               {loading ? tr('Sending…') : tr('Send reset link')}
             </button>
-            <div className="text-center">
-              <Link href={type === 'admin' ? '/crm' : '/'} className="text-xs text-muted-foreground hover:text-primary transition-colors">{tr('Back to sign in')}</Link>
+            <div className="pt-1 text-center">
+              <Link
+                href={type === 'admin' ? '/crm' : '/'}
+                className="text-xs text-stone-500 transition-colors hover:text-orange-600"
+              >
+                {tr('Back to sign in')}
+              </Link>
             </div>
           </form>
         )}

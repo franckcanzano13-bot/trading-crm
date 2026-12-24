@@ -251,7 +251,7 @@ export function ClientAlerts() {
       {/* ── Header ─────────────────────────────────────────────── */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-bold">Price Alerts</h1>
+          <h1 className="font-serif text-3xl tracking-tight text-foreground">Price Alerts</h1>
           <p className="text-sm text-muted-foreground mt-1">
             Get notified when instruments reach your target prices
           </p>

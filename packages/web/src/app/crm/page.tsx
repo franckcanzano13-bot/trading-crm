@@ -88,39 +88,52 @@ function LoginPanel({ onLogin }: { onLogin: (token: string, tenantId: string, ad
   return (
     <div className={theme === 'dark' ? 'dark' : ''}>
       <div className="min-h-screen flex bg-background">
-        {/* Left brand panel */}
-        <div className="hidden lg:flex lg:w-[480px] bg-gradient-to-br from-indigo-600 via-purple-600 to-blue-700 flex-col justify-between p-12 relative overflow-hidden">
-          <div className="absolute inset-0 opacity-10">
-            <div className="absolute top-20 left-10 w-72 h-72 bg-white rounded-full blur-3xl" />
-            <div className="absolute bottom-20 right-10 w-96 h-96 bg-blue-300 rounded-full blur-3xl" />
-          </div>
-          <div className="relative z-10">
-            <h1 className="text-3xl font-bold text-white">TradeX<span className="text-blue-200">CRM</span></h1>
-            <p className="text-blue-100 mt-1 text-sm">{tr('Enterprise Broker Management')}</p>
-          </div>
-          <div className="relative z-10 space-y-6">
-            {[
-              { title: tr('Lead Pipeline'), desc: tr('Track every lead from first contact to conversion') },
-              { title: tr('1-Click Calling'), desc: tr('Call leads instantly with built-in call logging') },
-              { title: tr('Affiliate Management'), desc: tr('Track commissions, payouts, and partner performance') },
-            ].map((f, i) => (
-              <div key={i} className="flex gap-3">
-                <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center text-white shrink-0 mt-0.5">
-                  <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" /></svg>
-                </div>
-                <div><div className="text-white font-semibold text-sm">{f.title}</div><div className="text-blue-200 text-xs">{f.desc}</div></div>
+        {/* Left brand panel — editorial dark warm-stone */}
+        <div className="relative hidden overflow-hidden lg:flex lg:w-[480px] xl:w-[540px]">
+          <img
+            src="/brand/hero/trader-desk.png"
+            alt=""
+            aria-hidden
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+          <div className="absolute inset-0 bg-gradient-to-br from-stone-950/90 via-stone-950/80 to-stone-900/65" />
+          <div className="relative z-10 flex w-full flex-col justify-between p-12 text-stone-50">
+            <div>
+              <div className="text-xs font-semibold uppercase tracking-[0.25em] text-orange-400">
+                TradeXLabel CRM
               </div>
-            ))}
+              <h1 className="mt-3 font-serif text-4xl leading-[1.05] tracking-tight xl:text-5xl">
+                {tr('Enterprise Broker Management')}
+              </h1>
+              <p className="mt-4 max-w-sm text-sm leading-relaxed text-stone-300">
+                {tr('Leads, retention, affiliates — one console for the whole broker, in the same system as the terminal.')}
+              </p>
+            </div>
+            <div className="space-y-6 border-t border-stone-700/60 pt-8">
+              {[
+                { title: tr('Lead Pipeline'), desc: tr('Track every lead from first contact to conversion') },
+                { title: tr('1-Click Calling'), desc: tr('Call leads instantly with built-in call logging') },
+                { title: tr('Affiliate Management'), desc: tr('Track commissions, payouts, and partner performance') },
+              ].map((f) => (
+                <div key={f.title} className="flex gap-3">
+                  <div className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-orange-400" />
+                  <div>
+                    <div className="font-serif text-base tracking-tight text-stone-50">{f.title}</div>
+                    <div className="text-xs leading-relaxed text-stone-400">{f.desc}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="text-xs text-stone-400">© 2026 <BrandName /></div>
           </div>
-          <div className="relative z-10 text-blue-200 text-xs">© 2026 <BrandName /></div>
         </div>
 
         {/* Login form */}
         <div className="flex-1 flex items-center justify-center p-8">
           <div className="w-full max-w-[380px]">
-            <div className="mb-8">
-              <h2 className="text-2xl font-bold text-foreground">{tr('Welcome back')}</h2>
-              <p className="text-sm text-muted-foreground mt-1">{tr('Sign in to your CRM dashboard')}</p>
+            <div className="mb-10">
+              <h2 className="font-serif text-4xl leading-tight tracking-tight text-foreground">{tr('Welcome back')}</h2>
+              <p className="mt-2 text-sm text-muted-foreground">{tr('Sign in to your CRM dashboard')}</p>
             </div>
             <div className="space-y-4">
               <div>
@@ -141,7 +154,7 @@ function LoginPanel({ onLogin }: { onLogin: (token: string, tenantId: string, ad
               </div>
               {error && <div className="text-sm text-red-400 bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-3 flex items-center gap-2"><span className="text-red-400">⚠</span> {error}</div>}
               <button onClick={handleLogin} disabled={loading}
-                className="w-full py-3 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 text-white font-semibold hover:from-indigo-600 hover:to-purple-700 disabled:opacity-50 transition-all shadow-lg shadow-indigo-500/25 text-sm">
+                className="w-full rounded-full bg-orange-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-50 active:scale-[0.98]">
                 {loading ? tr('Signing in...') : tr('Sign In to CRM')}
               </button>
               <div className="text-center">

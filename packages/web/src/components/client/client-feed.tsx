@@ -36,7 +36,7 @@ const MOCK_POSTS: FeedPost[] = [
       verified: true,
       winRate: 72,
       copiers: 234,
-      gradientFrom: 'from-blue-500',
+      gradientFrom: 'from-orange-500',
       gradientTo: 'to-cyan-400',
     },
     content:
@@ -57,8 +57,8 @@ const MOCK_POSTS: FeedPost[] = [
       verified: true,
       winRate: 68,
       copiers: 189,
-      gradientFrom: 'from-violet-500',
-      gradientTo: 'to-purple-400',
+      gradientFrom: 'from-orange-500',
+      gradientTo: 'to-amber-400',
     },
     content:
       'Gold looking very bullish above $2,050. The macro backdrop strongly supports further upside with rate cut expectations priced in for Q2. Holding my long from $2,020 with a trailing stop at $2,040. Target remains $2,100.',
@@ -499,7 +499,7 @@ export function ClientFeed() {
     <div className="p-6 max-w-2xl mx-auto space-y-5">
       {/* Page header */}
       <div>
-        <h1 className="text-xl font-bold text-foreground tracking-tight">
+        <h1 className="font-serif text-3xl tracking-tight text-foreground">
           Social Feed
         </h1>
         <p className="text-sm text-muted-foreground mt-1">

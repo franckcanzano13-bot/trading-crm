@@ -41,7 +41,7 @@ export function ClientHelp() {
     <div className="p-8 max-w-4xl mx-auto space-y-8">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-foreground">{tr('Help Center')}</h1>
+        <h1 className="font-serif text-3xl tracking-tight text-foreground">{tr('Help Center')}</h1>
         <p className="text-sm text-muted-foreground mt-1">{tr('Find answers to common questions or contact our support team')}</p>
       </div>
 

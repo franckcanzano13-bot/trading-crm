@@ -120,8 +120,8 @@ export function ClientDeposit() {
     <div className="p-6 md:p-8 max-w-2xl mx-auto space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">{tr('Manage Funds')}</h1>
-        <p className="text-sm text-muted-foreground mt-1">
+        <h1 className="font-serif text-3xl tracking-tight text-foreground">{tr('Manage Funds')}</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
           {tr('Deposit or withdraw from your trading account securely.')}
         </p>
       </div>
@@ -136,7 +136,7 @@ export function ClientDeposit() {
                 <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
                   {tr('Available Balance')}
                 </p>
-                <p className="text-3xl font-bold price-value mt-1.5 tracking-tight">
+                <p className="mt-1.5 font-serif text-4xl tracking-tight text-foreground tabular">
                   {formatCurrency(account.balance)}
                 </p>
               </div>

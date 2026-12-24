@@ -32,7 +32,7 @@ export function ClientLayout() {
     : (
       <div className="h-screen flex overflow-hidden">
         <ClientSidebar />
-        <main className="flex-1 overflow-y-auto bg-background">
+        <main className="flex-1 overflow-y-auto bg-background pt-14 md:pt-0 pb-[calc(56px+env(safe-area-inset-bottom))] md:pb-0">
           {currentPage === 'dashboard' && <ClientDashboard />}
           {currentPage === 'deposit' && <ClientDeposit />}
           {currentPage === 'history' && <ClientHistory />}

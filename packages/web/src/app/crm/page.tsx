@@ -91,9 +91,11 @@ function LoginPanel({ onLogin }: { onLogin: (token: string, tenantId: string, ad
         {/* Left brand panel — editorial dark warm-stone */}
         <div className="relative hidden overflow-hidden lg:flex lg:w-[480px] xl:w-[540px]">
           <img
-            src="/brand/hero/trader-desk.png"
+            src="/brand/hero/trader-desk.webp"
             alt=""
             aria-hidden
+          loading="lazy"
+          decoding="async"
             className="absolute inset-0 h-full w-full object-cover"
           />
           <div className="absolute inset-0 bg-gradient-to-br from-stone-950/90 via-stone-950/80 to-stone-900/65" />

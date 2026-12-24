@@ -54,9 +54,11 @@ export function LoginPage() {
       {/* Left panel — editorial photo + overlay */}
       <div className="relative hidden overflow-hidden lg:flex lg:w-[520px] xl:w-[600px]">
         <img
-          src="/brand/hero/trader-desk.png"
+          src="/brand/hero/trader-desk.webp"
           alt=""
           aria-hidden
+          loading="lazy"
+          decoding="async"
           className="absolute inset-0 h-full w-full object-cover"
         />
         <div className="absolute inset-0 bg-gradient-to-br from-stone-950/85 via-stone-950/75 to-stone-900/60" />

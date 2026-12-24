@@ -362,27 +362,36 @@ export function TradingBottomBar({ simulations }: Props) {
   const handleClose = async (tradeId: string) => {
     if (!token || !tenantId) return;
     setClosing(tradeId);
+    const prev = positions;
+    setPositions(prev.filter((p) => p.id !== tradeId));
+    if (useTradingStore.getState().selectedTradeId === tradeId) {
+      setSelectedTradeId(null);
+    }
     try {
       await tradingApi.closePosition(token, tenantId, tradeId);
     } catch (err: any) {
       console.error('[Close] Failed:', err?.message || err);
+      setPositions(prev);
+    } finally {
+      setClosing(null);
     }
-    try {
-      const data = await tradingApi.getPositions(token, tenantId);
-      setPositions(data);
-    } catch {}
-    setClosing(null);
   };
 
   const handleCloseAll = async () => {
     if (!token || !tenantId || positions.length === 0) return;
-    for (const pos of positions) {
-      try { await tradingApi.closePosition(token, tenantId, pos.id); } catch {}
+    const prev = positions;
+    const ids = positions.map((p) => p.id);
+    setPositions([]);
+    setSelectedTradeId(null);
+    const results = await Promise.allSettled(
+      ids.map((id) => tradingApi.closePosition(token, tenantId, id)),
+    );
+    const failed = results
+      .map((r, i) => (r.status === 'rejected' ? ids[i] : null))
+      .filter((x): x is string => !!x);
+    if (failed.length > 0) {
+      setPositions(prev.filter((p) => failed.includes(p.id)));
     }
-    try {
-      const data = await tradingApi.getPositions(token, tenantId);
-      setPositions(data);
-    } catch {}
   };
 
   const getPnl = (pos: any): number => {

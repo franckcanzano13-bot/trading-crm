@@ -242,7 +242,7 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
                     onClick={() => setInvestAmount(String(a))}
                     className={`text-[10px] px-2.5 py-1 rounded-full font-medium transition-all ${
                       amt === a
-                        ? 'bg-primary/15 text-primary ring-1 ring-primary/30'
+                        ? 'bg-orange-500/15 text-orange-600 ring-1 ring-orange-500/40'
                         : 'bg-secondary/20 text-muted-foreground hover:text-foreground'
                     }`}
                   >
@@ -295,7 +295,7 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
                     onClick={() => setVolume(v.toFixed(2))}
                     className={`text-[10px] px-2.5 py-1 rounded-full font-medium transition-all ${
                       parseFloat(volume) === v
-                        ? 'bg-primary/15 text-primary ring-1 ring-primary/30'
+                        ? 'bg-orange-500/15 text-orange-600 ring-1 ring-orange-500/40'
                         : 'bg-secondary/20 text-muted-foreground hover:text-foreground'
                     }`}
                   >

@@ -30,6 +30,12 @@
     --color-sell: #dc2626;
     --buy-rgb: 22 163 74;
     --sell-rgb: 220 38 38;
+    /* vivid accents used by chips, badges, and categorical tags */
+    --accent-indigo: #6366f1;
+    --accent-amber: #f59e0b;
+    --accent-emerald: #10b981;
+    --accent-rose: #f43f5e;
+    --accent-sky: #0ea5e9;
 
     --chart-bg: hsl(30 20% 97%);
     --chart-text: #78716c;

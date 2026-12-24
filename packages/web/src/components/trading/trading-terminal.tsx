@@ -124,7 +124,7 @@ export function TradingTerminal() {
                     onClick={() => setSelectedTimeframe(tf)}
                     className={`px-2.5 py-1 text-xs font-medium rounded-lg transition-colors ${
                       selectedTimeframe === tf
-                        ? 'bg-primary/15 text-primary'
+                        ? 'bg-orange-500/15 text-orange-600 ring-1 ring-orange-500/30'
                         : 'text-muted-foreground hover:text-foreground hover:bg-secondary'
                     }`}
                   >
@@ -133,6 +133,30 @@ export function TradingTerminal() {
                 ))}
               </div>
 
+              <div className="flex-1" />
+
+              {positions.length > 0 && (() => {
+                const openTotal = positions.reduce((sum, pos) => {
+                  const p = allPrices.get(pos.symbol);
+                  if (!p) return sum;
+                  const openPrice = Number(pos.open_price) / 100000;
+                  const closePrice = pos.side === 'BUY' ? p.bid : p.ask;
+                  const direction = pos.side === 'BUY' ? 1 : -1;
+                  return sum + (closePrice - openPrice) * pos.volume * (pos.lot_size || 1) * direction;
+                }, 0);
+                const pos = openTotal >= 0;
+                return (
+                  <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-orange-500/10 ring-1 ring-orange-500/30">
+                    <span className="h-1.5 w-1.5 rounded-full bg-orange-500 animate-pulse" />
+                    <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-orange-600">
+                      {positions.length} {positions.length > 1 ? 'positions' : 'position'}
+                    </span>
+                    <span className={`font-serif text-base leading-none tabular-nums ${pos ? 'text-buy' : 'text-sell'}`}>
+                      {pos ? '+' : ''}{openTotal.toFixed(2)}
+                    </span>
+                  </div>
+                );
+              })()}
             </div>
 
             {/* Chart toolbar row 2: Chart Type + Indicators + Tools + Multiscreen + Cleaning + 1-Click */}

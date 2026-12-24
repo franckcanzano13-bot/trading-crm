@@ -444,7 +444,7 @@ export function TradingBottomBar({ simulations }: Props) {
       </div>
 
       {/* Positions list */}
-      <div className="max-h-36 overflow-y-auto scrollbar-none">
+      <div className="max-h-[240px] overflow-y-auto scrollbar-none">
         {positions.map((pos) => {
           const pnlCents = getPnl(pos);
           const pnl = formatPnl(pnlCents);

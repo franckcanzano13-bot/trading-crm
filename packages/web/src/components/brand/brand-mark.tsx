@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { useBrandStore, brandInitials } from '@/stores/brand-store';
 
 const SIZES = { sm: 'w-7 h-7 text-[11px] rounded-md', md: 'w-9 h-9 text-[15px] rounded-md', lg: 'w-11 h-11 text-[18px] rounded-md' } as const;
+const DOT_SIZES = { sm: 'h-1 w-1', md: 'h-1.5 w-1.5', lg: 'h-1.5 w-1.5' } as const;
 
 export function BrandMark({ size = 'md' }: { size?: keyof typeof SIZES }) {
   const { name, logoUrl } = useBrandStore();
@@ -18,8 +19,9 @@ export function BrandMark({ size = 'md' }: { size?: keyof typeof SIZES }) {
     );
   }
   return (
-    <div aria-hidden="true" className={`${SIZES[size]} bg-primary flex items-center justify-center shrink-0 relative`}>
-      <span className="font-serif font-medium text-primary-foreground leading-none tracking-tight">{brandInitials(name)}</span>
+    <div aria-hidden="true" className={`${SIZES[size]} bg-stone-950 flex items-center justify-center shrink-0 relative text-stone-50`}>
+      <span className="font-serif font-medium leading-none tracking-tight">{brandInitials(name)}</span>
+      <span className={`${DOT_SIZES[size]} absolute -bottom-0.5 -right-0.5 rounded-full bg-orange-500`} />
     </div>
   );
 }

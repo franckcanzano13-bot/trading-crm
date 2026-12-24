@@ -3,50 +3,50 @@
 @tailwind utilities;
 
 @layer base {
-  /* ── Light Theme (Bicolor: dark sidebar + light content) ── */
+  /* ── Light Theme (Bicolor: dark sidebar + warm editorial content) ── */
   :root {
-    --background: 220 20% 96%;
-    --foreground: 222 47% 11%;
-    --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 11%;
+    --background: 30 25% 93%;
+    --foreground: 24 10% 10%;
+    --card: 30 20% 97%;
+    --card-foreground: 24 10% 10%;
+    --popover: 30 20% 97%;
+    --popover-foreground: 24 10% 10%;
     --primary: 25 95% 53%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 220 14% 94%;
-    --secondary-foreground: 222 47% 11%;
-    --muted: 220 14% 94%;
-    --muted-foreground: 220 9% 46%;
-    --accent: 24 100% 97%;
-    --accent-foreground: 222 47% 11%;
-    --destructive: 0 84% 60%;
+    --secondary: 30 15% 90%;
+    --secondary-foreground: 24 10% 10%;
+    --muted: 30 15% 90%;
+    --muted-foreground: 25 8% 42%;
+    --accent: 24 100% 95%;
+    --accent-foreground: 24 10% 10%;
+    --destructive: 0 84% 56%;
     --destructive-foreground: 0 0% 100%;
-    --border: 220 13% 91%;
-    --input: 220 13% 93%;
+    --border: 28 15% 84%;
+    --input: 28 15% 88%;
     --ring: 25 95% 53%;
     --radius: 0.75rem;
 
-    --color-buy: #22c55e;
-    --color-sell: #ef4444;
-    --buy-rgb: 34 197 94;
-    --sell-rgb: 239 68 68;
+    --color-buy: #16a34a;
+    --color-sell: #dc2626;
+    --buy-rgb: 22 163 74;
+    --sell-rgb: 220 38 38;
 
-    --chart-bg: #ffffff;
-    --chart-text: #6b7280;
-    --chart-grid: #f3f4f6;
-    --chart-border: #e5e7eb;
+    --chart-bg: hsl(30 20% 97%);
+    --chart-text: #78716c;
+    --chart-grid: hsl(28 15% 88%);
+    --chart-border: hsl(28 15% 82%);
     --chart-crosshair: #ea580c;
 
     /* Bicolor surfaces — warm-dark sidebar in light mode */
-    --surface-sidebar: 24 10% 10%;
+    --surface-sidebar: 24 10% 9%;
     --surface-sidebar-fg: 30 20% 97%;
-    --surface-sidebar-muted: 30 10% 60%;
-    --surface-sidebar-border: 24 10% 18%;
-    --surface-sidebar-hover: 24 12% 16%;
+    --surface-sidebar-muted: 30 8% 58%;
+    --surface-sidebar-border: 24 10% 16%;
+    --surface-sidebar-hover: 24 12% 15%;
     --surface-sidebar-active: 25 95% 53%;
 
-    --surface-header: 0 0% 100%;
-    --surface-topbar: 220 20% 97%;
+    --surface-header: 30 20% 97%;
+    --surface-topbar: 30 25% 94%;
   }
 
   /* ── Dark Theme (Bicolor: deeper sidebar + lighter content) ── */

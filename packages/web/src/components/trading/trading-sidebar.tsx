@@ -29,8 +29,9 @@ export function TradingSidebar() {
   const setLang = useLanguageStore((s) => s.setLang);
 
   return (
-    <nav className="w-[72px] surface-sidebar flex flex-col items-center shrink-0 no-select sidebar-border border-r" aria-label={tr('Trading Platform')}>
-      <button onClick={() => setPage('dashboard')} className="mt-3 mb-2 rounded-xl p-1 sidebar-hover transition-colors" title={tr('Portfolio')}>
+    <nav className="relative w-[72px] surface-sidebar flex flex-col items-center shrink-0 no-select sidebar-border border-r" aria-label={tr('Trading Platform')}>
+      <span className="absolute inset-x-0 top-0 h-[2px] bg-orange-500" />
+      <button onClick={() => setPage('dashboard')} className="mt-4 mb-2 rounded-md p-1 sidebar-hover transition-colors" title={tr('Portfolio')}>
         <BrandMark size="md" />
       </button>
 

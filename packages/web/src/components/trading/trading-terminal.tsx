@@ -92,10 +92,10 @@ export function TradingTerminal() {
           <div className="flex-1 flex flex-col min-w-0">
             {/* Chart toolbar row 1: Symbol + Timeframes + Live */}
             <div className="h-12 flex items-center px-4 border-b border-border bg-card gap-4 shrink-0 no-select">
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="text-base font-semibold text-foreground">{displaySymbol}</span>
+              <div className="flex items-baseline gap-2.5 min-w-0">
+                <span className="font-serif text-[19px] leading-none tracking-tight text-foreground">{displaySymbol}</span>
                 {instrument && (
-                  <span className="text-[10px] text-muted-foreground">{instrument.display_name}</span>
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">{instrument.display_name}</span>
                 )}
               </div>
 
@@ -152,14 +152,14 @@ export function TradingTerminal() {
               />
 
               {showPnlOverlay && (
-                <div className="absolute top-3 left-4 z-10 flex items-center gap-3 px-4 py-2.5 rounded-xl bg-card/95 backdrop-blur-sm border border-border/50 shadow-lg">
+                <div className="absolute top-3 left-4 z-10 flex items-center gap-3 px-4 py-2.5 rounded-md bg-card/95 backdrop-blur-sm border border-border/60">
                   <div className="flex flex-col gap-0.5">
-                    <span className="text-[9px] text-muted-foreground font-medium uppercase tracking-wider">
+                    <span className="text-[9px] text-muted-foreground font-semibold uppercase tracking-[0.2em]">
                       {selectedTrade.symbol.replace(/([A-Z]{3})([A-Z]{3,})/, '$1/$2')} &middot; {selectedTrade.side} &middot; {formatCurrency(investCents)}
                     </span>
                     <div className="flex items-baseline gap-2">
-                      <span className={`text-lg font-mono font-bold tabular-nums ${pnlPositive ? 'text-buy' : 'text-sell'}`}>
-                        {pnlPositive ? '+' : ''}{pnlDollars} USD
+                      <span className={`font-serif text-xl font-medium tabular-nums ${pnlPositive ? 'text-buy' : 'text-sell'}`}>
+                        {pnlPositive ? '+' : ''}{pnlDollars} <span className="text-xs text-muted-foreground font-sans font-normal ml-0.5">USD</span>
                       </span>
                       <span className={`text-[11px] font-mono font-semibold px-1.5 py-0.5 rounded tabular-nums ${
                         pnlPositive ? 'bg-buy/10 text-buy' : 'bg-sell/10 text-sell'

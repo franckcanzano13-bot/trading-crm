@@ -162,9 +162,9 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
     <div className="flex flex-col h-full no-select">
       {/* Header with close */}
       <div className="flex items-center justify-between px-4 py-3 border-b border-border/50">
-        <div>
-          <span className="text-sm font-semibold">{displaySymbol}</span>
-          {instrument?.display_name && <span className="text-xs text-muted-foreground ml-2">{instrument.display_name}</span>}
+        <div className="flex items-baseline gap-2">
+          <span className="font-serif text-lg leading-none tracking-tight">{displaySymbol}</span>
+          {instrument?.display_name && <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">{instrument.display_name}</span>}
         </div>
         {onClose && (
           <button onClick={onClose} className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-secondary/50 text-muted-foreground hover:text-foreground transition-colors">
@@ -182,22 +182,22 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
             <button
               onClick={() => setSide('SELL')}
               aria-pressed={side === 'SELL'}
-              className={`rounded-xl border px-3 py-2.5 text-left transition-colors ${
-                side === 'SELL' ? 'border-sell bg-sell/15' : 'border-border hover:border-sell/50'
+              className={`rounded-md border px-3 py-2.5 text-left transition-colors ${
+                side === 'SELL' ? 'border-sell bg-sell/10' : 'border-border hover:border-sell/50'
               }`}
             >
-              <div className={`text-xs font-semibold ${side === 'SELL' ? 'text-sell' : 'text-muted-foreground'}`}>{tr('Sell')}</div>
-              <div className="text-base font-semibold tabular text-sell">{price ? formatPrice(bid, decimals) : '—'}</div>
+              <div className={`text-[10px] font-semibold uppercase tracking-[0.2em] ${side === 'SELL' ? 'text-sell' : 'text-muted-foreground'}`}>{tr('Sell')}</div>
+              <div className="mt-0.5 font-serif text-[18px] leading-none tabular text-sell">{price ? formatPrice(bid, decimals) : '—'}</div>
             </button>
             <button
               onClick={() => setSide('BUY')}
               aria-pressed={side === 'BUY'}
-              className={`rounded-xl border px-3 py-2.5 text-right transition-colors ${
-                side === 'BUY' ? 'border-buy bg-buy/15' : 'border-border hover:border-buy/50'
+              className={`rounded-md border px-3 py-2.5 text-right transition-colors ${
+                side === 'BUY' ? 'border-buy bg-buy/10' : 'border-border hover:border-buy/50'
               }`}
             >
-              <div className={`text-xs font-semibold ${side === 'BUY' ? 'text-buy' : 'text-muted-foreground'}`}>{tr('Buy')}</div>
-              <div className="text-base font-semibold tabular text-buy">{price ? formatPrice(ask, decimals) : '—'}</div>
+              <div className={`text-[10px] font-semibold uppercase tracking-[0.2em] ${side === 'BUY' ? 'text-buy' : 'text-muted-foreground'}`}>{tr('Buy')}</div>
+              <div className="mt-0.5 font-serif text-[18px] leading-none tabular text-buy">{price ? formatPrice(ask, decimals) : '—'}</div>
             </button>
           </div>
 
@@ -208,12 +208,12 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
                 <div className="flex items-center justify-center gap-3">
                   <button
                     onClick={() => setInvestAmount(String(Math.max(10, amt - 50)))}
-                    className="w-10 h-10 flex items-center justify-center rounded-xl bg-secondary/30 hover:bg-secondary/50 text-lg font-bold transition-colors"
+                    className="w-10 h-10 flex items-center justify-center rounded-md bg-secondary/30 hover:bg-secondary/50 text-base font-medium transition-colors"
                   >
                     −
                   </button>
-                  <div className="flex items-center">
-                    <span className="text-xl font-bold text-muted-foreground mr-1">$</span>
+                  <div className="flex items-baseline">
+                    <span className="font-serif text-xl text-muted-foreground mr-1">$</span>
                     <input
                       type="number"
                       step="10"
@@ -221,17 +221,17 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
                       max="100000"
                       value={investAmount}
                       onChange={(e) => setInvestAmount(e.target.value)}
-                      className="w-28 bg-transparent text-2xl font-bold text-center font-mono text-foreground focus:outline-none"
+                      className="w-28 bg-transparent font-serif text-3xl leading-none tracking-tight text-center tabular text-foreground focus:outline-none"
                     />
                   </div>
                   <button
                     onClick={() => setInvestAmount(String(Math.min(100000, amt + 50)))}
-                    className="w-10 h-10 flex items-center justify-center rounded-xl bg-secondary/30 hover:bg-secondary/50 text-lg font-bold transition-colors"
+                    className="w-10 h-10 flex items-center justify-center rounded-md bg-secondary/30 hover:bg-secondary/50 text-base font-medium transition-colors"
                   >
                     +
                   </button>
                 </div>
-                <span className="text-[10px] text-muted-foreground mt-1 block">{tr('Investment Amount')}</span>
+                <span className="mt-2 block text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">{tr('Investment Amount')}</span>
               </div>
 
               {/* Quick amounts */}
@@ -264,7 +264,7 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
                 <div className="flex items-center justify-center gap-3">
                   <button
                     onClick={() => setVolume(String(Math.max(0.01, parseFloat(volume) - 0.01).toFixed(2)))}
-                    className="w-10 h-10 flex items-center justify-center rounded-xl bg-secondary/30 hover:bg-secondary/50 text-lg font-bold transition-colors"
+                    className="w-10 h-10 flex items-center justify-center rounded-md bg-secondary/30 hover:bg-secondary/50 text-base font-medium transition-colors"
                   >
                     −
                   </button>
@@ -275,16 +275,16 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
                     max="50"
                     value={volume}
                     onChange={(e) => setVolume(e.target.value)}
-                    className="w-28 bg-transparent text-2xl font-bold text-center font-mono text-foreground focus:outline-none"
+                    className="w-28 bg-transparent font-serif text-3xl leading-none tracking-tight text-center tabular text-foreground focus:outline-none"
                   />
                   <button
                     onClick={() => setVolume(String(Math.min(50, parseFloat(volume) + 0.01).toFixed(2)))}
-                    className="w-10 h-10 flex items-center justify-center rounded-xl bg-secondary/30 hover:bg-secondary/50 text-lg font-bold transition-colors"
+                    className="w-10 h-10 flex items-center justify-center rounded-md bg-secondary/30 hover:bg-secondary/50 text-base font-medium transition-colors"
                   >
                     +
                   </button>
                 </div>
-                <span className="text-[10px] text-muted-foreground mt-1 block">{tr('Lots')}</span>
+                <span className="mt-2 block text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">{tr('Lots')}</span>
               </div>
 
               {/* Quick volumes */}
@@ -314,7 +314,7 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
           )}
 
           {/* SL / TP buttons — side by side like Buy/Sell */}
-          <div className="flex rounded-xl p-1 gap-2">
+          <div className="flex rounded-md p-0 gap-2">
             <button
               onClick={() => {
                 setShowSL(!showSL);
@@ -322,9 +322,9 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
                   setStopLoss(formatPrice(side === 'BUY' ? bid * 0.99 : ask * 1.01, decimals));
                 }
               }}
-              className={`flex-1 py-2.5 rounded-xl text-xs font-bold transition-all border-2 ${
+              className={`flex-1 py-2.5 rounded-md text-[10px] font-semibold uppercase tracking-[0.18em] transition-colors border ${
                 showSL
-                  ? 'bg-sell text-white border-sell shadow-lg shadow-sell/20'
+                  ? 'bg-sell text-white border-sell'
                   : 'bg-sell/10 text-sell border-sell/30 hover:bg-sell/20'
               }`}
             >
@@ -337,9 +337,9 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
                   setTakeProfit(formatPrice(side === 'BUY' ? ask * 1.01 : bid * 0.99, decimals));
                 }
               }}
-              className={`flex-1 py-2.5 rounded-xl text-xs font-bold transition-all border-2 ${
+              className={`flex-1 py-2.5 rounded-md text-[10px] font-semibold uppercase tracking-[0.18em] transition-colors border ${
                 showTP
-                  ? 'bg-buy text-white border-buy shadow-lg shadow-buy/20'
+                  ? 'bg-buy text-white border-buy'
                   : 'bg-buy/10 text-buy border-buy/30 hover:bg-buy/20'
               }`}
             >
@@ -498,7 +498,7 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
         <button
           onClick={handleOrder}
           disabled={loading || (side === 'BUY' ? ask === 0 : bid === 0) || !!slError || !!tpError}
-          className={`w-full py-3 rounded-xl text-white font-bold text-sm transition-all disabled:opacity-40 active:scale-[0.98] ${
+          className={`w-full py-3 rounded-full text-white font-medium text-[13px] uppercase tracking-[0.18em] transition-all disabled:opacity-40 active:scale-[0.98] ${
             side === 'BUY'
               ? 'bg-buy hover:bg-buy/90'
               : 'bg-sell hover:bg-sell/90'

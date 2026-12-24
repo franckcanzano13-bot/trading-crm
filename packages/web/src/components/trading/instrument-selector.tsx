@@ -100,7 +100,7 @@ export function InstrumentSelector() {
             placeholder={tr('Search...')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full bg-secondary/30 rounded-lg text-xs pl-8 pr-3 py-1.5 text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-1 focus:ring-primary/30"
+            className="w-full bg-secondary/30 rounded-md text-xs pl-8 pr-3 py-1.5 text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-1 focus:ring-orange-500/40 focus:border-orange-500/40 border border-transparent transition-colors"
           />
         </div>
       </div>
@@ -120,7 +120,7 @@ export function InstrumentSelector() {
       </div>
 
       {/* Column headers */}
-      <div className="flex items-center px-3 py-1 text-[9px] text-muted-foreground uppercase tracking-wider border-b border-border/50">
+      <div className="flex items-center px-3 py-1.5 text-[9px] font-semibold text-muted-foreground uppercase tracking-[0.22em] border-b border-border/50">
         <span className="flex-1">{tr('Instrument')}</span>
         <span className="w-12 text-center">{tr('Chart')}</span>
         <span className="w-16 text-right">{tr('Price')}</span>
@@ -146,12 +146,12 @@ export function InstrumentSelector() {
             >
               {/* Name + change */}
               <div className="flex-1 min-w-0 text-left">
-                <div className={`text-xs font-semibold truncate ${isSelected ? 'text-primary' : 'text-foreground'}`}>
+                <div className={`font-serif text-[14px] leading-tight tracking-tight truncate ${isSelected ? 'text-primary' : 'text-foreground'}`}>
                   {inst.display_name}
                 </div>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-[9px] text-muted-foreground">{inst.symbol}</span>
-                  <span className={`text-[9px] font-semibold ${change >= 0 ? 'text-buy' : 'text-sell'}`}>
+                <div className="mt-0.5 flex items-center gap-1.5">
+                  <span className="text-[9px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">{inst.symbol}</span>
+                  <span className={`text-[9px] font-semibold tabular-nums ${change >= 0 ? 'text-buy' : 'text-sell'}`}>
                     {change >= 0 ? '+' : ''}{(change * 100).toFixed(2)}%
                   </span>
                 </div>
@@ -182,7 +182,7 @@ export function InstrumentSelector() {
 
       {/* Footer count */}
       <div className="px-3 py-1.5 border-t border-border text-center">
-        <span className="text-[9px] text-muted-foreground">{instruments.length} instruments</span>
+        <span className="text-[9px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">{instruments.length} instruments</span>
       </div>
     </div>
   );
@@ -192,8 +192,8 @@ function FilterPill({ active, onClick, children }: { active: boolean; onClick: (
   return (
     <button
       onClick={onClick}
-      className={`px-2 py-0.5 text-[10px] rounded font-medium transition-all ${
-        active ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:text-foreground'
+      className={`px-2.5 py-0.5 text-[10px] rounded-full font-semibold uppercase tracking-[0.14em] transition-colors ${
+        active ? 'bg-orange-600/10 text-orange-600' : 'text-muted-foreground hover:text-foreground'
       }`}
     >
       {children}

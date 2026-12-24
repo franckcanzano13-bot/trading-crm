@@ -31,10 +31,10 @@ export function TradingTopBar() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           onBlur={() => setTimeout(() => setSearch(''), 200)}
-          className="w-full bg-secondary/60 rounded-xl text-sm pl-9 pr-3 py-1.5 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary/40 border border-border"
+          className="w-full bg-secondary/40 rounded-md text-sm pl-9 pr-3 py-1.5 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-orange-500/50 focus:border-orange-500/40 border border-border transition-colors"
         />
         {searchResults.length > 0 && (
-          <div className="absolute top-full left-0 right-0 mt-1 bg-card border border-border rounded-xl z-50 overflow-hidden">
+          <div className="absolute top-full left-0 right-0 mt-1 bg-card border border-border rounded-md z-50 overflow-hidden shadow-sm">
             {searchResults.map((inst) => (
               <button
                 key={inst.symbol}
@@ -44,8 +44,8 @@ export function TradingTopBar() {
                 }}
                 className="w-full flex items-center justify-between gap-2 px-3 py-2 hover:bg-secondary transition-colors text-left"
               >
-                <span className="text-sm font-medium">{inst.display_name}</span>
-                <span className="text-xs text-muted-foreground">{inst.symbol}</span>
+                <span className="font-serif text-[15px] tracking-tight">{inst.display_name}</span>
+                <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">{inst.symbol}</span>
               </button>
             ))}
           </div>
@@ -54,7 +54,7 @@ export function TradingTopBar() {
 
       <div className="flex-1" />
 
-      <div className="flex items-center gap-2 text-xs text-muted-foreground" title={tr('Live prices')}>
+      <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.22em] text-muted-foreground" title={tr('Live prices')}>
         <span className="w-1.5 h-1.5 rounded-full bg-buy pulse-live" />
         {tr('Live prices')}
       </div>

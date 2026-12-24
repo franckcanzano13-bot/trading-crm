@@ -399,7 +399,7 @@ export function TradingBottomBar({ simulations }: Props) {
   if (positions.length === 0) {
     return (
       <div className="h-10 bg-card border-t border-border flex items-center justify-center px-4 shrink-0 no-select">
-        <span className="text-[11px] text-muted-foreground">{tr('No open positions')}</span>
+        <span className="text-[10px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">{tr('No open positions')}</span>
       </div>
     );
   }
@@ -407,25 +407,29 @@ export function TradingBottomBar({ simulations }: Props) {
   return (
     <div className="bg-card border-t border-border shrink-0 no-select">
       {/* Header row */}
-      <div className="h-8 flex items-center justify-between px-4 border-b border-border/50 bg-secondary/5">
-        <div className="flex items-center gap-4">
-          <span className="text-[11px] font-semibold">
-            <span className="text-muted-foreground">{tr('Positions:')}</span> {positions.length}
+      <div className="h-9 flex items-center justify-between px-4 border-b border-border/50 bg-secondary/5">
+        <div className="flex items-baseline gap-5">
+          <span className="text-[10px] font-semibold uppercase tracking-[0.22em]">
+            <span className="text-muted-foreground">{tr('Positions')}</span>
+            <span className="ml-2 font-serif text-base tracking-tight normal-case text-foreground">{positions.length}</span>
           </span>
-          <span className={`text-[11px] font-mono font-bold ${totalPnl >= 0 ? 'text-buy' : 'text-sell'}`}>
-            {tr('P&L')} : {totalPnl >= 0 ? '+' : ''}{(totalPnl / 100).toFixed(2)} USD
+          <span className="text-[10px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">
+            {tr('P&L')}
+            <span className={`ml-2 font-serif text-base tracking-tight normal-case tabular-nums ${totalPnl >= 0 ? 'text-buy' : 'text-sell'}`}>
+              {totalPnl >= 0 ? '+' : ''}{(totalPnl / 100).toFixed(2)} <span className="text-[10px] text-muted-foreground font-sans">USD</span>
+            </span>
           </span>
         </div>
         <button
           onClick={handleCloseAll}
-          className="text-[10px] px-2.5 py-0.5 rounded-md bg-sell/10 text-sell hover:bg-sell/20 font-medium transition-colors"
+          className="text-[10px] font-semibold uppercase tracking-[0.18em] px-3 py-1 rounded-full bg-sell/10 text-sell hover:bg-sell/20 transition-colors"
         >
           {tr('Close All')}
         </button>
       </div>
 
       {/* Column headers */}
-      <div className="flex items-center px-4 py-1.5 text-[11px] text-muted-foreground font-medium border-b border-border">
+      <div className="flex items-center px-4 py-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground border-b border-border">
         <span className="w-16">{tr('Side')}</span>
         <span className="w-24">{tr('Symbol')}</span>
         <span className="w-[100px]">{tr('Chart')}</span>

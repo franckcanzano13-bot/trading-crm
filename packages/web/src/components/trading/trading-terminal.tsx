@@ -96,10 +96,10 @@ export function TradingTerminal() {
             <button
               key={p.key}
               onClick={() => setMobilePane(p.key)}
-              className={`shrink-0 px-3.5 py-1.5 rounded-full text-[10px] font-semibold uppercase tracking-[0.2em] transition-colors ${
+              className={`shrink-0 px-3.5 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-[0.2em] transition-colors ${
                 mobilePane === p.key
                   ? 'bg-orange-500/15 text-orange-600 ring-1 ring-orange-500/30'
-                  : 'text-muted-foreground hover:text-foreground'
+                  : 'text-foreground/70 hover:text-foreground'
               }`}
             >
               {p.label}
@@ -122,9 +122,9 @@ export function TradingTerminal() {
             {/* Chart toolbar row 1: Symbol + Timeframes + Live */}
             <div className="min-h-12 flex items-center px-3 md:px-4 border-b border-border bg-card gap-3 md:gap-4 shrink-0 no-select overflow-x-auto scrollbar-none">
               <div className="flex items-baseline gap-2.5 min-w-0 shrink-0">
-                <span className="font-serif text-[17px] md:text-[19px] leading-none tracking-tight text-foreground">{displaySymbol}</span>
+                <span className="font-serif text-[17px] md:text-[19px] font-medium leading-none tracking-tight text-foreground">{displaySymbol}</span>
                 {instrument && (
-                  <span className="hidden sm:inline text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground truncate">{instrument.display_name}</span>
+                  <span className="hidden sm:inline text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70 truncate">{instrument.display_name}</span>
                 )}
               </div>
 
@@ -189,7 +189,7 @@ export function TradingTerminal() {
             </div>
 
             {/* Chart toolbar row 2: Chart Type + Indicators + Tools + Multiscreen + Cleaning + 1-Click */}
-            <div className="h-10 flex items-center px-3 border-b border-border bg-background shrink-0 no-select overflow-hidden">
+            <div className="h-10 flex items-center px-3 border-b border-border bg-background shrink-0 no-select">
               <ChartToolbar />
             </div>
 

@@ -27,7 +27,7 @@ function getChartColors(theme: string) {
   if (theme === 'dark') {
     return { bg: '#0c1220', text: '#78716c', grid: '#151e2e', border: '#1e293b', crosshair: '#ea580c' };
   }
-  return { bg: '#f7f3ee', text: '#78716c', grid: '#ece5dc', border: '#d6cbbb', crosshair: '#ea580c' };
+  return { bg: '#f7f3ee', text: '#44403c', grid: '#d6cbbb', border: '#a8a29e', crosshair: '#ea580c' };
 }
 
 const TF_SECONDS: Record<string, number> = { '1s': 1, '1m': 60, '5m': 300, '15m': 900, '1h': 3600, '4h': 14400, '1d': 86400 };
@@ -186,7 +186,7 @@ export function TradingChart({ symbol, timeframe, openPrice, stopLoss, takeProfi
       mainSeries = chart.addCandlestickSeries({
         upColor: '#22c55e', downColor: '#ef4444',
         borderDownColor: '#ef4444', borderUpColor: '#22c55e',
-        wickDownColor: '#ef444480', wickUpColor: '#22c55e80',
+        wickDownColor: '#ef4444', wickUpColor: '#22c55e',
       });
     }
 

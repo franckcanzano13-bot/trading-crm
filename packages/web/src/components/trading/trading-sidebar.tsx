@@ -116,7 +116,7 @@ export function TradingSidebar() {
               </span>
             )}
             <SidebarIcon name={item.icon} />
-            <span className="text-[9px] leading-none font-medium">{item.label}</span>
+            <span className="text-[10px] leading-none font-semibold">{item.label}</span>
           </button>
         );
       })}

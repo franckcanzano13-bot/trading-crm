@@ -1,5 +1,5 @@
 'use client';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { TradingChart } from '@/components/charts/trading-chart';
 import { ChartToolbar } from '@/components/charts/chart-toolbar';
 import { OrderPanel } from '@/components/trading/order-panel';
@@ -14,11 +14,15 @@ import { usePriceWebSocket } from '@/hooks/use-websocket';
 import { useTradeSimulation } from '@/hooks/use-trade-simulation';
 import { tradingApi, authApi } from '@/lib/api';
 import { formatPrice, formatCurrency } from '@/lib/utils';
+import { tr } from '@/lib/tr';
 
 const TIMEFRAMES = ['1s', '1m', '5m', '15m', '1h', '4h', '1d'] as const;
 
+type MobilePane = 'markets' | 'chart' | 'order';
+
 export function TradingTerminal() {
-  const { token, tenantId, isDealerManaged, executionMode } = useAuthStore();
+  const [mobilePane, setMobilePane] = useState<MobilePane>('chart');
+  const { token, tenantId, executionMode } = useAuthStore();
   const selectedSymbol = useTradingStore((s) => s.selectedSymbol);
   const selectedTimeframe = useTradingStore((s) => s.selectedTimeframe);
   const setSelectedTimeframe = useTradingStore((s) => s.setSelectedTimeframe);
@@ -79,23 +83,48 @@ export function TradingTerminal() {
     <div className="h-screen flex overflow-hidden bg-background">
       <TradingSidebar />
 
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 pb-[calc(56px+env(safe-area-inset-bottom))] md:pb-0">
         <TradingTopBar />
 
-        <div className="flex-1 flex overflow-hidden">
+        {/* Mobile pane switcher — hidden on md+ */}
+        <div className="md:hidden flex items-center gap-1.5 px-3 py-2 border-b border-border bg-card shrink-0 overflow-x-auto scrollbar-none">
+          {([
+            { key: 'markets', label: tr('Marchés') },
+            { key: 'chart', label: tr('Graphique') },
+            { key: 'order', label: tr('Ordre') },
+          ] as const).map((p) => (
+            <button
+              key={p.key}
+              onClick={() => setMobilePane(p.key)}
+              className={`shrink-0 px-3.5 py-1.5 rounded-full text-[10px] font-semibold uppercase tracking-[0.2em] transition-colors ${
+                mobilePane === p.key
+                  ? 'bg-orange-500/15 text-orange-600 ring-1 ring-orange-500/30'
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
           {/* Watchlist */}
-          <div className="w-[248px] flex flex-col border-r border-border bg-card shrink-0">
+          <div className={`md:w-[248px] md:flex md:flex-col border-r border-border bg-card shrink-0 ${
+            mobilePane === 'markets' ? 'flex flex-col flex-1 min-h-0' : 'hidden md:flex'
+          }`}>
             <InstrumentSelector />
           </div>
 
           {/* Chart area */}
-          <div className="flex-1 flex flex-col min-w-0">
+          <div className={`md:flex-1 md:flex md:flex-col min-w-0 ${
+            mobilePane === 'chart' ? 'flex flex-col flex-1 min-h-0' : 'hidden md:flex'
+          }`}>
             {/* Chart toolbar row 1: Symbol + Timeframes + Live */}
-            <div className="h-12 flex items-center px-4 border-b border-border bg-card gap-4 shrink-0 no-select">
-              <div className="flex items-baseline gap-2.5 min-w-0">
-                <span className="font-serif text-[19px] leading-none tracking-tight text-foreground">{displaySymbol}</span>
+            <div className="min-h-12 flex items-center px-3 md:px-4 border-b border-border bg-card gap-3 md:gap-4 shrink-0 no-select overflow-x-auto scrollbar-none">
+              <div className="flex items-baseline gap-2.5 min-w-0 shrink-0">
+                <span className="font-serif text-[17px] md:text-[19px] leading-none tracking-tight text-foreground">{displaySymbol}</span>
                 {instrument && (
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">{instrument.display_name}</span>
+                  <span className="hidden sm:inline text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground truncate">{instrument.display_name}</span>
                 )}
               </div>
 
@@ -114,10 +143,10 @@ export function TradingTerminal() {
                 </div>
               )}
 
-              <div className="w-px h-5 bg-border/50" />
+              <div className="hidden sm:block w-px h-5 bg-border/50" />
 
               {/* Timeframes */}
-              <div className="flex items-center gap-0.5">
+              <div className="flex items-center gap-0.5 shrink-0">
                 {TIMEFRAMES.map((tf) => (
                   <button
                     key={tf}
@@ -133,7 +162,7 @@ export function TradingTerminal() {
                 ))}
               </div>
 
-              <div className="flex-1" />
+              <div className="flex-1 min-w-2" />
 
               {positions.length > 0 && (() => {
                 const openTotal = positions.reduce((sum, pos) => {
@@ -146,7 +175,7 @@ export function TradingTerminal() {
                 }, 0);
                 const pos = openTotal >= 0;
                 return (
-                  <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-orange-500/10 ring-1 ring-orange-500/30">
+                  <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-orange-500/10 ring-1 ring-orange-500/30 shrink-0">
                     <span className="h-1.5 w-1.5 rounded-full bg-orange-500 animate-pulse" />
                     <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-orange-600">
                       {positions.length} {positions.length > 1 ? 'positions' : 'position'}
@@ -165,7 +194,7 @@ export function TradingTerminal() {
             </div>
 
             {/* Chart area with optional P&L overlay */}
-            <div className="flex-1 min-h-0 relative">
+            <div className="flex-1 min-h-[55vh] md:min-h-0 relative">
               <TradingChart
                 symbol={selectedSymbol}
                 timeframe={selectedTimeframe}
@@ -199,7 +228,9 @@ export function TradingTerminal() {
           </div>
 
           {/* Order panel */}
-          <div className="w-[288px] flex flex-col border-l border-border bg-card shrink-0">
+          <div className={`md:w-[288px] md:flex md:flex-col border-l border-border bg-card shrink-0 ${
+            mobilePane === 'order' ? 'flex flex-col flex-1 min-h-0' : 'hidden md:flex'
+          }`}>
             <OrderPanel />
           </div>
         </div>

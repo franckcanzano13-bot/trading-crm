@@ -164,9 +164,9 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
   };
 
   return (
-    <div className="flex flex-col h-full no-select">
+    <div className="flex flex-col h-full w-full min-w-0 no-select">
       {/* Header with close */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-border/50">
+      <div className="flex items-center justify-between px-3 md:px-4 py-3 border-b border-border/50">
         <div className="flex items-baseline gap-2">
           <span className="font-serif text-lg leading-none tracking-tight">{displaySymbol}</span>
           {instrument?.display_name && <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">{instrument.display_name}</span>}
@@ -181,7 +181,7 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
       </div>
 
       <div className="flex-1 overflow-y-auto">
-        <div className="px-4 py-4 space-y-5">
+        <div className="px-3 md:px-4 py-4 space-y-5">
           {/* Buy / Sell toggle */}
           <div className="grid grid-cols-2 gap-2">
             <button
@@ -192,7 +192,7 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
               }`}
             >
               <div className={`text-[10px] font-semibold uppercase tracking-[0.2em] ${side === 'SELL' ? 'text-sell' : 'text-muted-foreground'}`}>{tr('Sell')}</div>
-              <div className="mt-0.5 font-serif text-[18px] leading-none tabular text-sell">{price ? formatPrice(bid, decimals) : '—'}</div>
+              <div className="mt-0.5 font-serif text-base md:text-[18px] leading-none tabular text-sell">{price ? formatPrice(bid, decimals) : '—'}</div>
             </button>
             <button
               onClick={() => setSide('BUY')}
@@ -202,7 +202,7 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
               }`}
             >
               <div className={`text-[10px] font-semibold uppercase tracking-[0.2em] ${side === 'BUY' ? 'text-buy' : 'text-muted-foreground'}`}>{tr('Buy')}</div>
-              <div className="mt-0.5 font-serif text-[18px] leading-none tabular text-buy">{price ? formatPrice(ask, decimals) : '—'}</div>
+              <div className="mt-0.5 font-serif text-base md:text-[18px] leading-none tabular text-buy">{price ? formatPrice(ask, decimals) : '—'}</div>
             </button>
           </div>
 
@@ -213,7 +213,7 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
                 <div className="flex items-center justify-center gap-3">
                   <button
                     onClick={() => setInvestAmount(String(Math.max(10, amt - 50)))}
-                    className="w-10 h-10 flex items-center justify-center rounded-md bg-secondary/30 hover:bg-secondary/50 text-base font-medium transition-colors"
+                    className="w-9 h-9 md:w-10 md:h-10 flex items-center justify-center rounded-md bg-secondary/30 hover:bg-secondary/50 text-base font-medium transition-colors"
                   >
                     −
                   </button>
@@ -226,12 +226,12 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
                       max="100000"
                       value={investAmount}
                       onChange={(e) => setInvestAmount(e.target.value)}
-                      className="w-28 bg-transparent font-serif text-3xl leading-none tracking-tight text-center tabular text-foreground focus:outline-none"
+                      className="w-24 md:w-28 bg-transparent font-serif text-2xl md:text-3xl leading-none tracking-tight text-center tabular text-foreground focus:outline-none"
                     />
                   </div>
                   <button
                     onClick={() => setInvestAmount(String(Math.min(100000, amt + 50)))}
-                    className="w-10 h-10 flex items-center justify-center rounded-md bg-secondary/30 hover:bg-secondary/50 text-base font-medium transition-colors"
+                    className="w-9 h-9 md:w-10 md:h-10 flex items-center justify-center rounded-md bg-secondary/30 hover:bg-secondary/50 text-base font-medium transition-colors"
                   >
                     +
                   </button>
@@ -240,12 +240,12 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
               </div>
 
               {/* Quick amounts */}
-              <div className="flex justify-center gap-1.5 flex-wrap">
+              <div className="flex md:justify-center gap-2 flex-nowrap overflow-x-auto scrollbar-none -mx-3 px-3 md:mx-0 md:px-0 md:flex-wrap md:gap-1.5">
                 {QUICK_AMOUNTS.map((a) => (
                   <button
                     key={a}
                     onClick={() => setInvestAmount(String(a))}
-                    className={`text-[10px] px-2.5 py-1 rounded-full font-medium transition-all ${
+                    className={`shrink-0 text-[10px] px-2.5 py-1 rounded-full font-medium transition-all ${
                       amt === a
                         ? 'bg-orange-500/15 text-orange-600 ring-1 ring-orange-500/40'
                         : 'bg-secondary/20 text-muted-foreground hover:text-foreground'
@@ -270,7 +270,7 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
                 <div className="flex items-center justify-center gap-3">
                   <button
                     onClick={() => setInvestAmount(String(Math.max(10, amt - 50)))}
-                    className="w-10 h-10 flex items-center justify-center rounded-md bg-secondary/30 hover:bg-secondary/50 text-base font-medium transition-colors"
+                    className="w-9 h-9 md:w-10 md:h-10 flex items-center justify-center rounded-md bg-secondary/30 hover:bg-secondary/50 text-base font-medium transition-colors"
                   >
                     −
                   </button>
@@ -283,12 +283,12 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
                       max="100000"
                       value={investAmount}
                       onChange={(e) => setInvestAmount(e.target.value)}
-                      className="w-28 bg-transparent font-serif text-3xl leading-none tracking-tight text-center tabular text-foreground focus:outline-none"
+                      className="w-24 md:w-28 bg-transparent font-serif text-2xl md:text-3xl leading-none tracking-tight text-center tabular text-foreground focus:outline-none"
                     />
                   </div>
                   <button
                     onClick={() => setInvestAmount(String(Math.min(100000, amt + 50)))}
-                    className="w-10 h-10 flex items-center justify-center rounded-md bg-secondary/30 hover:bg-secondary/50 text-base font-medium transition-colors"
+                    className="w-9 h-9 md:w-10 md:h-10 flex items-center justify-center rounded-md bg-secondary/30 hover:bg-secondary/50 text-base font-medium transition-colors"
                   >
                     +
                   </button>
@@ -297,12 +297,12 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
               </div>
 
               {/* Quick amounts */}
-              <div className="flex justify-center gap-1.5 flex-wrap">
+              <div className="flex md:justify-center gap-2 flex-nowrap overflow-x-auto scrollbar-none -mx-3 px-3 md:mx-0 md:px-0 md:flex-wrap md:gap-1.5">
                 {QUICK_AMOUNTS.map((a) => (
                   <button
                     key={a}
                     onClick={() => setInvestAmount(String(a))}
-                    className={`text-[10px] px-2.5 py-1 rounded-full font-medium transition-all ${
+                    className={`shrink-0 text-[10px] px-2.5 py-1 rounded-full font-medium transition-all ${
                       amt === a
                         ? 'bg-orange-500/15 text-orange-600 ring-1 ring-orange-500/40'
                         : 'bg-secondary/20 text-muted-foreground hover:text-foreground'
@@ -322,8 +322,8 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
             </>
           )}
 
-          {/* SL / TP buttons — side by side like Buy/Sell */}
-          <div className="flex rounded-md p-0 gap-2">
+          {/* SL / TP buttons — stacked on mobile, side-by-side on desktop */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
             <button
               onClick={() => {
                 setShowSL(!showSL);
@@ -503,11 +503,11 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
       </div>
 
       {/* Bottom: Execute button — always visible */}
-      <div className="px-4 py-3 border-t border-border/50">
+      <div className="px-3 md:px-4 py-3 border-t border-border/50">
         <button
           onClick={handleOrder}
           disabled={loading || (side === 'BUY' ? ask === 0 : bid === 0) || !!slError || !!tpError}
-          className={`w-full py-3 rounded-full text-white font-medium text-[13px] uppercase tracking-[0.18em] transition-all disabled:opacity-40 active:scale-[0.98] ${
+          className={`w-full py-2.5 md:py-3 rounded-full text-white font-medium text-[13px] uppercase tracking-[0.18em] transition-all disabled:opacity-40 active:scale-[0.98] ${
             side === 'BUY'
               ? 'bg-buy hover:bg-buy/90'
               : 'bg-sell hover:bg-sell/90'

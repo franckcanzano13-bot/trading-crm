@@ -11,7 +11,12 @@ import { useTradingStore } from '@/stores/trading-store';
 /**
  * Terminal navigation rail (17 Dec 2026): icons with a short label, so the
  * chart gets the width. Language, theme and sign-out sit at the bottom.
+ *
+ * Mobile (24 Dec 2026): the rail hides below `md:` and a fixed bottom tab bar
+ * replaces it with 5 icon-only destinations. Content scrolls under it.
  */
+export const MOBILE_BOTTOM_NAV_HEIGHT = 56;
+
 const RAIL_ITEMS = [
   { key: 'trade', get label() { return tr('Trade'); }, icon: 'trending', page: 'trade' as const },
   { key: 'dashboard', get label() { return tr('Portfolio'); }, icon: 'briefcase', page: 'dashboard' as const },
@@ -31,7 +36,8 @@ export function TradingSidebar() {
   const positionsCount = useTradingStore((s) => s.positions.length);
 
   return (
-    <nav className="relative w-[72px] surface-sidebar flex flex-col items-center shrink-0 no-select sidebar-border border-r" aria-label={tr('Trading Platform')}>
+    <>
+    <nav className="relative w-[72px] surface-sidebar hidden md:flex flex-col items-center shrink-0 no-select sidebar-border border-r" aria-label={tr('Trading Platform')}>
       <span className="absolute inset-x-0 top-0 h-[2px] bg-orange-500" />
       <button onClick={() => setPage('dashboard')} className="mt-4 mb-2 rounded-md p-1 sidebar-hover transition-colors" title={tr('Portfolio')}>
         <BrandMark size="md" />
@@ -84,6 +90,38 @@ export function TradingSidebar() {
         </div>
       </div>
     </nav>
+
+    {/* Mobile bottom tab bar (below md) — matches the rail's active states and badge. */}
+    <nav
+      className="md:hidden fixed inset-x-0 bottom-0 z-40 surface-sidebar sidebar-border border-t flex items-stretch justify-around px-1 no-select"
+      style={{ height: MOBILE_BOTTOM_NAV_HEIGHT, paddingBottom: 'env(safe-area-inset-bottom)' }}
+      aria-label={tr('Trading Platform')}
+    >
+      {RAIL_ITEMS.filter((item) => isClientPageAvailable(item.page)).slice(0, 5).map((item) => {
+        const active = currentPage === item.page;
+        const showBadge = item.page === 'trade' && positionsCount > 0;
+        return (
+          <button
+            key={item.key}
+            onClick={() => setPage(item.page)}
+            aria-current={active ? 'page' : undefined}
+            aria-label={item.label}
+            className={`relative flex-1 flex flex-col items-center justify-center gap-0.5 rounded-lg my-1 mx-0.5 transition-colors ${
+              active ? 'bg-orange-500/20 text-orange-500' : 'sidebar-muted sidebar-hover'
+            }`}
+          >
+            {showBadge && (
+              <span className="absolute top-1 right-1/2 translate-x-4 min-w-[16px] h-[16px] px-1 flex items-center justify-center rounded-full bg-orange-500 text-[9px] font-bold text-white leading-none tabular-nums">
+                {positionsCount}
+              </span>
+            )}
+            <SidebarIcon name={item.icon} />
+            <span className="text-[9px] leading-none font-medium">{item.label}</span>
+          </button>
+        );
+      })}
+    </nav>
+    </>
   );
 }
 

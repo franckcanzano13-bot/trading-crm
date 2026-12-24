@@ -116,8 +116,8 @@ export function InstrumentSelector() {
         </div>
       </div>
 
-      {/* Category filters */}
-      <div className="flex gap-1 px-3 pb-2 flex-wrap">
+      {/* Category filters — single-row horizontal scroll on mobile, wrap on desktop */}
+      <div className="flex gap-1 px-3 pb-2 flex-nowrap md:flex-wrap overflow-x-auto md:overflow-visible scrollbar-none">
         <FilterPill active={!activeCategory} onClick={() => setActiveCategory(null)} category={null}>{tr('All')}</FilterPill>
         {Object.keys(categories).map((cat) => (
           <FilterPill
@@ -207,7 +207,7 @@ function FilterPill({ active, onClick, category, children }: { active: boolean; 
   return (
     <button
       onClick={onClick}
-      className={`px-2.5 py-0.5 text-[10px] rounded-full font-semibold uppercase tracking-[0.14em] transition-colors ${
+      className={`shrink-0 whitespace-nowrap px-2.5 py-0.5 text-[10px] rounded-full font-semibold uppercase tracking-[0.14em] transition-colors ${
         active ? activeClass : idleClass
       }`}
     >

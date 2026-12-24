@@ -150,16 +150,22 @@ export function TradingChart({ symbol, timeframe, openPrice, stopLoss, takeProfi
     if (!containerRef.current) return;
     const colors = getChartColors(theme);
     let cancelled = false;
+    const isMobile = typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches;
+    const fontSize = isMobile ? 9 : 12;
 
     const chart = createChart(containerRef.current, {
-      layout: { background: { color: colors.bg }, textColor: colors.text },
+      layout: { background: { color: colors.bg }, textColor: colors.text, fontSize },
       grid: { vertLines: { color: colors.grid }, horzLines: { color: colors.grid } },
       crosshair: {
         mode: 0,
         vertLine: { color: colors.crosshair, width: 1, style: 2, labelBackgroundColor: colors.crosshair },
         horzLine: { color: colors.crosshair, width: 1, style: 2, labelBackgroundColor: colors.crosshair },
       },
-      rightPriceScale: { borderColor: colors.border, scaleMargins: { top: 0.1, bottom: 0.1 } },
+      rightPriceScale: {
+        borderColor: colors.border,
+        scaleMargins: { top: 0.1, bottom: 0.1 },
+        minimumWidth: isMobile ? 48 : 0,
+      },
       timeScale: { borderColor: colors.border, timeVisible: true, secondsVisible: true },
       width: containerRef.current.clientWidth,
       height: containerRef.current.clientHeight,
@@ -300,9 +306,18 @@ export function TradingChart({ symbol, timeframe, openPrice, stopLoss, takeProfi
     });
     resizeObserver.observe(containerRef.current);
 
+    // Orientation change: force a re-measure after the viewport settles.
+    const handleOrientation = () => {
+      if (!containerRef.current) return;
+      const { clientWidth, clientHeight } = containerRef.current;
+      chart.applyOptions({ width: clientWidth, height: clientHeight });
+    };
+    window.addEventListener('orientationchange', handleOrientation);
+
     return () => {
       cancelled = true;
       resizeObserver.disconnect();
+      window.removeEventListener('orientationchange', handleOrientation);
       chart.remove();
     };
   }, [symbol, timeframe, chartType, activeIndicators, getPrice, theme]);

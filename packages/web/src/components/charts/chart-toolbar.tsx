@@ -94,8 +94,8 @@ export function ChartToolbar() {
       <div ref={chartTypeDD.ref} className="relative">
         <button
           onClick={() => chartTypeDD.setOpen(!chartTypeDD.open)}
-          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors ${
-            chartTypeDD.open ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:text-foreground hover:bg-secondary/30'
+          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors ${
+            chartTypeDD.open ? 'bg-primary/10 text-primary' : 'text-foreground/80 hover:text-foreground hover:bg-secondary/30'
           }`}
         >
           {currentChartType.icon}
@@ -127,8 +127,8 @@ export function ChartToolbar() {
       <div ref={indicatorsDD.ref} className="relative">
         <button
           onClick={() => indicatorsDD.setOpen(!indicatorsDD.open)}
-          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors ${
-            indicatorsDD.open || activeIndicators.length > 0 ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:text-foreground hover:bg-secondary/30'
+          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors ${
+            indicatorsDD.open || activeIndicators.length > 0 ? 'bg-primary/10 text-primary' : 'text-foreground/80 hover:text-foreground hover:bg-secondary/30'
           }`}
         >
           <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
@@ -189,8 +189,8 @@ export function ChartToolbar() {
       <div ref={toolsDD.ref} className="relative">
         <button
           onClick={() => toolsDD.setOpen(!toolsDD.open)}
-          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors ${
-            toolsDD.open ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:text-foreground hover:bg-secondary/30'
+          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors ${
+            toolsDD.open ? 'bg-primary/10 text-primary' : 'text-foreground/80 hover:text-foreground hover:bg-secondary/30'
           }`}
         >
           <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
@@ -225,8 +225,8 @@ export function ChartToolbar() {
       <div ref={layoutDD.ref} className="relative">
         <button title={tr('Multiscreen')} aria-label={tr('Multiscreen')}
           onClick={() => layoutDD.setOpen(!layoutDD.open)}
-          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors ${
-            layoutDD.open ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:text-foreground hover:bg-secondary/30'
+          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors ${
+            layoutDD.open ? 'bg-primary/10 text-primary' : 'text-foreground/80 hover:text-foreground hover:bg-secondary/30'
           }`}
         >
           <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
@@ -259,7 +259,7 @@ export function ChartToolbar() {
       {/* Cleaning */}
       <button title={tr('Cleaning')} aria-label={tr('Cleaning')}
         onClick={() => { clearIndicators(); }}
-        className="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium text-muted-foreground hover:text-foreground hover:bg-secondary/30 transition-colors"
+        className="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium text-foreground/80 hover:text-foreground hover:bg-secondary/30 transition-colors"
       >
         <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
           <path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -272,8 +272,8 @@ export function ChartToolbar() {
       {/* 1-Click Trading */}
       <button
         onClick={() => setOneClickTrading(!oneClickTrading)}
-        className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors ${
-          oneClickTrading ? 'bg-buy/15 text-buy' : 'text-muted-foreground hover:text-foreground hover:bg-secondary/30'
+        className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors ${
+          oneClickTrading ? 'bg-buy/15 text-buy' : 'text-foreground/80 hover:text-foreground hover:bg-secondary/30'
         }`}
       >
         <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>

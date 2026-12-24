@@ -169,7 +169,7 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
       <div className="flex items-center justify-between px-3 md:px-4 py-3 border-b border-border/50">
         <div className="flex items-baseline gap-2">
           <span className="font-serif text-lg leading-none tracking-tight">{displaySymbol}</span>
-          {instrument?.display_name && <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">{instrument.display_name}</span>}
+          {instrument?.display_name && <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">{instrument.display_name}</span>}
         </div>
         {onClose && (
           <button onClick={onClose} className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-secondary/50 text-muted-foreground hover:text-foreground transition-colors">
@@ -191,7 +191,7 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
                 side === 'SELL' ? 'border-sell bg-sell/10' : 'border-border hover:border-sell/50'
               }`}
             >
-              <div className={`text-[10px] font-semibold uppercase tracking-[0.2em] ${side === 'SELL' ? 'text-sell' : 'text-muted-foreground'}`}>{tr('Sell')}</div>
+              <div className={`text-[10px] font-bold uppercase tracking-[0.2em] ${side === 'SELL' ? 'text-sell' : 'text-muted-foreground'}`}>{tr('Sell')}</div>
               <div className="mt-0.5 font-serif text-base md:text-[18px] leading-none tabular text-sell">{price ? formatPrice(bid, decimals) : '—'}</div>
             </button>
             <button
@@ -201,7 +201,7 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
                 side === 'BUY' ? 'border-buy bg-buy/10' : 'border-border hover:border-buy/50'
               }`}
             >
-              <div className={`text-[10px] font-semibold uppercase tracking-[0.2em] ${side === 'BUY' ? 'text-buy' : 'text-muted-foreground'}`}>{tr('Buy')}</div>
+              <div className={`text-[10px] font-bold uppercase tracking-[0.2em] ${side === 'BUY' ? 'text-buy' : 'text-muted-foreground'}`}>{tr('Buy')}</div>
               <div className="mt-0.5 font-serif text-base md:text-[18px] leading-none tabular text-buy">{price ? formatPrice(ask, decimals) : '—'}</div>
             </button>
           </div>
@@ -236,7 +236,7 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
                     +
                   </button>
                 </div>
-                <span className="mt-2 block text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">{tr('Investment Amount')}</span>
+                <span className="mt-2 block text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">{tr('Investment Amount')}</span>
               </div>
 
               {/* Quick amounts */}
@@ -293,7 +293,7 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
                     +
                   </button>
                 </div>
-                <span className="mt-2 block text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">{tr('Investment Amount')}</span>
+                <span className="mt-2 block text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">{tr('Investment Amount')}</span>
               </div>
 
               {/* Quick amounts */}
@@ -331,7 +331,7 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
                   setStopLoss(formatPrice(side === 'BUY' ? bid * 0.99 : ask * 1.01, decimals));
                 }
               }}
-              className={`flex-1 py-2.5 rounded-md text-[10px] font-semibold uppercase tracking-[0.18em] transition-colors border ${
+              className={`flex-1 py-2.5 rounded-md text-[10px] font-bold uppercase tracking-[0.18em] transition-colors border ${
                 showSL
                   ? 'bg-sell text-white border-sell'
                   : 'bg-sell/10 text-sell border-sell/30 hover:bg-sell/20'
@@ -346,7 +346,7 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
                   setTakeProfit(formatPrice(side === 'BUY' ? ask * 1.01 : bid * 0.99, decimals));
                 }
               }}
-              className={`flex-1 py-2.5 rounded-md text-[10px] font-semibold uppercase tracking-[0.18em] transition-colors border ${
+              className={`flex-1 py-2.5 rounded-md text-[10px] font-bold uppercase tracking-[0.18em] transition-colors border ${
                 showTP
                   ? 'bg-buy text-white border-buy'
                   : 'bg-buy/10 text-buy border-buy/30 hover:bg-buy/20'

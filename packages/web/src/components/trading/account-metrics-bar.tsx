@@ -89,7 +89,7 @@ function Metric({ label, value, highlight, warning, positive, negative }: {
 
   return (
     <div className="shrink-0 flex items-baseline gap-1.5 whitespace-nowrap">
-      <span className="text-[9px] font-semibold text-muted-foreground uppercase tracking-[0.2em]">{label}</span>
+      <span className="text-[9px] font-bold text-foreground/70 uppercase tracking-[0.2em]">{label}</span>
       <span className={`font-serif text-[13px] tabular-nums tracking-tight ${color}`}>{value}</span>
     </div>
   );

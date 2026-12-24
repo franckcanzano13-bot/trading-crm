@@ -63,7 +63,7 @@ export function AccountMetricsBar() {
 
       <div className="flex items-center gap-1.5">
         <div className="w-1.5 h-1.5 rounded-full bg-green-500" />
-        <span className="text-muted-foreground">{tr('Connected')}</span>
+        <span className="font-semibold uppercase tracking-[0.2em] text-muted-foreground">{tr('Connected')}</span>
       </div>
     </div>
   );

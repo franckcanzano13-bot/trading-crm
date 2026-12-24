@@ -8,6 +8,7 @@ import {
   fmt, fmtDate, fmtTime, ago, initials, avatarColor,
   CloseIcon, PhoneIcon, MailIcon,
 } from './helpers';
+import { sanitizeHtml, escapeHtml } from '@/lib/safe-html';
 
 /** Lead detail tabs, translated with tr() (lib/crm-fr.ts). */
 const LEAD_TAB_LABELS: Record<string, string> = {
@@ -542,15 +543,19 @@ export function LeadDetail({ lead, agents, token, tenantId, onClose, onRefresh, 
               setSending(false);
             };
 
-            // Preview with variables replaced
-            const previewHtml = bodyHtml
-              .replace(/\{\{first_name\}\}/g, d.first_name)
-              .replace(/\{\{last_name\}\}/g, d.last_name)
-              .replace(/\{\{full_name\}\}/g, `${d.first_name} ${d.last_name}`)
-              .replace(/\{\{email\}\}/g, d.email)
-              .replace(/\{\{phone\}\}/g, d.phone || '')
-              .replace(/\{\{company_name\}\}/g, 'Broker')
-              .replace(/\{\{website\}\}/g, '#');
+            // Preview with variables replaced — HTML-escape untrusted lead
+            // data before interpolation, then DOMPurify the whole string.
+            // Lead names/emails can carry XSS payloads submitted by affiliates.
+            const previewHtml = sanitizeHtml(
+              bodyHtml
+                .replace(/\{\{first_name\}\}/g, escapeHtml(d.first_name))
+                .replace(/\{\{last_name\}\}/g, escapeHtml(d.last_name))
+                .replace(/\{\{full_name\}\}/g, escapeHtml(`${d.first_name} ${d.last_name}`))
+                .replace(/\{\{email\}\}/g, escapeHtml(d.email))
+                .replace(/\{\{phone\}\}/g, escapeHtml(d.phone || ''))
+                .replace(/\{\{company_name\}\}/g, 'Broker')
+                .replace(/\{\{website\}\}/g, '#')
+            );
 
             return (
               <div className="absolute inset-0 z-20 bg-card flex flex-col">

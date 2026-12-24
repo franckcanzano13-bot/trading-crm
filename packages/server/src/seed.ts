@@ -5,11 +5,43 @@ import { TenantQuery } from './shared/database/tenant-queries';
 import { recordDeposit } from './shared/segregation';
 import { ALL_INSTRUMENTS, BCRYPT_SALT_ROUNDS } from '@tradexlabel/shared';
 
+// Seed secrets: fail-loud in production if any is missing, and refuse to
+// reuse the known-public dev defaults ('superadmin123' etc.) there. On a
+// workstation (NODE_ENV !== 'production'), env overrides are honored and
+// the public defaults are kept so `npm run seed` just works.
+const DEV_DEFAULTS = {
+  SEED_SUPERADMIN_PASSWORD: 'superadmin123',
+  SEED_ADMIN_PASSWORD: 'admin123',
+  SEED_DEALER_ADMIN_PASSWORD: 'dealer123',
+  SEED_TRADER_PASSWORD: 'trader123',
+} as const;
+
+function seedSecret(name: keyof typeof DEV_DEFAULTS): string {
+  const env = process.env[name];
+  const isProd = process.env.NODE_ENV === 'production';
+  if (isProd) {
+    if (!env || env.length < 12 || env === DEV_DEFAULTS[name]) {
+      throw new Error(
+        `[seed] refusing to run in production without a strong ${name} ` +
+        `(>=12 chars and not the public dev default). Set ${name} in the ` +
+        `environment, or run the seed outside production.`,
+      );
+    }
+    return env;
+  }
+  return env && env.length > 0 ? env : DEV_DEFAULTS[name];
+}
+
 async function seed() {
   console.log('Seeding database...');
 
+  const SA_PW = seedSecret('SEED_SUPERADMIN_PASSWORD');
+  const ADMIN_PW = seedSecret('SEED_ADMIN_PASSWORD');
+  const DEALER_ADMIN_PW = seedSecret('SEED_DEALER_ADMIN_PASSWORD');
+  const TRADER_PW = seedSecret('SEED_TRADER_PASSWORD');
+
   // ─── SuperAdmin ───
-  const saPassword = await bcrypt.hash('superadmin123', BCRYPT_SALT_ROUNDS);
+  const saPassword = await bcrypt.hash(SA_PW, BCRYPT_SALT_ROUNDS);
   const superadmin = await prisma.superAdmin.upsert({
     where: { email: 'admin@tradexlabel.com' },
     update: {},
@@ -44,7 +76,7 @@ async function seed() {
   }
 
   // ─── Demo Broker Admin ───
-  const adminPassword = await bcrypt.hash('admin123', BCRYPT_SALT_ROUNDS);
+  const adminPassword = await bcrypt.hash(ADMIN_PW, BCRYPT_SALT_ROUNDS);
   await prisma.tenantAdmin.upsert({
     where: { tenant_id_email: { tenant_id: demoBroker.id, email: 'admin@demo.com' } },
     update: {},
@@ -79,7 +111,7 @@ async function seed() {
     console.log(`Tenant: ${dealerBroker.name} (${dealerBroker.slug})`);
   }
 
-  const dealerAdminPw = await bcrypt.hash('dealer123', BCRYPT_SALT_ROUNDS);
+  const dealerAdminPw = await bcrypt.hash(DEALER_ADMIN_PW, BCRYPT_SALT_ROUNDS);
   await prisma.tenantAdmin.upsert({
     where: { tenant_id_email: { tenant_id: dealerBroker.id, email: 'admin@dealer.com' } },
     update: {},
@@ -106,7 +138,7 @@ async function seed() {
     }
     console.log(`${ALL_INSTRUMENTS.length} instruments seeded for ${tenant.slug}`);
 
-    const traderPw = await bcrypt.hash('trader123', BCRYPT_SALT_ROUNDS);
+    const traderPw = await bcrypt.hash(TRADER_PW, BCRYPT_SALT_ROUNDS);
     const existingTrader = await tq.findUserByEmail('trader@demo.com');
     if (!existingTrader) {
       const trader = await tq.createUser({
@@ -179,11 +211,25 @@ async function seed() {
     }
   }
 
+  // Log the credentials only when the public dev defaults are in use. In any
+  // other case we've minted real secrets and must not echo them to a shell
+  // history or CI log.
+  const usesDevDefaults = SA_PW === DEV_DEFAULTS.SEED_SUPERADMIN_PASSWORD
+    && ADMIN_PW === DEV_DEFAULTS.SEED_ADMIN_PASSWORD
+    && DEALER_ADMIN_PW === DEV_DEFAULTS.SEED_DEALER_ADMIN_PASSWORD
+    && TRADER_PW === DEV_DEFAULTS.SEED_TRADER_PASSWORD;
   console.log('Credentials:');
-  console.log('  SuperAdmin:     admin@tradexlabel.com / superadmin123');
-  console.log('  Broker Admin:   admin@demo.com / admin123');
-  console.log('  Dealer Admin:   admin@dealer.com / dealer123');
-  console.log('  Trader:         trader@demo.com / trader123');
+  if (usesDevDefaults) {
+    console.log('  SuperAdmin:     admin@tradexlabel.com / superadmin123');
+    console.log('  Broker Admin:   admin@demo.com / admin123');
+    console.log('  Dealer Admin:   admin@dealer.com / dealer123');
+    console.log('  Trader:         trader@demo.com / trader123');
+  } else {
+    console.log('  SuperAdmin:     admin@tradexlabel.com / (set via SEED_SUPERADMIN_PASSWORD)');
+    console.log('  Broker Admin:   admin@demo.com / (set via SEED_ADMIN_PASSWORD)');
+    console.log('  Dealer Admin:   admin@dealer.com / (set via SEED_DEALER_ADMIN_PASSWORD)');
+    console.log('  Trader:         trader@demo.com / (set via SEED_TRADER_PASSWORD)');
+  }
   console.log(`\n  Demo Tenant ID:   ${demoBroker.id}`);
   console.log(`  Dealer Tenant ID: ${dealerBroker.id}`);
 }

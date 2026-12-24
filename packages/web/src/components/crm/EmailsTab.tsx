@@ -3,6 +3,7 @@ import { tr } from '@/lib/tr';
 import { useState } from 'react';
 import { crmApi } from '@/lib/api';
 import { fmtDate, PlusIcon } from './helpers';
+import { htmlToPlainTextPreview } from '@/lib/safe-html';
 
 export function EmailsTab({
   emailTemplates, setEmailTemplates, brokerConfig, setBrokerConfig,
@@ -105,7 +106,7 @@ export function EmailsTab({
             </div>
             <div className="px-5 py-3">
               <div className="text-[11px] font-medium mb-1">Subject: {t.subject}</div>
-              <div className="text-[10px] text-muted-foreground line-clamp-3" dangerouslySetInnerHTML={{ __html: t.body_html.replace(/<[^>]*>/g, ' ').substring(0, 200) }} />
+              <div className="text-[10px] text-muted-foreground line-clamp-3">{htmlToPlainTextPreview(t.body_html, 200)}</div>
             </div>
           </div>
         ))}

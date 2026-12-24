@@ -48,7 +48,7 @@ export function ClientHistory() {
   );
 
   return (
-    <div className="p-8 max-w-6xl mx-auto space-y-8">
+    <div className="p-4 md:p-8 max-w-6xl mx-auto space-y-6 md:space-y-8">
       {/* Header */}
       <div>
         <h1 className="text-2xl font-bold tracking-tight">{tr('History')}</h1>

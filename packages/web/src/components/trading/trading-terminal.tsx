@@ -1,5 +1,8 @@
 'use client';
-import { useEffect } from 'react';
+import { MobilePositions } from '@/components/mobile/mobile-positions';
+import { useEffect, useState } from 'react';
+import { useIsMobile } from '@/hooks/use-is-mobile';
+import { tr } from '@/lib/tr';
 import { TradingChart } from '@/components/charts/trading-chart';
 import { ChartToolbar } from '@/components/charts/chart-toolbar';
 import { OrderPanel } from '@/components/trading/order-panel';
@@ -30,6 +33,12 @@ export function TradingTerminal() {
   const getPrice = useTradingStore((s) => s.getPrice);
 
   usePriceWebSocket();
+
+  // 17 Dec 2026: phones get a one-column terminal (see the mobile branch below).
+  const isMobile = useIsMobile();
+  const [mobileTab, setMobileTab] = useState<'order' | 'positions' | 'account'>('order');
+  const [pickerOpen, setPickerOpen] = useState(false);
+  useEffect(() => { setPickerOpen(false); }, [selectedSymbol]);
 
   const simulations = useTradeSimulation(positions, allPrices);
 
@@ -75,6 +84,83 @@ export function TradingTerminal() {
   const pnlPercent = investCents > 0 ? ((pnlCents / investCents) * 100).toFixed(2) : '0.00';
   const pnlPositive = pnlCents >= 0;
 
+  if (isMobile) {
+    const tabs = [
+      { key: 'order' as const, label: tr('Order') },
+      { key: 'positions' as const, label: `${tr('Positions')}${positions.length ? ` · ${positions.length}` : ''}` },
+      { key: 'account' as const, label: tr('Account') },
+    ];
+    return (
+      <div className="h-[100dvh] flex flex-col bg-background pb-16">
+        {/* Instrument + prices */}
+        <div className="h-14 flex items-center justify-between gap-3 px-4 border-b border-border bg-card shrink-0">
+          <button onClick={() => setPickerOpen(true)} className="flex items-center gap-1.5 min-w-0" aria-label={tr('Choose an instrument')}>
+            <span className="text-base font-semibold whitespace-nowrap">{displaySymbol}</span>
+            <svg className="w-4 h-4 text-muted-foreground shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+          {price && (
+            <div className="flex items-center gap-2 text-sm font-semibold tabular whitespace-nowrap">
+              <span className="text-sell">{formatPrice(price.bid, decimals)}</span>
+              <span className="text-buy">{formatPrice(price.ask, decimals)}</span>
+            </div>
+          )}
+        </div>
+
+        {/* Timeframes */}
+        <div className="h-10 flex items-center gap-1 px-3 border-b border-border overflow-x-auto scrollbar-none shrink-0">
+          {TIMEFRAMES.map((tf) => (
+            <button key={tf} onClick={() => setSelectedTimeframe(tf)}
+              className={`px-3 py-1 text-xs font-medium rounded-lg shrink-0 ${selectedTimeframe === tf ? 'bg-primary/15 text-primary' : 'text-muted-foreground'}`}>
+              {tf}
+            </button>
+          ))}
+        </div>
+
+        {/* Chart */}
+        <div className="h-[36vh] min-h-[200px] relative shrink-0 border-b border-border">
+          <TradingChart symbol={selectedSymbol} timeframe={selectedTimeframe} openPrice={chartOpenPrice}
+            stopLoss={chartSL} takeProfit={chartTP} tradeSide={chartSide} />
+        </div>
+
+        {/* Order / Positions / Account */}
+        <div className="grid grid-cols-3 border-b border-border bg-card shrink-0" role="tablist">
+          {tabs.map((t) => (
+            <button key={t.key} role="tab" aria-selected={mobileTab === t.key} onClick={() => setMobileTab(t.key)}
+              className={`py-3 text-sm font-medium border-b-2 ${mobileTab === t.key ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground'}`}>
+              {t.label}
+            </button>
+          ))}
+        </div>
+        {/* All three stay mounted (positions keep loading for the account figures). */}
+        <div className="flex-1 min-h-0 overflow-y-auto">
+          <div className={mobileTab === 'order' ? 'h-full' : 'hidden'}><OrderPanel /></div>
+          <div className={mobileTab === 'positions' ? '' : 'hidden'}>
+            {/* Dealer-managed accounts keep the full table; others get cards. */}
+            {isDealerManaged ? <TradingBottomBar simulations={simulations} /> : <MobilePositions />}
+          </div>
+          {/* Keeps the positions list loading (and polled) on phones. */}
+          {!isDealerManaged && <div className="hidden"><TradingBottomBar simulations={simulations} /></div>}
+          <div className={mobileTab === 'account' ? '' : 'hidden'}><AccountMetricsBar variant="grid" /></div>
+        </div>
+
+        {/* Full-screen instrument picker */}
+        {pickerOpen && (
+          <div className="fixed inset-0 z-50 bg-background flex flex-col" role="dialog" aria-modal="true" aria-label={tr('Choose an instrument')}>
+            <div className="h-14 flex items-center justify-between px-4 border-b border-border shrink-0">
+              <span className="text-base font-semibold">{tr('Markets')}</span>
+              <button onClick={() => setPickerOpen(false)} className="text-sm font-medium text-primary">{tr('Close')}</button>
+            </div>
+            <div className="flex-1 min-h-0 flex flex-col">
+              <InstrumentSelector />
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="h-screen flex overflow-hidden bg-background">
       <TradingSidebar />
@@ -84,23 +170,23 @@ export function TradingTerminal() {
 
         <div className="flex-1 flex overflow-hidden">
           {/* Watchlist */}
-          <div className="w-[248px] flex flex-col border-r border-border bg-card shrink-0">
+          <div className="hidden lg:flex w-[248px] flex-col border-r border-border bg-card shrink-0">
             <InstrumentSelector />
           </div>
 
           {/* Chart area */}
           <div className="flex-1 flex flex-col min-w-0">
             {/* Chart toolbar row 1: Symbol + Timeframes + Live */}
-            <div className="h-12 flex items-center px-4 border-b border-border bg-card gap-4 shrink-0 no-select">
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="text-base font-semibold text-foreground">{displaySymbol}</span>
+            <div className="h-12 flex items-center px-4 border-b border-border bg-card gap-3 shrink-0 no-select min-w-0">
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="text-base font-semibold text-foreground whitespace-nowrap">{displaySymbol}</span>
                 {instrument && (
-                  <span className="text-[10px] text-muted-foreground">{instrument.display_name}</span>
+                  <span className="hidden 2xl:inline text-[10px] text-muted-foreground">{instrument.display_name}</span>
                 )}
               </div>
 
               {price && (
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 shrink-0 whitespace-nowrap">
                   <span className="text-sm font-semibold text-sell tabular">
                     {formatPrice(price.bid, decimals)}
                   </span>
@@ -114,10 +200,10 @@ export function TradingTerminal() {
                 </div>
               )}
 
-              <div className="w-px h-5 bg-border/50" />
+              <div className="w-px h-5 bg-border/50 shrink-0" />
 
               {/* Timeframes */}
-              <div className="flex items-center gap-0.5">
+              <div className="flex items-center gap-0.5 min-w-0 overflow-x-auto scrollbar-none">
                 {TIMEFRAMES.map((tf) => (
                   <button
                     key={tf}
@@ -175,7 +261,7 @@ export function TradingTerminal() {
           </div>
 
           {/* Order panel */}
-          <div className="w-[288px] flex flex-col border-l border-border bg-card shrink-0">
+          <div className="w-[264px] xl:w-[288px] flex flex-col border-l border-border bg-card shrink-0">
             <OrderPanel />
           </div>
         </div>

@@ -424,6 +424,8 @@ export function TradingBottomBar({ simulations }: Props) {
         </button>
       </div>
 
+      <div className="overflow-x-auto scrollbar-none">
+      <div className="min-w-[920px]">
       {/* Column headers */}
       <div className="flex items-center px-4 py-1.5 text-[11px] text-muted-foreground font-medium border-b border-border">
         <span className="w-16">{tr('Side')}</span>
@@ -566,6 +568,8 @@ export function TradingBottomBar({ simulations }: Props) {
             </div>
           );
         })}
+      </div>
+      </div>
       </div>
 
       {/* SL/TP Modal */}

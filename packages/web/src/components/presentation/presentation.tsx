@@ -14,41 +14,51 @@ import {
 
 function Nav() {
   return (
-    <header className="sticky top-0 z-50 border-b border-stone-200 bg-stone-50/80 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-[1400px] items-center justify-between px-6">
-        <Link href="/" className="flex items-center gap-2.5">
-          <span className="relative inline-flex h-7 w-7 items-center justify-center rounded-md bg-stone-950 text-stone-50">
-            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.5">
-              <path d="M4 18L10 10L14 14L20 6" strokeLinecap="round" strokeLinejoin="round" />
-              <circle cx="20" cy="6" r="1.5" fill="#ea580c" stroke="#ea580c" />
-            </svg>
-          </span>
-          <span className="text-[15px] font-semibold tracking-tight text-stone-950">
-            TradeXLabel
-          </span>
-        </Link>
+    <header className="sticky top-0 z-50 bg-stone-50/95 backdrop-blur">
+      {/* Thin orange masthead rule */}
+      <div className="h-[3px] w-full bg-orange-600" />
 
-        <nav className="hidden items-center gap-8 text-sm text-stone-600 md:flex">
-          <a href="#product" className="hover:text-stone-950">Produit</a>
-          <a href="#platform" className="hover:text-stone-950">Plateforme</a>
-          <a href="#numbers" className="hover:text-stone-950">Chiffres</a>
-          <a href="#faq" className="hover:text-stone-950">FAQ</a>
-        </nav>
+      <div className="border-b border-stone-200">
+        <div className="mx-auto flex h-20 max-w-[1400px] items-center justify-between px-6">
+          <Link href="/" className="flex items-center gap-3.5">
+            <span className="relative inline-flex h-11 w-11 items-center justify-center rounded-md bg-stone-950 text-stone-50 shadow-sm">
+              <span className="font-serif text-[22px] font-medium leading-none tracking-tight">
+                T<span className="text-orange-500">X</span>
+              </span>
+              <span className="absolute -bottom-0.5 -right-0.5 h-1.5 w-1.5 rounded-full bg-orange-500" />
+            </span>
+            <span className="flex flex-col leading-none">
+              <span className="font-serif text-[22px] font-medium tracking-tight text-stone-950">
+                TradeXLabel
+              </span>
+              <span className="mt-1 text-[9px] font-semibold uppercase tracking-[0.22em] text-orange-600">
+                White-label trading platform
+              </span>
+            </span>
+          </Link>
 
-        <div className="flex items-center gap-3">
-          <Link
-            href="/login"
-            className="hidden text-sm font-medium text-stone-700 hover:text-stone-950 sm:block"
-          >
-            Se connecter
-          </Link>
-          <Link
-            href="/login"
-            className="inline-flex items-center gap-1.5 rounded-full bg-stone-950 px-4 py-2 text-sm font-medium text-stone-50 transition hover:bg-stone-800"
-          >
-            Demander un accès
-            <ArrowUpRight className="h-3.5 w-3.5" />
-          </Link>
+          <nav className="hidden items-center gap-9 text-[13px] font-medium uppercase tracking-[0.14em] text-stone-600 md:flex">
+            <a href="#product" className="transition hover:text-stone-950">Produit</a>
+            <a href="#platform" className="transition hover:text-stone-950">Plateforme</a>
+            <a href="#numbers" className="transition hover:text-stone-950">Chiffres</a>
+            <a href="#faq" className="transition hover:text-stone-950">FAQ</a>
+          </nav>
+
+          <div className="flex items-center gap-4">
+            <Link
+              href="/login"
+              className="hidden text-[13px] font-medium uppercase tracking-[0.14em] text-stone-700 transition hover:text-stone-950 sm:block"
+            >
+              Se connecter
+            </Link>
+            <Link
+              href="/login"
+              className="inline-flex items-center gap-1.5 rounded-full bg-stone-950 px-5 py-2.5 text-sm font-medium text-stone-50 transition hover:bg-stone-800"
+            >
+              Demander un accès
+              <ArrowUpRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
         </div>
       </div>
     </header>

@@ -99,24 +99,59 @@ function calcParabolicSAR(data: CandlestickData[]): LineData[] {
 
 // ─── Fetch real candles from backend ───
 
-async function fetchCandles(symbol: string, timeframe: string, limit = 500): Promise<CandlestickData[]> {
-  try {
-    const url = `${API_BASE}/api/v1/candles?symbol=${symbol}&timeframe=${timeframe}&limit=${limit}`;
-    const res = await fetch(url);
-    if (!res.ok) return [];
-    const data = await res.json();
-    if (!data.candles || data.candles.length === 0) return [];
-    return data.candles.map((c: any) => ({
-      time: c.time as Time,
-      open: c.open,
-      high: c.high,
-      low: c.low,
-      close: c.close,
-    }));
-  } catch (err) {
-    console.warn('[TradingChart] Failed to fetch candles:', err);
-    return [];
+// Module-level cache so that revisiting a (symbol, timeframe) pair reuses the
+// last fetched candles instantly. TTL stays short for intraday timeframes so
+// we never show badly stale data.
+type CandleCacheEntry = { at: number; data: CandlestickData[] };
+const candleCache = new Map<string, CandleCacheEntry>();
+const inflight = new Map<string, Promise<CandlestickData[]>>();
+
+function ttlFor(timeframe: string): number {
+  if (timeframe === '1s' || timeframe === '1m') return 2_000;
+  if (timeframe === '5m') return 10_000;
+  if (timeframe === '15m' || timeframe === '30m') return 30_000;
+  return 60_000;
+}
+
+function isMobileViewport(): boolean {
+  return typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches;
+}
+
+async function fetchCandles(symbol: string, timeframe: string, limit?: number): Promise<CandlestickData[]> {
+  const effectiveLimit = limit ?? (isMobileViewport() ? 200 : 500);
+  const key = `${symbol}:${timeframe}:${effectiveLimit}`;
+  const cached = candleCache.get(key);
+  if (cached && Date.now() - cached.at < ttlFor(timeframe)) {
+    return cached.data;
   }
+  const existing = inflight.get(key);
+  if (existing) return existing;
+
+  const p = (async () => {
+    try {
+      const url = `${API_BASE}/api/v1/candles?symbol=${symbol}&timeframe=${timeframe}&limit=${effectiveLimit}`;
+      const res = await fetch(url);
+      if (!res.ok) return [];
+      const data = await res.json();
+      if (!data.candles || data.candles.length === 0) return [];
+      const mapped: CandlestickData[] = data.candles.map((c: any) => ({
+        time: c.time as Time,
+        open: c.open,
+        high: c.high,
+        low: c.low,
+        close: c.close,
+      }));
+      candleCache.set(key, { at: Date.now(), data: mapped });
+      return mapped;
+    } catch (err) {
+      console.warn('[TradingChart] Failed to fetch candles:', err);
+      return [];
+    } finally {
+      inflight.delete(key);
+    }
+  })();
+  inflight.set(key, p);
+  return p;
 }
 
 export function TradingChart({ symbol, timeframe, openPrice, stopLoss, takeProfit, tradeSide }: TradingChartProps) {

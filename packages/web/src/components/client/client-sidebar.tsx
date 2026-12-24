@@ -266,7 +266,7 @@ export function ClientSidebar() {
               key={item.key}
               onClick={() => setPage(item.key)}
               className={`relative flex-1 flex flex-col items-center justify-center gap-1 py-1 rounded-md transition-colors ${
-                active ? 'text-orange-600' : 'text-foreground/65 hover:text-foreground'
+                active ? 'text-orange-500' : 'sidebar-muted sidebar-hover'
               }`}
               aria-label={item.label}
             >

@@ -41,7 +41,7 @@ export function AccountMetricsBar() {
   });
 
   return (
-    <div className="h-8 bg-card border-t border-border flex items-center px-4 shrink-0 no-select gap-6 text-[10px]">
+    <div className="h-8 bg-card border-t border-border flex items-center px-4 shrink-0 no-select gap-6 text-[10px] overflow-x-auto scrollbar-none whitespace-nowrap">
       <Metric label={tr('Balance')} value={`$${balance.toLocaleString('en-US', { minimumFractionDigits: 2 })}`} />
       <Metric label={tr('Equity')} value={`$${equity.toLocaleString('en-US', { minimumFractionDigits: 2 })}`} />
       <Metric label={tr('Free Margin')} value={`$${freeMargin.toLocaleString('en-US', { minimumFractionDigits: 2 })}`} highlight={freeMargin < 100} />
@@ -84,8 +84,8 @@ function Metric({ label, value, highlight, warning, positive, negative }: {
   if (highlight) color = 'text-sell';
 
   return (
-    <div className="flex items-center gap-1.5">
-      <span className="text-muted-foreground uppercase tracking-wider">{label}:</span>
+    <div className="flex items-center gap-1.5 shrink-0">
+      <span className="text-muted-foreground uppercase tracking-wider">{label} :</span>
       <span className={`font-mono font-semibold ${color}`}>{value}</span>
     </div>
   );

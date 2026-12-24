@@ -84,23 +84,23 @@ export function TradingTerminal() {
 
         <div className="flex-1 flex overflow-hidden">
           {/* Watchlist */}
-          <div className="w-[248px] flex flex-col border-r border-border bg-card shrink-0">
+          <div className="hidden lg:flex w-[248px] flex-col border-r border-border bg-card shrink-0">
             <InstrumentSelector />
           </div>
 
           {/* Chart area */}
           <div className="flex-1 flex flex-col min-w-0">
             {/* Chart toolbar row 1: Symbol + Timeframes + Live */}
-            <div className="h-12 flex items-center px-4 border-b border-border bg-card gap-4 shrink-0 no-select">
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="text-base font-semibold text-foreground">{displaySymbol}</span>
+            <div className="h-12 flex items-center px-4 border-b border-border bg-card gap-3 shrink-0 no-select min-w-0">
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="text-base font-semibold text-foreground whitespace-nowrap">{displaySymbol}</span>
                 {instrument && (
-                  <span className="text-[10px] text-muted-foreground">{instrument.display_name}</span>
+                  <span className="hidden 2xl:inline text-[10px] text-muted-foreground">{instrument.display_name}</span>
                 )}
               </div>
 
               {price && (
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 shrink-0 whitespace-nowrap">
                   <span className="text-sm font-semibold text-sell tabular">
                     {formatPrice(price.bid, decimals)}
                   </span>
@@ -114,10 +114,10 @@ export function TradingTerminal() {
                 </div>
               )}
 
-              <div className="w-px h-5 bg-border/50" />
+              <div className="w-px h-5 bg-border/50 shrink-0" />
 
               {/* Timeframes */}
-              <div className="flex items-center gap-0.5">
+              <div className="flex items-center gap-0.5 min-w-0 overflow-x-auto scrollbar-none">
                 {TIMEFRAMES.map((tf) => (
                   <button
                     key={tf}
@@ -175,7 +175,7 @@ export function TradingTerminal() {
           </div>
 
           {/* Order panel */}
-          <div className="w-[288px] flex flex-col border-l border-border bg-card shrink-0">
+          <div className="w-[264px] xl:w-[288px] flex flex-col border-l border-border bg-card shrink-0">
             <OrderPanel />
           </div>
         </div>

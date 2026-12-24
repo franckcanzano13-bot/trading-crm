@@ -6,6 +6,7 @@ import { BrandMark } from '@/components/brand/brand-mark';
 import { useAuthStore } from '@/stores/auth-store';
 import { useNavigationStore } from '@/stores/navigation-store';
 import { useThemeStore } from '@/stores/theme-store';
+import { useTradingStore } from '@/stores/trading-store';
 
 /**
  * Terminal navigation rail (17 Dec 2026): icons with a short label, so the
@@ -27,6 +28,7 @@ export function TradingSidebar() {
   const currentPage = useNavigationStore((s) => s.currentPage);
   const lang = useLanguageStore((s) => s.lang);
   const setLang = useLanguageStore((s) => s.setLang);
+  const positionsCount = useTradingStore((s) => s.positions.length);
 
   return (
     <nav className="relative w-[72px] surface-sidebar flex flex-col items-center shrink-0 no-select sidebar-border border-r" aria-label={tr('Trading Platform')}>
@@ -38,15 +40,21 @@ export function TradingSidebar() {
       <div className="flex-1 w-full flex flex-col items-center gap-1 py-2 overflow-y-auto scrollbar-none">
         {RAIL_ITEMS.filter((item) => isClientPageAvailable(item.page)).map((item) => {
           const active = currentPage === item.page;
+          const showBadge = item.page === 'trade' && positionsCount > 0;
           return (
             <button
               key={item.key}
               onClick={() => setPage(item.page)}
               aria-current={active ? 'page' : undefined}
-              className={`w-[60px] flex flex-col items-center gap-1 rounded-xl py-2 transition-colors ${
-                active ? 'bg-primary/15 text-primary' : 'sidebar-muted sidebar-hover'
+              className={`relative w-[60px] flex flex-col items-center gap-1 rounded-xl py-2 transition-colors ${
+                active ? 'bg-orange-500/20 text-orange-400' : 'sidebar-muted sidebar-hover'
               }`}
             >
+              {showBadge && (
+                <span className="absolute top-1 right-2 min-w-[18px] h-[18px] px-1 flex items-center justify-center rounded-full bg-orange-500 text-[10px] font-bold text-white leading-none tabular-nums">
+                  {positionsCount}
+                </span>
+              )}
               <SidebarIcon name={item.icon} />
               <span className="text-[10px] leading-none font-medium truncate max-w-[56px]">{item.label}</span>
             </button>

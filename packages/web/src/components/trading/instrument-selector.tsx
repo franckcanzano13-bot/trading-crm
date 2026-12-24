@@ -55,6 +55,17 @@ const CATEGORY_LABELS: Record<string, string> = {
   STOCK: 'Stocks',
 };
 
+// Semantic colour per instrument category — brings life to the watchlist
+// without breaking the stone/orange editorial system.
+const CATEGORY_COLORS: Record<string, { active: string; idle: string }> = {
+  STOCK:       { active: 'bg-indigo-500/15 text-indigo-600 ring-indigo-500/30',   idle: 'hover:text-indigo-600' },
+  CRYPTO:      { active: 'bg-amber-500/15 text-amber-600 ring-amber-500/30',       idle: 'hover:text-amber-600' },
+  FOREX:       { active: 'bg-emerald-500/15 text-emerald-600 ring-emerald-500/30', idle: 'hover:text-emerald-600' },
+  INDICES:     { active: 'bg-rose-500/15 text-rose-600 ring-rose-500/30',          idle: 'hover:text-rose-600' },
+  COMMODITIES: { active: 'bg-sky-500/15 text-sky-600 ring-sky-500/30',             idle: 'hover:text-sky-600' },
+  COMMODITY:   { active: 'bg-sky-500/15 text-sky-600 ring-sky-500/30',             idle: 'hover:text-sky-600' },
+};
+
 export function InstrumentSelector() {
   const instruments = useTradingStore((s) => s.instruments);
   const selectedSymbol = useTradingStore((s) => s.selectedSymbol);
@@ -107,12 +118,13 @@ export function InstrumentSelector() {
 
       {/* Category filters */}
       <div className="flex gap-1 px-3 pb-2 flex-wrap">
-        <FilterPill active={!activeCategory} onClick={() => setActiveCategory(null)}>{tr('All')}</FilterPill>
+        <FilterPill active={!activeCategory} onClick={() => setActiveCategory(null)} category={null}>{tr('All')}</FilterPill>
         {Object.keys(categories).map((cat) => (
           <FilterPill
             key={cat}
             active={activeCategory === cat}
             onClick={() => setActiveCategory(activeCategory === cat ? null : cat)}
+            category={cat}
           >
             {tr(CATEGORY_LABELS[cat] || cat)}
           </FilterPill>
@@ -188,12 +200,15 @@ export function InstrumentSelector() {
   );
 }
 
-function FilterPill({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
+function FilterPill({ active, onClick, category, children }: { active: boolean; onClick: () => void; category: string | null; children: React.ReactNode }) {
+  const colors = category && CATEGORY_COLORS[category];
+  const activeClass = colors ? `${colors.active} ring-1` : 'bg-orange-600/10 text-orange-600 ring-1 ring-orange-500/30';
+  const idleClass = colors ? `text-muted-foreground ${colors.idle}` : 'text-muted-foreground hover:text-foreground';
   return (
     <button
       onClick={onClick}
       className={`px-2.5 py-0.5 text-[10px] rounded-full font-semibold uppercase tracking-[0.14em] transition-colors ${
-        active ? 'bg-orange-600/10 text-orange-600' : 'text-muted-foreground hover:text-foreground'
+        active ? activeClass : idleClass
       }`}
     >
       {children}

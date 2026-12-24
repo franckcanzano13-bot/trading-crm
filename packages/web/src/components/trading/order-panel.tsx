@@ -43,24 +43,32 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
   const decimals = selectedSymbol.includes('JPY') ? 3 : selectedSymbol.startsWith('BTC') ? 2 : 5;
   const displaySymbol = selectedSymbol.replace(/([A-Z]{3})([A-Z]{3,})/, '$1/$2');
 
-  const vol = parseFloat(volume) || 0;
   const lotSize = instrument?.lot_size || 100000;
   // Effective leverage for this client and instrument, from the server
   // (account leverage capped by country × instrument). No fallback guess.
   const leverage = instrument?.leverage ?? 0;
-  const marginEstimate = leverage > 0 ? vol * lotSize * ((bid + ask) / 2) / leverage : 0;
-  const pipValueQuote = vol * lotSize * (instrument?.pip_size || 0.0001);
   const base = selectedSymbol.slice(0, 3);
   const quote = selectedSymbol.slice(-3);
   const mid = (bid + ask) / 2;
+  const amt = parseFloat(investAmount) || 0;
+
+  // Regular (non-dealer) mode: trader enters a $ amount (margin they want to
+  // commit); derive the lot volume from that so we keep the backend contract
+  // unchanged (volume in lots). Dealer mode keeps its own invest_amount path.
+  const computedLots = !isDealerManaged && leverage > 0 && mid > 0 && lotSize > 0
+    ? Math.max(0.01, Math.round((amt * leverage) / (lotSize * mid) * 100) / 100)
+    : 0;
+  const vol = isDealerManaged ? parseFloat(volume) || 0 : computedLots;
+
+  const marginEstimate = leverage > 0 ? vol * lotSize * mid / leverage : 0;
+  const pipValueQuote = vol * lotSize * (instrument?.pip_size || 0.0001);
   const pipValueUsd = quote === 'USD' ? pipValueQuote : base === 'USD' && mid > 0 ? pipValueQuote / mid : null;
   const fmtSmall = (v: number) => v.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: v !== 0 && Math.abs(v) < 0.01 ? 4 : 2 });
   const pipValueText = pipValueUsd !== null ? `$${fmtSmall(pipValueUsd)}` : `${fmtSmall(pipValueQuote)} ${quote}`;
-  const amt = parseFloat(investAmount) || 0;
 
   // Convert between amount ($) and price for SL/TP
   const entryPrice = side === 'BUY' ? ask : bid;
-  const positionSize = isDealerManaged ? (amt / 100) : (vol * lotSize); // dealer: invest in dollars, regular: volume * lotSize
+  const positionSize = isDealerManaged ? (amt / 100) : (vol * lotSize); // dealer: invest in dollars, regular: computed volume * lotSize
 
   const amountToPrice = (amount: number, isSL: boolean): number => {
     if (positionSize <= 0 || entryPrice <= 0) return 0;
@@ -140,15 +148,12 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
         symbol: selectedSymbol,
         side,
         type: 'MARKET',
-        volume: isDealerManaged ? 0.01 : parseFloat(volume),
+        volume: isDealerManaged ? 0.01 : computedLots,
         stop_loss: stopLoss ? parseFloat(stopLoss) : undefined,
         take_profit: takeProfit ? parseFloat(takeProfit) : undefined,
         ...(isDealerManaged ? { invest_amount: Math.round(amt * 100) } : {}),
       });
-      setSuccess(isDealerManaged
-        ? `${side} $${amt} ${displaySymbol}`
-        : `${side} ${volume} lot ${displaySymbol}`
-      );
+      setSuccess(`${side} $${amt} ${displaySymbol}`);
       setTimeout(() => setSuccess(''), 3000);
     } catch (err: any) {
       setError(trServer(err.message));
@@ -242,7 +247,7 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
                     onClick={() => setInvestAmount(String(a))}
                     className={`text-[10px] px-2.5 py-1 rounded-full font-medium transition-all ${
                       amt === a
-                        ? 'bg-primary/15 text-primary ring-1 ring-primary/30'
+                        ? 'bg-orange-500/15 text-orange-600 ring-1 ring-orange-500/40'
                         : 'bg-secondary/20 text-muted-foreground hover:text-foreground'
                     }`}
                   >
@@ -258,55 +263,59 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
               </div>
             </>
           ) : (
-            /* ── Volume (lots) mode (regular clients) ── */
+            /* ── Amount ($) mode (regular clients) — the trader picks how much
+               to put up, we convert to lots behind the scenes. ── */
             <>
               <div className="text-center">
                 <div className="flex items-center justify-center gap-3">
                   <button
-                    onClick={() => setVolume(String(Math.max(0.01, parseFloat(volume) - 0.01).toFixed(2)))}
+                    onClick={() => setInvestAmount(String(Math.max(10, amt - 50)))}
                     className="w-10 h-10 flex items-center justify-center rounded-md bg-secondary/30 hover:bg-secondary/50 text-base font-medium transition-colors"
                   >
                     −
                   </button>
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0.01"
-                    max="50"
-                    value={volume}
-                    onChange={(e) => setVolume(e.target.value)}
-                    className="w-28 bg-transparent font-serif text-3xl leading-none tracking-tight text-center tabular text-foreground focus:outline-none"
-                  />
+                  <div className="flex items-baseline">
+                    <span className="font-serif text-xl text-muted-foreground mr-1">$</span>
+                    <input
+                      type="number"
+                      step="10"
+                      min="10"
+                      max="100000"
+                      value={investAmount}
+                      onChange={(e) => setInvestAmount(e.target.value)}
+                      className="w-28 bg-transparent font-serif text-3xl leading-none tracking-tight text-center tabular text-foreground focus:outline-none"
+                    />
+                  </div>
                   <button
-                    onClick={() => setVolume(String(Math.min(50, parseFloat(volume) + 0.01).toFixed(2)))}
+                    onClick={() => setInvestAmount(String(Math.min(100000, amt + 50)))}
                     className="w-10 h-10 flex items-center justify-center rounded-md bg-secondary/30 hover:bg-secondary/50 text-base font-medium transition-colors"
                   >
                     +
                   </button>
                 </div>
-                <span className="mt-2 block text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">{tr('Lots')}</span>
+                <span className="mt-2 block text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">{tr('Investment Amount')}</span>
               </div>
 
-              {/* Quick volumes */}
-              <div className="flex justify-center gap-1.5">
-                {QUICK_VOLUMES.map((v) => (
+              {/* Quick amounts */}
+              <div className="flex justify-center gap-1.5 flex-wrap">
+                {QUICK_AMOUNTS.map((a) => (
                   <button
-                    key={v}
-                    onClick={() => setVolume(v.toFixed(2))}
+                    key={a}
+                    onClick={() => setInvestAmount(String(a))}
                     className={`text-[10px] px-2.5 py-1 rounded-full font-medium transition-all ${
-                      parseFloat(volume) === v
-                        ? 'bg-primary/15 text-primary ring-1 ring-primary/30'
+                      amt === a
+                        ? 'bg-orange-500/15 text-orange-600 ring-1 ring-orange-500/40'
                         : 'bg-secondary/20 text-muted-foreground hover:text-foreground'
                     }`}
                   >
-                    {v}
+                    ${a.toLocaleString()}
                   </button>
                 ))}
               </div>
 
-              {/* Trade info */}
+              {/* Trade info — computed position size derived from amount */}
               <div className="space-y-2 py-2 border-y border-border/30">
-                <InfoRow label={tr('Required Margin')} value={`$${marginEstimate.toFixed(2)}`} />
+                <InfoRow label={tr('Position Size')} value={computedLots > 0 ? `${computedLots.toFixed(2)} ${tr('lot')}` : '—'} />
                 <InfoRow label={tr('Pip Value')} value={pipValueText} />
                 <InfoRow label={tr('Leverage')} value={leverage > 0 ? `1:${leverage}` : '—'} />
               </div>
@@ -504,10 +513,7 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
               : 'bg-sell hover:bg-sell/90'
           }`}
         >
-          {loading ? tr('Executing...') : isDealerManaged
-            ? `${side === 'BUY' ? tr('Buy') : tr('Sell')} $${amt} ${displaySymbol}`
-            : `${side === 'BUY' ? tr('Buy') : tr('Sell')} ${displaySymbol}`
-          }
+          {loading ? tr('Executing...') : `${side === 'BUY' ? tr('Buy') : tr('Sell')} $${amt} ${displaySymbol}`}
         </button>
       </div>
     </div>

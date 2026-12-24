@@ -7,6 +7,9 @@ import { useState, useRef, useEffect } from 'react';
 import { useNavigationStore } from '@/stores/navigation-store';
 import { useAuthStore } from '@/stores/auth-store';
 import { useThemeStore } from '@/stores/theme-store';
+import { useTradingStore } from '@/stores/trading-store';
+
+export const MOBILE_CLIENT_NAV_HEIGHT = 56;
 
 const SEARCH_ITEMS = [
   { get label() { return tr('EUR/USD'); }, type: 'instrument', page: 'trade' as const },
@@ -57,18 +60,27 @@ const NAV_ITEMS = [
   },
 ];
 
+// Mobile bottom nav: les 5 destinations essentielles pour le client.
+const MOBILE_NAV_KEYS = ['dashboard', 'trade', 'deposit', 'history', 'profile'] as const;
+
 export function ClientSidebar() {
   const { currentPage, setPage } = useNavigationStore();
   const { user, logout } = useAuthStore();
   const { theme, toggleTheme } = useThemeStore();
+  const positionsCount = useTradingStore((s) => s.positions.length);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
+  const profileRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
       if (searchRef.current && !searchRef.current.contains(e.target as Node)) {
         setSearchOpen(false);
+      }
+      if (profileRef.current && !profileRef.current.contains(e.target as Node)) {
+        setProfileOpen(false);
       }
     };
     document.addEventListener('mousedown', handler);
@@ -79,121 +91,201 @@ export function ClientSidebar() {
     ? SEARCH_ITEMS.filter((item) => item.label.toLowerCase().includes(searchQuery.toLowerCase())).slice(0, 6)
     : [];
 
+  const mobileItems = NAV_ITEMS.filter((item) => MOBILE_NAV_KEYS.includes(item.key as (typeof MOBILE_NAV_KEYS)[number]) && isClientPageAvailable(item.key));
+
   return (
-    <aside className="w-[240px] surface-sidebar flex flex-col shrink-0 no-select border-r sidebar-border">
-      {/* Logo */}
-      <div className="h-16 flex items-center gap-3 px-5">
-        <BrandMark size="md" />
-        <div className="min-w-0">
-          <BrandName className="text-sm font-bold leading-tight block truncate" />
-          <div className="text-[10px] sidebar-muted leading-tight">{tr('Trading Platform')}</div>
+    <>
+      {/* ─────────── Desktop sidebar (≥ md) ─────────── */}
+      <aside className="hidden md:flex w-[240px] surface-sidebar flex-col shrink-0 no-select border-r sidebar-border">
+        {/* Logo */}
+        <div className="h-16 flex items-center gap-3 px-5">
+          <BrandMark size="md" />
+          <div className="min-w-0">
+            <BrandName className="text-sm font-bold leading-tight block truncate" />
+            <div className="text-[10px] sidebar-muted leading-tight">{tr('Trading Platform')}</div>
+          </div>
         </div>
-      </div>
 
-      {/* The "Real / Demo $100K" switch was cosmetic (no demo account behind
-          it) and has been removed (16 Dec 2026). */}
-
-      {/* Universal Search */}
-      <div className="px-4 pb-3 relative" ref={searchRef}>
-        <div className="relative">
-          <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 sidebar-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-          </svg>
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => { setSearchQuery(e.target.value); setSearchOpen(true); }}
-            onFocus={() => setSearchOpen(true)}
-            placeholder={tr('Search...')}
-            className="w-full rounded-lg text-xs pl-9 pr-3 py-2 placeholder:opacity-40 focus:outline-none focus:ring-1 transition-all border"
-            style={{
-              backgroundColor: 'hsl(var(--surface-sidebar-hover))',
-              borderColor: 'hsl(var(--surface-sidebar-border))',
-              color: 'hsl(var(--surface-sidebar-fg))',
-            }}
-          />
+        {/* Universal Search */}
+        <div className="px-4 pb-3 relative" ref={searchRef}>
+          <div className="relative">
+            <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 sidebar-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => { setSearchQuery(e.target.value); setSearchOpen(true); }}
+              onFocus={() => setSearchOpen(true)}
+              placeholder={tr('Search...')}
+              className="w-full rounded-lg text-xs pl-9 pr-3 py-2 placeholder:opacity-40 focus:outline-none focus:ring-1 transition-all border"
+              style={{
+                backgroundColor: 'hsl(var(--surface-sidebar-hover))',
+                borderColor: 'hsl(var(--surface-sidebar-border))',
+                color: 'hsl(var(--surface-sidebar-fg))',
+              }}
+            />
+          </div>
+          {searchOpen && searchResults.length > 0 && (
+            <div className="absolute left-4 right-4 mt-2 bg-card rounded-xl shadow-xl z-50 overflow-hidden p-1 text-foreground">
+              {searchResults.map((item, idx) => (
+                <button
+                  key={idx}
+                  onClick={() => {
+                    setPage(item.page);
+                    setSearchQuery('');
+                    setSearchOpen(false);
+                  }}
+                  className="w-full flex items-center gap-2.5 px-3 py-2.5 text-xs rounded-lg hover:bg-secondary/50 transition-colors text-left"
+                >
+                  <span className={`text-[9px] px-2 py-0.5 rounded-full font-semibold ${
+                    item.type === 'instrument' ? 'bg-primary/10 text-primary' : 'bg-secondary text-muted-foreground'
+                  }`}>
+                    {item.type === 'instrument' ? 'INSTR' : 'PAGE'}
+                  </span>
+                  <span className="font-medium">{item.label}</span>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
-        {searchOpen && searchResults.length > 0 && (
-          <div className="absolute left-4 right-4 mt-2 bg-card rounded-xl shadow-xl z-50 overflow-hidden p-1 text-foreground">
-            {searchResults.map((item, idx) => (
-              <button
-                key={idx}
-                onClick={() => {
-                  setPage(item.page);
-                  setSearchQuery('');
-                  setSearchOpen(false);
-                }}
-                className="w-full flex items-center gap-2.5 px-3 py-2.5 text-xs rounded-lg hover:bg-secondary/50 transition-colors text-left"
-              >
-                <span className={`text-[9px] px-2 py-0.5 rounded-full font-semibold ${
-                  item.type === 'instrument' ? 'bg-primary/10 text-primary' : 'bg-secondary text-muted-foreground'
-                }`}>
-                  {item.type === 'instrument' ? 'INSTR' : 'PAGE'}
-                </span>
-                <span className="font-medium">{item.label}</span>
-              </button>
-            ))}
+
+        {/* Navigation */}
+        <nav className="flex-1 py-2 px-3 space-y-0.5 overflow-y-auto scrollbar-none">
+          {NAV_ITEMS.filter((item) => isClientPageAvailable(item.key)).map((item) => (
+            <button
+              key={item.key}
+              onClick={() => setPage(item.key)}
+              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] font-medium transition-all ${
+                currentPage === item.key
+                  ? 'sidebar-active'
+                  : 'sidebar-muted sidebar-hover'
+              }`}
+            >
+              <span className={currentPage === item.key ? '' : 'opacity-60'}>{item.icon}</span>
+              {item.label}
+              {currentPage === item.key && (
+                <div className="ml-auto w-1.5 h-1.5 rounded-full" style={{ backgroundColor: 'hsl(var(--surface-sidebar-active))' }} />
+              )}
+            </button>
+          ))}
+        </nav>
+
+        {/* Bottom section */}
+        <div className="p-3 space-y-1 sidebar-border border-t">
+          <div className="px-3 py-1.5"><LanguageSwitch /></div>
+          <button
+            onClick={toggleTheme}
+            className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs sidebar-muted sidebar-hover transition-all"
+          >
+            {theme === 'dark' ? (
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
+            ) : (
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" /></svg>
+            )}
+            {theme === 'dark' ? tr('Light Mode') : tr('Dark Mode')}
+          </button>
+
+          <div className="flex items-center gap-3 px-3 py-2.5 rounded-lg" style={{ backgroundColor: 'hsl(var(--surface-sidebar-hover))' }}>
+            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-orange-400/30 to-orange-600/30 flex items-center justify-center ring-1 ring-white/10 shrink-0">
+              <span className="text-[11px] font-bold text-orange-400">{user?.name?.charAt(0) || 'U'}</span>
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="text-xs font-semibold truncate">{user?.name || 'Trader'}</div>
+              <div className="text-[10px] sidebar-muted truncate">{user?.email}</div>
+            </div>
+            <div className="w-2 h-2 rounded-full bg-green-500 shadow-sm shadow-green-500/50" />
+          </div>
+
+          <button
+            onClick={logout}
+            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs text-red-400/70 hover:text-red-400 hover:bg-red-500/10 transition-all"
+          >
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
+            {tr('Sign Out')}
+          </button>
+        </div>
+      </aside>
+
+      {/* ─────────── Mobile profile button (top-left) ─────────── */}
+      <div ref={profileRef} className="md:hidden fixed top-3 left-3 z-40">
+        <button
+          onClick={() => setProfileOpen((v) => !v)}
+          aria-label={tr('Profile')}
+          className="w-10 h-10 rounded-full bg-card border border-border flex items-center justify-center shadow-sm hover:bg-secondary/40 transition-colors"
+        >
+          <span className="text-[13px] font-bold text-orange-600">{user?.name?.charAt(0)?.toUpperCase() || 'U'}</span>
+        </button>
+        {profileOpen && (
+          <div className="absolute top-12 left-0 w-64 rounded-md border border-border bg-card shadow-xl p-3 space-y-3">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-orange-400/30 to-orange-600/30 flex items-center justify-center ring-1 ring-orange-500/20 shrink-0">
+                <span className="text-sm font-bold text-orange-600">{user?.name?.charAt(0)?.toUpperCase() || 'U'}</span>
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="font-serif text-base leading-none tracking-tight text-foreground truncate">{user?.name || 'Trader'}</div>
+                <div className="mt-1 text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70 truncate">{user?.email}</div>
+              </div>
+            </div>
+            <div className="border-t border-border/60 pt-3">
+              <LanguageSwitch />
+            </div>
+            <button
+              onClick={() => { setProfileOpen(false); logout(); }}
+              className="w-full rounded-full bg-red-500/10 text-red-500 hover:bg-red-500/20 py-2 text-[10px] font-bold uppercase tracking-[0.2em] transition-colors"
+            >
+              {tr('Sign Out')}
+            </button>
           </div>
         )}
       </div>
 
-      {/* Navigation */}
-      <nav className="flex-1 py-2 px-3 space-y-0.5 overflow-y-auto scrollbar-none">
-        {NAV_ITEMS.filter((item) => isClientPageAvailable(item.key)).map((item) => (
-          <button
-            key={item.key}
-            onClick={() => setPage(item.key)}
-            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] font-medium transition-all ${
-              currentPage === item.key
-                ? 'sidebar-active'
-                : 'sidebar-muted sidebar-hover'
-            }`}
-          >
-            <span className={currentPage === item.key ? '' : 'opacity-60'}>{item.icon}</span>
-            {item.label}
-            {currentPage === item.key && (
-              <div className="ml-auto w-1.5 h-1.5 rounded-full" style={{ backgroundColor: 'hsl(var(--surface-sidebar-active))' }} />
-            )}
-          </button>
-        ))}
+      {/* ─────────── Mobile theme toggle (top-right) ─────────── */}
+      <button
+        onClick={toggleTheme}
+        aria-label={theme === 'dark' ? tr('Light Mode') : tr('Dark Mode')}
+        className="md:hidden fixed top-3 right-3 z-40 w-10 h-10 rounded-full bg-card border border-border flex items-center justify-center shadow-sm hover:bg-secondary/40 transition-colors text-foreground/75"
+      >
+        {theme === 'dark' ? (
+          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
+        ) : (
+          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" /></svg>
+        )}
+      </button>
+
+      {/* ─────────── Mobile bottom nav (fixed) ─────────── */}
+      <nav
+        className="md:hidden fixed inset-x-0 bottom-0 z-40 surface-sidebar sidebar-border border-t flex items-stretch justify-around px-1 no-select"
+        style={{ height: MOBILE_CLIENT_NAV_HEIGHT, paddingBottom: 'env(safe-area-inset-bottom)' }}
+      >
+        {mobileItems.map((item) => {
+          const active = currentPage === item.key;
+          const showBadge = item.key === 'trade' && positionsCount > 0;
+          return (
+            <button
+              key={item.key}
+              onClick={() => setPage(item.key)}
+              className={`relative flex-1 flex flex-col items-center justify-center gap-1 py-1 rounded-md transition-colors ${
+                active ? 'text-orange-600' : 'text-foreground/65 hover:text-foreground'
+              }`}
+              aria-label={item.label}
+            >
+              {active && (
+                <span className="absolute inset-x-3 top-0.5 h-[2px] rounded-full bg-orange-500" />
+              )}
+              <span className="relative">
+                {item.icon}
+                {showBadge && (
+                  <span className="absolute -top-1.5 -right-2 min-w-[16px] h-[16px] px-1 flex items-center justify-center rounded-full bg-orange-500 text-[9px] font-bold text-white leading-none tabular-nums">
+                    {positionsCount}
+                  </span>
+                )}
+              </span>
+              <span className="text-[10px] leading-none font-bold uppercase tracking-[0.12em]">{item.label}</span>
+            </button>
+          );
+        })}
       </nav>
-
-      {/* Bottom section */}
-      <div className="p-3 space-y-1 sidebar-border border-t">
-        <div className="px-3 py-1.5"><LanguageSwitch /></div>
-        {/* Theme toggle */}
-        <button
-          onClick={toggleTheme}
-          className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs sidebar-muted sidebar-hover transition-all"
-        >
-          {theme === 'dark' ? (
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
-          ) : (
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" /></svg>
-          )}
-          {theme === 'dark' ? tr('Light Mode') : tr('Dark Mode')}
-        </button>
-
-        {/* User card */}
-        <div className="flex items-center gap-3 px-3 py-2.5 rounded-lg" style={{ backgroundColor: 'hsl(var(--surface-sidebar-hover))' }}>
-          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-orange-400/30 to-orange-600/30 flex items-center justify-center ring-1 ring-white/10 shrink-0">
-            <span className="text-[11px] font-bold text-orange-400">{user?.name?.charAt(0) || 'U'}</span>
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="text-xs font-semibold truncate">{user?.name || 'Trader'}</div>
-            <div className="text-[10px] sidebar-muted truncate">{user?.email}</div>
-          </div>
-          <div className="w-2 h-2 rounded-full bg-green-500 shadow-sm shadow-green-500/50" />
-        </div>
-
-        <button
-          onClick={logout}
-          className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs text-red-400/70 hover:text-red-400 hover:bg-red-500/10 transition-all"
-        >
-          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
-          {tr('Sign Out')}
-        </button>
-      </div>
-    </aside>
+    </>
   );
 }

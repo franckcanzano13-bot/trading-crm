@@ -139,7 +139,7 @@ function Showcase() {
     <section className="relative overflow-hidden border-y border-stone-200 bg-stone-100">
       <div className="relative aspect-[16/9] w-full">
         <img
-          src="/brand/hero/trader-desk.png"
+          src="/brand/hero/trader-desk.webp"
           alt="TradeXLabel — tableau de bord sur un bureau en lin"
           className="h-full w-full object-cover"
           loading="lazy"

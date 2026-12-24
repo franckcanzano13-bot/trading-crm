@@ -407,13 +407,13 @@ export function TradingBottomBar({ simulations }: Props) {
   return (
     <div className="bg-card border-t border-border shrink-0 no-select">
       {/* Header row */}
-      <div className="h-9 flex items-center justify-between px-4 border-b border-border/50 bg-secondary/5">
-        <div className="flex items-baseline gap-5">
-          <span className="text-[10px] font-semibold uppercase tracking-[0.22em]">
+      <div className="h-9 flex items-center justify-between px-3 md:px-4 border-b border-border/50 bg-secondary/5">
+        <div className="flex items-baseline gap-4 md:gap-5 min-w-0">
+          <span className="text-[11px] md:text-[10px] font-semibold uppercase tracking-[0.18em] md:tracking-[0.22em]">
             <span className="text-muted-foreground">{tr('Positions')}</span>
             <span className="ml-2 font-serif text-base tracking-tight normal-case text-foreground">{positions.length}</span>
           </span>
-          <span className="text-[10px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">
+          <span className="text-[11px] md:text-[10px] font-semibold uppercase tracking-[0.18em] md:tracking-[0.22em] text-muted-foreground">
             {tr('P&L')}
             <span className={`ml-2 font-serif text-base tracking-tight normal-case tabular-nums ${totalPnl >= 0 ? 'text-buy' : 'text-sell'}`}>
               {totalPnl >= 0 ? '+' : ''}{(totalPnl / 100).toFixed(2)} <span className="text-[10px] text-muted-foreground font-sans">USD</span>
@@ -422,14 +422,14 @@ export function TradingBottomBar({ simulations }: Props) {
         </div>
         <button
           onClick={handleCloseAll}
-          className="text-[10px] font-semibold uppercase tracking-[0.18em] px-3 py-1 rounded-full bg-sell/10 text-sell hover:bg-sell/20 transition-colors"
+          className="shrink-0 text-[10px] font-semibold uppercase tracking-[0.18em] px-3 py-1 rounded-full bg-sell/10 text-sell hover:bg-sell/20 transition-colors"
         >
           {tr('Close All')}
         </button>
       </div>
 
-      {/* Column headers */}
-      <div className="flex items-center px-4 py-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground border-b border-border">
+      {/* Column headers — desktop only */}
+      <div className="hidden md:flex items-center px-4 py-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground border-b border-border">
         <span className="w-16">{tr('Side')}</span>
         <span className="w-24">{tr('Symbol')}</span>
         <span className="w-[100px]">{tr('Chart')}</span>
@@ -469,13 +469,84 @@ export function TradingBottomBar({ simulations }: Props) {
           const pnlPercentNum = parseFloat(pnlPercent);
 
           return (
+            <div key={pos.id} className="border-b border-border/60">
+            {/* ─────────── MOBILE: stacked card ─────────── */}
             <div
-              key={pos.id}
+              onClick={() => { setSelectedTradeId(pos.id); setSelectedSymbol(pos.symbol); }}
+              className={`md:hidden px-3 py-3 cursor-pointer transition-colors ${
+                isSelected ? 'bg-primary/10' : 'hover:bg-secondary/60'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className={`text-[10px] font-semibold uppercase tracking-[0.18em] px-1.5 py-0.5 rounded-md shrink-0 ${pos.side === 'BUY' ? 'bg-buy/10 text-buy' : 'bg-sell/10 text-sell'}`}>
+                    {pos.side === 'BUY' ? tr('BUY') : tr('SELL')}
+                  </span>
+                  <span className="font-serif text-[15px] tracking-tight truncate">
+                    {pos.symbol.replace(/([A-Z]{3})([A-Z]{3,})/, '$1/$2')}
+                  </span>
+                </div>
+                <span className="shrink-0 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                  {formatDuration(pos.open_time)}
+                </span>
+              </div>
+              <div className="mt-2 flex items-center justify-between gap-3">
+                <div className="min-w-0 flex gap-4">
+                  <div className="flex flex-col">
+                    <span className="text-[9px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">{tr('Size')}</span>
+                    <span className="font-serif text-[13px] tabular-nums tracking-tight">
+                      {isDealerTrade ? formatCurrency(investCents) : `${pos.volume} lot`}
+                    </span>
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="text-[9px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">{tr('Open Price')}</span>
+                    <span className="font-serif text-[13px] tabular-nums tracking-tight text-muted-foreground">
+                      {formatPrice(openPriceFloat, decimals)}
+                    </span>
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="text-[9px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">{tr('Current')}</span>
+                    <span className={`font-serif text-[13px] tabular-nums tracking-tight ${
+                      currentPriceValue > openPriceFloat
+                        ? (pos.side === 'BUY' ? 'text-buy' : 'text-sell')
+                        : currentPriceValue < openPriceFloat
+                          ? (pos.side === 'BUY' ? 'text-sell' : 'text-buy')
+                          : 'text-foreground'
+                    }`}>
+                      {currentPriceValue > 0 ? formatPrice(currentPriceValue, decimals) : '—'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <div className="mt-3 flex items-center justify-between gap-2">
+                <button
+                  onClick={(e) => { e.stopPropagation(); setSltpModalPos(pos); }}
+                  className="text-[10px] font-semibold uppercase tracking-[0.18em] px-2.5 py-1 rounded-md bg-secondary/30 text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  {(pos.stop_loss || pos.take_profit) ? `${tr('SL/TP')} ✓` : `+ ${tr('SL/TP')}`}
+                </button>
+                <div className="flex items-center gap-3">
+                  <span className={`font-serif text-lg tabular-nums tracking-tight ${pnl.color}`}>
+                    {pnl.text}
+                  </span>
+                  <button
+                    onClick={(e) => { e.stopPropagation(); handleClose(pos.id); }}
+                    disabled={closing === pos.id}
+                    className="rounded-full bg-sell/10 text-sell hover:bg-sell/20 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] transition-all disabled:opacity-50"
+                  >
+                    {closing === pos.id ? '...' : tr('Close')}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* ─────────── DESKTOP: table row ─────────── */}
+            <div
               onClick={() => {
                 setSelectedTradeId(pos.id);
                 setSelectedSymbol(pos.symbol);
               }}
-              className={`flex items-center px-4 py-1.5 text-xs border-b border-border/60 transition-colors group cursor-pointer ${
+              className={`hidden md:flex items-center px-4 py-1.5 text-xs transition-colors group cursor-pointer ${
                 isSelected ? 'bg-primary/10' : 'hover:bg-secondary/60'
               }`}
             >
@@ -567,6 +638,7 @@ export function TradingBottomBar({ simulations }: Props) {
                   {closing === pos.id ? '...' : tr('Close')}
                 </button>
               </div>
+            </div>
             </div>
           );
         })}

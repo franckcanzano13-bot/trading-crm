@@ -41,30 +41,34 @@ export function AccountMetricsBar() {
   });
 
   return (
-    <div className="h-10 bg-card border-t border-border flex items-center px-4 shrink-0 no-select gap-6 text-[11px]">
-      <Metric label={tr('Balance')} value={`$${balance.toLocaleString('en-US', { minimumFractionDigits: 2 })}`} />
-      <Metric label={tr('Equity')} value={`$${equity.toLocaleString('en-US', { minimumFractionDigits: 2 })}`} />
-      <Metric label={tr('Free Margin')} value={`$${freeMargin.toLocaleString('en-US', { minimumFractionDigits: 2 })}`} highlight={freeMargin < 100} />
-      <Metric label={tr('Used Margin')} value={`$${marginUsed.toLocaleString('en-US', { minimumFractionDigits: 2 })}`} warning={marginUsed > 0} />
-      <Metric
-        label={tr('Open P/L')}
-        value={`${openPnl >= 0 ? '+' : ''}$${openPnl.toFixed(2)}`}
-        positive={openPnl >= 0}
-        negative={openPnl < 0}
-      />
-      <Metric
-        label={tr('Margin Level')}
-        value={marginUsed > 0 ? `${marginLevel.toFixed(1)}%` : '---'}
-        warning={marginLevel > 0 && marginLevel < 150}
-      />
-      <Metric label={tr('Credit')} value={`$${credit.toFixed(2)}`} />
+    <div className="relative h-10 bg-card border-t border-border shrink-0 no-select text-[11px]">
+      <div className="h-full flex items-center px-3 md:px-4 gap-5 md:gap-6 overflow-x-auto scrollbar-none flex-nowrap">
+        <Metric label={tr('Balance')} value={`$${balance.toLocaleString('en-US', { minimumFractionDigits: 2 })}`} />
+        <Metric label={tr('Equity')} value={`$${equity.toLocaleString('en-US', { minimumFractionDigits: 2 })}`} />
+        <Metric label={tr('Free Margin')} value={`$${freeMargin.toLocaleString('en-US', { minimumFractionDigits: 2 })}`} highlight={freeMargin < 100} />
+        <Metric label={tr('Used Margin')} value={`$${marginUsed.toLocaleString('en-US', { minimumFractionDigits: 2 })}`} warning={marginUsed > 0} />
+        <Metric
+          label={tr('Open P/L')}
+          value={`${openPnl >= 0 ? '+' : ''}$${openPnl.toFixed(2)}`}
+          positive={openPnl >= 0}
+          negative={openPnl < 0}
+        />
+        <Metric
+          label={tr('Margin Level')}
+          value={marginUsed > 0 ? `${marginLevel.toFixed(1)}%` : '---'}
+          warning={marginLevel > 0 && marginLevel < 150}
+        />
+        <Metric label={tr('Credit')} value={`$${credit.toFixed(2)}`} />
 
-      <div className="flex-1" />
+        <div className="hidden md:block flex-1" />
 
-      <div className="flex items-center gap-1.5">
-        <div className="w-1.5 h-1.5 rounded-full bg-green-500" />
-        <span className="font-semibold uppercase tracking-[0.2em] text-muted-foreground">{tr('Connected')}</span>
+        <div className="shrink-0 flex items-center gap-1.5 pl-2">
+          <div className="w-1.5 h-1.5 rounded-full bg-green-500" />
+          <span className="font-semibold uppercase tracking-[0.2em] text-muted-foreground">{tr('Connected')}</span>
+        </div>
       </div>
+      {/* Scroll hint — fades the right edge on mobile only */}
+      <span className="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-card to-transparent md:hidden" />
     </div>
   );
 }
@@ -84,7 +88,7 @@ function Metric({ label, value, highlight, warning, positive, negative }: {
   if (highlight) color = 'text-sell';
 
   return (
-    <div className="flex items-baseline gap-1.5">
+    <div className="shrink-0 flex items-baseline gap-1.5 whitespace-nowrap">
       <span className="text-[9px] font-semibold text-muted-foreground uppercase tracking-[0.2em]">{label}</span>
       <span className={`font-serif text-[13px] tabular-nums tracking-tight ${color}`}>{value}</span>
     </div>

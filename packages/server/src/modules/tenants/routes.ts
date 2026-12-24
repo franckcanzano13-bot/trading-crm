@@ -35,6 +35,10 @@ const CreateTenantSchema = z.object({
   // Phase 2.1: optional plan assignment at creation (self-serve onboarding)
   plan_id: z.string().uuid().optional(),
   trial: z.boolean().optional().default(false),
+  // Wizard SuperAdmin (24/12/2026): per-brand visual identity carried through
+  // on create, so the brokerConfig row lands with the right colour/logo.
+  primary_color: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'primary_color must be a hex colour like #FF640A').optional(),
+  logo_url: z.string().url('logo_url must be a valid URL').optional().or(z.literal('')),
 });
 
 /** The branding fields a client may see. */
@@ -106,7 +110,7 @@ export async function tenantRoutes(fastify: FastifyInstance) {
       return reply.status(400).send({ error: `Validation failed: ${reasons}`, code: 'VALIDATION_ERROR', details: parsed.error.flatten() });
     }
 
-    const { slug, name, domain, execution_mode, admin_email, admin_password, admin_name, config, plan_id, trial } = parsed.data;
+    const { slug, name, domain, execution_mode, admin_email, admin_password, admin_name, config, plan_id, trial, primary_color, logo_url } = parsed.data;
 
     // Check unique
     const existing = await prisma.tenant.findFirst({ where: { OR: [{ slug }, { domain }] } });
@@ -119,8 +123,10 @@ export async function tenantRoutes(fastify: FastifyInstance) {
     }
 
     const passwordHash = await bcrypt.hash(admin_password, BCRYPT_SALT_ROUNDS);
+    const effectivePrimary = primary_color || '#FF640A';
+    const effectiveLogo = logo_url || '';
     const tenantConfig = JSON.stringify(config || {
-      branding: { logo_url: '', primary_color: '#2563eb', company_name: name },
+      branding: { logo_url: effectiveLogo, primary_color: effectivePrimary, company_name: name },
       trading: {
         default_leverage: 100,
         max_leverage: 500,
@@ -139,7 +145,7 @@ export async function tenantRoutes(fastify: FastifyInstance) {
       const admin = await tx.tenantAdmin.create({
         data: { tenant_id: tenant.id, email: admin_email, password_hash: passwordHash, name: admin_name },
       });
-      await tx.brokerConfig.create({ data: { tenant_id: tenant.id, company_name: name, primary_color: '#2563eb' } });
+      await tx.brokerConfig.create({ data: { tenant_id: tenant.id, company_name: name, primary_color: effectivePrimary, logo_url: effectiveLogo } });
       const instruments = await tx.instrument.createMany({
         data: ALL_INSTRUMENTS.map((inst) => ({
           tenant_id: tenant.id, symbol: inst.symbol, display_name: inst.display, type: inst.type,

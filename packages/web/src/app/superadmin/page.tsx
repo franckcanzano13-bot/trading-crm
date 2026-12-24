@@ -6,6 +6,7 @@ import { SuperAdminTwoFactor } from '@/components/superadmin/two-factor';
 import { useConsoleSession } from '@/hooks/use-console-session';
 import { tr } from '@/lib/tr';
 import { useClientLanguage, LanguageSwitch } from '@/stores/language-store';
+import { BrokerWizard } from '@/components/superadmin/broker-wizard';
 
 export default function SuperAdminPage() {
   useClientLanguage(); // EN / FR toggle, applied to tr() for this render
@@ -569,8 +570,23 @@ export default function SuperAdminPage() {
             </div>
           )}
 
-          {/* =================== CREATE TAB =================== */}
+          {/* =================== CREATE TAB — WIZARD =================== */}
           {tab === 'create' && (
+            <BrokerWizard
+              token={token}
+              plans={plans}
+              onDone={() => {
+                // Re-fetch tenants and jump back to the list.
+                superAdminApi.getTenants(token).then((res: any) => setTenants(res?.data || res || [])).catch(() => {});
+                setTab('tenants');
+                setSuccess(tr('Brands created. The links are ready to hand over.'));
+                setTimeout(() => setSuccess(''), 4000);
+              }}
+            />
+          )}
+
+          {/* =================== LEGACY CREATE FORM (hidden, kept for safety) =================== */}
+          {false && (
             <div className="bg-card rounded-xl border border-border p-6 max-w-lg">
               <form onSubmit={handleCreateTenant} className="space-y-5">
                 <div className="space-y-4">

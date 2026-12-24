@@ -99,10 +99,19 @@ function LoginPanel({ onLogin }: { onLogin: (token: string, tenantId: string, ad
           <div className="absolute inset-0 bg-gradient-to-br from-stone-950/90 via-stone-950/80 to-stone-900/65" />
           <div className="relative z-10 flex w-full flex-col justify-between p-12 text-stone-50">
             <div>
-              <div className="text-xs font-semibold uppercase tracking-[0.25em] text-orange-400">
-                TradeXLabel CRM
+              <div className="flex items-center gap-3">
+                <span className="relative inline-flex h-11 w-11 items-center justify-center rounded-md bg-stone-50/10 ring-1 ring-stone-50/20 backdrop-blur-sm">
+                  <span className="font-serif text-[17px] font-medium leading-none tracking-tight text-stone-50">
+                    T<span className="text-orange-400">X</span>
+                  </span>
+                  <span className="absolute -bottom-0.5 -right-0.5 h-1.5 w-1.5 rounded-full bg-orange-400" />
+                </span>
+                <div>
+                  <div className="font-serif text-lg leading-none tracking-tight text-stone-50">TradeXLabel</div>
+                  <div className="mt-1 text-[10px] font-semibold uppercase tracking-[0.22em] text-orange-400">CRM</div>
+                </div>
               </div>
-              <h1 className="mt-3 font-serif text-4xl leading-[1.05] tracking-tight xl:text-5xl">
+              <h1 className="mt-10 font-serif text-4xl leading-[1.05] tracking-tight xl:text-5xl">
                 {tr('Enterprise Broker Management')}
               </h1>
               <p className="mt-4 max-w-sm text-sm leading-relaxed text-stone-300">

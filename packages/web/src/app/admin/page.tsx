@@ -277,8 +277,8 @@ export default function AdminPage() {
               <div className="flex items-center gap-3">
                 <BrandMark size="lg" />
                 <div>
-                  <BrandName className="block text-xl font-semibold tracking-tight" />
-                  <span className="text-xs uppercase tracking-[0.2em] text-stone-400">{tr('Broker Admin')}</span>
+                  <BrandName className="block font-serif text-xl leading-none tracking-tight" />
+                  <span className="mt-1 block text-[10px] font-semibold uppercase tracking-[0.22em] text-orange-400">{tr('Broker Admin')}</span>
                 </div>
               </div>
             </div>

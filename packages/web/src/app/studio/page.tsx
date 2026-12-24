@@ -52,9 +52,18 @@ export default function StudioPage() {
     <div className="flex min-h-screen bg-background text-foreground">
       {/* sidebar */}
       <aside className="surface-sidebar hidden min-h-screen w-[244px] shrink-0 flex-col md:flex">
-        <div className="flex h-16 items-center gap-2.5 px-5">
-          <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-lg"><Icon name="pulse" size={20} /></span>
-          <div><p className="text-sm font-bold leading-tight">TradeXLabel</p><p className="text-[10px] sidebar-muted">Broker OS · v4.0</p></div>
+        <div className="relative flex h-20 items-center gap-2.5 px-5">
+          <span className="absolute inset-x-0 top-0 h-[2px] bg-orange-600" />
+          <span className="relative inline-flex h-9 w-9 items-center justify-center rounded-md bg-stone-950 text-stone-50">
+            <span className="font-serif text-[15px] font-medium leading-none tracking-tight">
+              T<span className="text-orange-500">X</span>
+            </span>
+            <span className="absolute -bottom-0.5 -right-0.5 h-1.5 w-1.5 rounded-full bg-orange-500" />
+          </span>
+          <div>
+            <p className="font-serif text-[17px] leading-none tracking-tight">TradeXLabel</p>
+            <p className="mt-1 text-[9px] font-semibold uppercase tracking-[0.22em] text-orange-600">Broker OS · v4.0</p>
+          </div>
         </div>
         <nav className="flex-1 px-3 pb-6 scrollbar-none">
           {NAV.map((g) => (

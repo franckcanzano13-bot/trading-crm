@@ -58,9 +58,20 @@ export function Sidebar({
   return (
     <div className={`fixed lg:relative z-50 lg:z-auto w-[260px] lg:w-[220px] bg-card border-r border-border flex flex-col shrink-0 h-full transition-transform lg:translate-x-0 ${mobileMenu ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}>
       {/* Brand */}
-      <div className="border-b border-border/50 px-5 py-5">
-        <div className="text-[10px] font-semibold uppercase tracking-[0.25em] text-muted-foreground">TradeXLabel</div>
-        <h1 className="mt-1 font-serif text-xl tracking-tight">CRM</h1>
+      <div className="relative border-b border-border/50 px-5 py-5">
+        <div className="absolute inset-x-0 top-0 h-[2px] bg-orange-600" />
+        <div className="flex items-center gap-2.5">
+          <span className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-stone-950 text-stone-50">
+            <span className="font-serif text-[17px] font-medium leading-none tracking-tight">
+              T<span className="text-orange-500">X</span>
+            </span>
+            <span className="absolute -bottom-0.5 -right-0.5 h-1.5 w-1.5 rounded-full bg-orange-500" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="text-[9px] font-semibold uppercase tracking-[0.22em] text-orange-600">TradeXLabel</div>
+            <h1 className="font-serif text-xl leading-none tracking-tight">CRM</h1>
+          </div>
+        </div>
       </div>
 
       {/* Agent info + role badge */}

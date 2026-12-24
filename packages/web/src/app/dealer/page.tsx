@@ -279,12 +279,15 @@ export default function DealerPage() {
           <div className="relative z-10 flex w-full flex-col justify-between p-10 text-stone-50">
             <div>
               <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-red-900/60 ring-1 ring-red-500/40">
-                  <span className="text-sm font-black text-red-200">DX</span>
+                <div className="relative flex h-11 w-11 items-center justify-center rounded-md bg-stone-950 ring-1 ring-red-500/40">
+                  <span className="font-serif text-[17px] font-medium leading-none tracking-tight text-stone-50">
+                    D<span className="text-red-400">X</span>
+                  </span>
+                  <span className="absolute -bottom-0.5 -right-0.5 h-1.5 w-1.5 rounded-full bg-red-500" />
                 </div>
                 <div>
-                  <span className="block font-serif text-xl tracking-tight">{tr('Dealing Desk')}</span>
-                  <span className="text-[11px] uppercase tracking-[0.2em] text-stone-400">{tr('Internal console')}</span>
+                  <span className="block font-serif text-xl leading-none tracking-tight">{tr('Dealing Desk')}</span>
+                  <span className="mt-1 block text-[10px] font-semibold uppercase tracking-[0.22em] text-red-400">{tr('Internal console')}</span>
                 </div>
               </div>
             </div>

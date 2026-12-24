@@ -136,12 +136,15 @@ export default function SuperAdminPage() {
           <div className="relative z-10 flex w-full flex-col justify-between p-10 text-stone-50">
             <div>
               <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-orange-600 shadow-lg">
-                  <span className="text-sm font-black text-white">TX</span>
+                <div className="relative flex h-11 w-11 items-center justify-center rounded-md bg-stone-950 ring-1 ring-stone-700">
+                  <span className="font-serif text-[17px] font-medium leading-none tracking-tight text-stone-50">
+                    T<span className="text-orange-500">X</span>
+                  </span>
+                  <span className="absolute -bottom-0.5 -right-0.5 h-1.5 w-1.5 rounded-full bg-orange-500" />
                 </div>
                 <div>
                   <span className="block font-serif text-xl tracking-tight">TradeXLabel</span>
-                  <span className="text-xs uppercase tracking-[0.2em] text-stone-400">SuperAdmin</span>
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.22em] text-orange-500">SuperAdmin</span>
                 </div>
               </div>
             </div>
@@ -217,14 +220,18 @@ export default function SuperAdminPage() {
     <div className="min-h-screen flex bg-background">
       {/* Sidebar */}
       <div className="w-[220px] surface-sidebar flex flex-col shrink-0 no-select">
-        <div className="px-5 py-5 sidebar-border border-b">
+        <div className="relative px-5 py-5 sidebar-border border-b">
+          <div className="absolute inset-x-0 top-0 h-[2px] bg-orange-600" />
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-orange-600 flex items-center justify-center shadow-lg">
-              <span className="text-[10px] font-black text-white">TX</span>
+            <div className="relative w-9 h-9 rounded-md bg-stone-950 flex items-center justify-center">
+              <span className="font-serif text-[15px] font-medium leading-none tracking-tight text-stone-50">
+                T<span className="text-orange-500">X</span>
+              </span>
+              <span className="absolute -bottom-0.5 -right-0.5 h-1.5 w-1.5 rounded-full bg-orange-500" />
             </div>
             <div>
-              <span className="text-sm font-bold block leading-tight">TradeXLabel</span>
-              <span className="text-[9px] sidebar-muted">SuperAdmin</span>
+              <span className="font-serif text-[17px] block leading-none tracking-tight">TradeXLabel</span>
+              <span className="mt-1 block text-[9px] font-semibold uppercase tracking-[0.22em] text-orange-600">SuperAdmin</span>
             </div>
           </div>
         </div>

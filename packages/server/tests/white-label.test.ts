@@ -55,6 +55,10 @@ describe('White-label branding', () => {
       branding: {
         company_name: 'Acme Markets', logo_url: 'https://cdn.acme.test/logo.png', primary_color: '#0f766e',
         website: 'https://acme.test', support_email: 'help@acme.test', support_phone: '+44 20 7946 0000',
+        // 25/12/2026 — public branding also carries the deposit-page shape so
+        // the client app can render the right currency symbol and the exact
+        // set of payment methods the broker admin enabled.
+        deposit_methods: '', default_currency: 'USD',
       },
     });
     expect(JSON.stringify(b.json())).not.toMatch(/smtp|secret|ip_whitelist/);

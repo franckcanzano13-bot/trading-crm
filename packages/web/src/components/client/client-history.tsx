@@ -57,60 +57,60 @@ export function ClientHistory() {
         </p>
       </div>
 
-      {/* Summary Cards */}
+      {/* Summary Cards — colored surfaces */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
         {/* Total P&L */}
-        <div className="bg-card rounded-2xl card-modern p-5">
+        <div className={`rounded-2xl card-modern p-5 ${totalPnl >= 0 ? 'surface-success' : 'surface-danger'}`}>
           <div className="flex items-center gap-3 mb-3">
             <div className={`w-10 h-10 rounded-2xl flex items-center justify-center ${
-              totalPnl >= 0 ? 'bg-buy/10' : 'bg-sell/10'
+              totalPnl >= 0 ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300' : 'bg-rose-500/20 text-rose-700 dark:text-rose-300'
             }`}>
-              <svg className={`w-5 h-5 ${totalPnl >= 0 ? 'text-buy' : 'text-sell'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
               </svg>
             </div>
-            <span className="text-sm text-muted-foreground">{tr('Total P&L')}</span>
+            <span className="text-[10px] font-bold uppercase tracking-[0.2em]">{tr('Total P&L')}</span>
           </div>
-          <div className={`text-2xl font-bold price-value ${totalPnlFmt.color}`}>
+          <div className="text-2xl font-bold price-value">
             {loading ? '---' : totalPnlFmt.text}
           </div>
-          <p className="text-xs text-muted-foreground mt-1.5">
+          <p className="text-xs opacity-80 mt-1.5">
             {tr(trades.length === 1 ? '{n} closed trade' : '{n} closed trades', { n: trades.length })}
           </p>
         </div>
 
         {/* Total Deposits */}
-        <div className="bg-card rounded-2xl card-modern p-5">
+        <div className="rounded-2xl card-modern p-5 surface-info">
           <div className="flex items-center gap-3 mb-3">
-            <div className="w-10 h-10 rounded-2xl bg-buy/10 flex items-center justify-center">
-              <svg className="w-5 h-5 text-buy" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 6v12m0-12l-4 4m4-4l4 4" />
+            <div className="w-10 h-10 rounded-2xl bg-sky-500/20 text-sky-700 dark:text-sky-300 flex items-center justify-center">
+              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M12 6v12m0-12l-4 4m4-4l4 4" />
               </svg>
             </div>
-            <span className="text-sm text-muted-foreground">{tr('Total Deposits')}</span>
+            <span className="text-[10px] font-bold uppercase tracking-[0.2em]">{tr('Total Deposits')}</span>
           </div>
-          <div className="text-2xl font-bold price-value text-buy">
+          <div className="text-2xl font-bold price-value">
             {loading ? '---' : formatCurrency(totalDeposits)}
           </div>
-          <p className="text-xs text-muted-foreground mt-1.5">
+          <p className="text-xs opacity-80 mt-1.5">
             {tr(deposits.length === 1 ? '{n} deposit' : '{n} deposits', { n: deposits.length })}
           </p>
         </div>
 
         {/* Total Withdrawals */}
-        <div className="bg-card rounded-2xl card-modern p-5">
+        <div className="rounded-2xl card-modern p-5 surface-warn">
           <div className="flex items-center gap-3 mb-3">
-            <div className="w-10 h-10 rounded-2xl bg-sell/10 flex items-center justify-center">
-              <svg className="w-5 h-5 text-sell" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 18V6m0 12l-4-4m4 4l4-4" />
+            <div className="w-10 h-10 rounded-2xl bg-amber-500/20 text-amber-700 dark:text-amber-300 flex items-center justify-center">
+              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M12 18V6m0 12l-4-4m4 4l4-4" />
               </svg>
             </div>
-            <span className="text-sm text-muted-foreground">{tr('Total Withdrawals')}</span>
+            <span className="text-[10px] font-bold uppercase tracking-[0.2em]">{tr('Total Withdrawals')}</span>
           </div>
           <div className="text-2xl font-bold price-value">
             {loading ? '---' : formatCurrency(totalWithdrawals)}
           </div>
-          <p className="text-xs text-muted-foreground mt-1.5">
+          <p className="text-xs opacity-80 mt-1.5">
             {tr(withdrawals.length === 1 ? '{n} withdrawal' : '{n} withdrawals', { n: withdrawals.length })}
           </p>
         </div>
@@ -186,75 +186,86 @@ export function ClientHistory() {
             </div>
           ) : (
             <div className="bg-card rounded-2xl card-modern overflow-hidden">
-              <div className="overflow-x-auto">
+              {/* Mobile card list */}
+              <ul className="md:hidden divide-y divide-border/40">
+                {trades.map((t: any) => {
+                  const pnl = formatPnl(t.pnl);
+                  const d = t.close_time || t.open_time;
+                  return (
+                    <li key={t.id} className="relative px-4 py-3 flex items-center gap-3">
+                      <span className={`absolute left-0 top-2 bottom-2 w-1 rounded-r ${t.side === 'BUY' ? 'bg-buy' : 'bg-sell'}`} />
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-baseline gap-2">
+                          <span className="font-serif text-base leading-none">{t.symbol}</span>
+                          <span className={`chip ${t.side === 'BUY' ? 'chip-buy' : 'chip-sell'}`}>{t.side}</span>
+                        </div>
+                        <div className="mt-1 text-[11px] text-muted-foreground flex items-center gap-2">
+                          <span className="tabular-nums">{t.volume} lots</span>
+                          <span>·</span>
+                          <span className="tabular-nums">{(Number(t.open_price) / 100000).toFixed(5)} → {t.close_price ? (Number(t.close_price) / 100000).toFixed(5) : '---'}</span>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <div className={`font-mono font-bold text-sm tabular-nums ${pnl.color}`}>{pnl.text}</div>
+                        <div className="text-[10px] text-muted-foreground mt-0.5 tabular-nums">
+                          {d ? new Date(d).toLocaleDateString(undefined, { day: '2-digit', month: 'short' }) : ''}
+                        </div>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+              {/* Desktop table */}
+              <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead>
-                    <tr className="bg-secondary/30 text-muted-foreground border-b border-border/50">
-                      <th className="text-left font-medium px-5 py-3">{tr('Symbol')}</th>
-                      <th className="text-left font-medium px-3 py-3">{tr('Side')}</th>
-                      <th className="text-right font-medium px-3 py-3">{tr('Volume')}</th>
-                      <th className="text-right font-medium px-3 py-3">{tr('Open Price')}</th>
-                      <th className="text-right font-medium px-3 py-3">{tr('Close Price')}</th>
-                      <th className="text-right font-medium px-3 py-3">P&L</th>
-                      <th className="text-center font-medium px-3 py-3">{tr('Status')}</th>
-                      <th className="text-right font-medium px-5 py-3">{tr('Date')}</th>
+                    <tr className="surface-brand text-[10px] uppercase tracking-[0.18em] font-bold border-b border-border/50">
+                      <th className="text-left px-5 py-3">{tr('Symbol')}</th>
+                      <th className="text-left px-3 py-3">{tr('Side')}</th>
+                      <th className="text-right px-3 py-3">{tr('Volume')}</th>
+                      <th className="text-right px-3 py-3">{tr('Open Price')}</th>
+                      <th className="text-right px-3 py-3">{tr('Close Price')}</th>
+                      <th className="text-right px-3 py-3">P&L</th>
+                      <th className="text-center px-3 py-3">{tr('Status')}</th>
+                      <th className="text-right px-5 py-3">{tr('Date')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border/30">
-                    {trades.map((t: any) => {
+                    {trades.map((t: any, idx: number) => {
                       const pnl = formatPnl(t.pnl);
                       return (
-                        <tr key={t.id} className="hover:bg-secondary/20 transition-colors">
+                        <tr key={t.id} className={`transition-colors ${idx % 2 === 0 ? 'bg-transparent' : 'bg-secondary/30'} hover:bg-accent/40`}>
                           <td className="px-5 py-3">
-                            <span className="font-semibold">{t.symbol}</span>
+                            <div className="flex items-center gap-2">
+                              <span className={`w-1 h-5 rounded ${t.side === 'BUY' ? 'bg-buy' : 'bg-sell'}`} />
+                              <span className="font-serif text-sm">{t.symbol}</span>
+                            </div>
                           </td>
                           <td className="px-3 py-3">
-                            <span className={`inline-flex items-center text-[10px] px-2 py-0.5 rounded-md font-bold uppercase tracking-wide ${
-                              t.side === 'BUY'
-                                ? 'bg-buy/10 text-buy'
-                                : 'bg-sell/10 text-sell'
-                            }`}>
-                              {t.side}
-                            </span>
+                            <span className={`chip ${t.side === 'BUY' ? 'chip-buy' : 'chip-sell'}`}>{t.side}</span>
                           </td>
-                          <td className="px-3 py-3 text-right font-mono tabular-nums">
-                            {t.volume}
-                          </td>
+                          <td className="px-3 py-3 text-right font-mono tabular-nums">{t.volume}</td>
                           <td className="px-3 py-3 text-right font-mono tabular-nums">
                             {(Number(t.open_price) / 100000).toFixed(5)}
                           </td>
                           <td className="px-3 py-3 text-right font-mono tabular-nums">
-                            {t.close_price
-                              ? (Number(t.close_price) / 100000).toFixed(5)
-                              : '---'}
+                            {t.close_price ? (Number(t.close_price) / 100000).toFixed(5) : '---'}
                           </td>
                           <td className={`px-3 py-3 text-right font-mono font-semibold tabular-nums ${pnl.color}`}>
                             {pnl.text}
                           </td>
                           <td className="px-3 py-3 text-center">
-                            <span className={`inline-flex items-center text-[10px] px-2 py-0.5 rounded-md font-semibold ${
-                              t.status === 'CLOSED'
-                                ? 'bg-secondary text-muted-foreground'
-                                : t.status === 'OPEN'
-                                  ? 'bg-primary/10 text-primary'
-                                  : 'bg-amber-500/10 text-amber-500'
-                            }`}>
-                              {t.status}
-                            </span>
+                            <span className={`chip ${
+                              t.status === 'CLOSED' ? 'chip-info'
+                              : t.status === 'OPEN' ? 'chip-brand'
+                              : 'chip-warn'
+                            }`}>{t.status}</span>
                           </td>
-                          <td className="px-5 py-3 text-right text-muted-foreground whitespace-nowrap">
+                          <td className="px-5 py-3 text-right text-muted-foreground whitespace-nowrap tabular-nums">
                             {t.close_time
-                              ? new Date(t.close_time).toLocaleDateString('en-US', {
-                                  month: 'short',
-                                  day: 'numeric',
-                                  year: 'numeric',
-                                })
+                              ? new Date(t.close_time).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
                               : t.open_time
-                                ? new Date(t.open_time).toLocaleDateString('en-US', {
-                                    month: 'short',
-                                    day: 'numeric',
-                                    year: 'numeric',
-                                  })
+                                ? new Date(t.open_time).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
                                 : '---'}
                           </td>
                         </tr>
@@ -264,8 +275,8 @@ export function ClientHistory() {
                 </table>
               </div>
               {/* Footer summary row */}
-              <div className="flex items-center justify-between px-5 py-3 bg-secondary/20 border-t border-border/50 text-xs text-muted-foreground">
-                <span>{trades.length} trade{trades.length !== 1 ? 's' : ''} total</span>
+              <div className="flex items-center justify-between px-5 py-3 surface-brand border-t border-border/50 text-xs">
+                <span className="font-bold uppercase tracking-[0.18em]">{trades.length} trade{trades.length !== 1 ? 's' : ''} total</span>
                 <span className={`font-semibold font-mono ${totalPnlFmt.color}`}>
                   Net P&L: {totalPnlFmt.text}
                 </span>
@@ -303,26 +314,55 @@ export function ClientHistory() {
             </div>
           ) : (
             <div className="bg-card rounded-2xl card-modern overflow-hidden">
-              <div className="overflow-x-auto">
+              {/* Mobile card list */}
+              <ul className="md:hidden divide-y divide-border/40">
+                {transactions.map((tx: any) => {
+                  const isIn = tx.type === 'DEPOSIT';
+                  return (
+                    <li key={tx.id} className="px-4 py-3 flex items-center gap-3">
+                      <div className={`w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 ${
+                        isIn ? 'surface-success' : 'surface-warn'
+                      }`}>
+                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+                            d={isIn ? 'M5 10l7-7m0 0l7 7m-7-7v18' : 'M19 14l-7 7m0 0l-7-7m7 7V3'} />
+                        </svg>
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="text-[11px] font-bold uppercase tracking-[0.18em]">{tx.type}</div>
+                        <div className="text-[11px] text-muted-foreground truncate">{tx.description || '—'}</div>
+                      </div>
+                      <div className="text-right">
+                        <div className={`font-mono font-bold text-sm tabular-nums ${isIn ? 'text-buy' : 'text-sell'}`}>
+                          {isIn ? '+' : '−'}{formatCurrency(tx.amount)}
+                        </div>
+                        <div className="text-[10px] text-muted-foreground mt-0.5 tabular-nums">
+                          {tx.created_at ? new Date(tx.created_at).toLocaleDateString(undefined, { day: '2-digit', month: 'short' }) : ''}
+                        </div>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+              {/* Desktop table */}
+              <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead>
-                    <tr className="bg-secondary/30 text-muted-foreground border-b border-border/50">
-                      <th className="text-left font-medium px-5 py-3">{tr('Type')}</th>
-                      <th className="text-left font-medium px-3 py-3">{tr('Description')}</th>
-                      <th className="text-right font-medium px-3 py-3">{tr('Amount')}</th>
-                      <th className="text-right font-medium px-5 py-3">{tr('Date')}</th>
+                    <tr className="surface-brand text-[10px] uppercase tracking-[0.18em] font-bold border-b border-border/50">
+                      <th className="text-left px-5 py-3">{tr('Type')}</th>
+                      <th className="text-left px-3 py-3">{tr('Description')}</th>
+                      <th className="text-right px-3 py-3">{tr('Amount')}</th>
+                      <th className="text-right px-5 py-3">{tr('Date')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border/30">
-                    {transactions.map((tx: any) => (
-                      <tr key={tx.id} className="hover:bg-secondary/20 transition-colors">
+                    {transactions.map((tx: any, idx: number) => (
+                      <tr key={tx.id} className={`transition-colors ${idx % 2 === 0 ? 'bg-transparent' : 'bg-secondary/30'} hover:bg-accent/40`}>
                         <td className="px-5 py-3">
-                          <span className={`inline-flex items-center gap-1.5 text-[10px] px-2 py-0.5 rounded-md font-bold uppercase tracking-wide ${
-                            tx.type === 'DEPOSIT'
-                              ? 'bg-buy/10 text-buy'
-                              : tx.type === 'WITHDRAWAL'
-                                ? 'bg-sell/10 text-sell'
-                                : 'bg-primary/10 text-primary'
+                          <span className={`chip ${
+                            tx.type === 'DEPOSIT' ? 'chip-success'
+                            : tx.type === 'WITHDRAWAL' ? 'chip-warn'
+                            : 'chip-info'
                           }`}>
                             {tx.type === 'DEPOSIT' ? (
                               <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -342,15 +382,11 @@ export function ClientHistory() {
                         <td className={`px-3 py-3 text-right font-mono font-semibold tabular-nums ${
                           tx.type === 'DEPOSIT' ? 'text-buy' : 'text-sell'
                         }`}>
-                          {tx.type === 'DEPOSIT' ? '+' : '-'}{formatCurrency(tx.amount)}
+                          {tx.type === 'DEPOSIT' ? '+' : '−'}{formatCurrency(tx.amount)}
                         </td>
-                        <td className="px-5 py-3 text-right text-muted-foreground whitespace-nowrap">
+                        <td className="px-5 py-3 text-right text-muted-foreground whitespace-nowrap tabular-nums">
                           {tx.created_at
-                            ? new Date(tx.created_at).toLocaleDateString('en-US', {
-                                month: 'short',
-                                day: 'numeric',
-                                year: 'numeric',
-                              })
+                            ? new Date(tx.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
                             : '---'}
                         </td>
                       </tr>
@@ -359,15 +395,13 @@ export function ClientHistory() {
                 </table>
               </div>
               {/* Footer summary */}
-              <div className="flex items-center justify-between px-5 py-3 bg-secondary/20 border-t border-border/50 text-xs text-muted-foreground">
-                <span>{transactions.length} transaction{transactions.length !== 1 ? 's' : ''} total</span>
+              <div className="flex items-center justify-between px-5 py-3 surface-brand border-t border-border/50 text-xs">
+                <span className="font-bold uppercase tracking-[0.18em]">
+                  {transactions.length} transaction{transactions.length !== 1 ? 's' : ''} total
+                </span>
                 <div className="flex items-center gap-4">
-                  <span className="text-buy font-semibold font-mono">
-                    In: {formatCurrency(totalDeposits)}
-                  </span>
-                  <span className="text-sell font-semibold font-mono">
-                    Out: {formatCurrency(totalWithdrawals)}
-                  </span>
+                  <span className="text-buy font-semibold font-mono tabular-nums">↑ {formatCurrency(totalDeposits)}</span>
+                  <span className="text-sell font-semibold font-mono tabular-nums">↓ {formatCurrency(totalWithdrawals)}</span>
                 </div>
               </div>
             </div>

@@ -45,7 +45,14 @@ const CreateTenantSchema = z.object({
 async function publicBranding(tenantId: string) {
   return prisma.brokerConfig.findUnique({
     where: { tenant_id: tenantId },
-    select: { company_name: true, logo_url: true, primary_color: true, website: true, support_email: true, support_phone: true },
+    select: {
+      company_name: true, logo_url: true, primary_color: true,
+      website: true, support_email: true, support_phone: true,
+      // 25/12/2026 — deposit UI shape is public (the client sees it anyway):
+      // broker admin controls which payment methods appear and the account
+      // currency symbol.
+      deposit_methods: true, default_currency: true,
+    },
   });
 }
 

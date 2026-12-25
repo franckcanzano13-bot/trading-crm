@@ -39,6 +39,16 @@ export const BrokerConfigUpdateSchema = z.object({
   smtp_secure: z.boolean().optional(),
   ip_whitelist: z.string().max(2000).optional(),
   sip_domain: z.string().trim().max(200).optional(),
+  // 25/12/2026 — deposit UI customisation. Comma-separated list of methods
+  // kept on the trader deposit page. Allowed values: card, bank, crypto.
+  // "" = all three (default); "none" = hide the payment-methods block.
+  deposit_methods: z.string().trim().max(50)
+    .refine((v) => {
+      if (v === '' || v === 'none') return true;
+      return v.split(',').every((m) => ['card', 'bank', 'crypto'].includes(m.trim()));
+    }, { message: 'deposit_methods must be empty, "none", or a comma-separated list of card, bank, crypto' })
+    .optional(),
+  default_currency: z.enum(['USD', 'EUR']).optional(),
 }).strict();
 
 export async function emailRoutes(fastify: FastifyInstance) {

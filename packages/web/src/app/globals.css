@@ -5,24 +5,24 @@
 @layer base {
   /* ── Light Theme (Bicolor: dark sidebar + warm editorial content) ── */
   :root {
-    --background: 30 25% 93%;
-    --foreground: 24 10% 10%;
-    --card: 30 20% 97%;
-    --card-foreground: 24 10% 10%;
-    --popover: 30 20% 97%;
-    --popover-foreground: 24 10% 10%;
+    --background: 32 40% 96%;
+    --foreground: 24 14% 10%;
+    --card: 0 0% 100%;
+    --card-foreground: 24 14% 10%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 24 14% 10%;
     --primary: 25 95% 53%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 30 15% 90%;
-    --secondary-foreground: 24 10% 10%;
-    --muted: 30 15% 90%;
-    --muted-foreground: 25 8% 42%;
-    --accent: 24 100% 95%;
-    --accent-foreground: 24 10% 10%;
+    --secondary: 28 28% 92%;
+    --secondary-foreground: 24 14% 10%;
+    --muted: 30 25% 91%;
+    --muted-foreground: 25 10% 38%;
+    --accent: 24 100% 93%;
+    --accent-foreground: 20 80% 25%;
     --destructive: 0 84% 56%;
     --destructive-foreground: 0 0% 100%;
-    --border: 28 15% 84%;
-    --input: 28 15% 88%;
+    --border: 28 22% 83%;
+    --input: 28 22% 86%;
     --ring: 25 95% 53%;
     --radius: 0.75rem;
 
@@ -36,23 +36,37 @@
     --accent-emerald: #10b981;
     --accent-rose: #f43f5e;
     --accent-sky: #0ea5e9;
+    --accent-violet: #8b5cf6;
+    --accent-teal: #14b8a6;
 
-    --chart-bg: hsl(30 20% 97%);
+    /* Tinted panel surfaces to add colour to the light UI */
+    --surface-info: 210 85% 97%;
+    --surface-info-fg: 212 75% 32%;
+    --surface-success: 150 65% 95%;
+    --surface-success-fg: 150 70% 26%;
+    --surface-warn: 36 100% 94%;
+    --surface-warn-fg: 30 85% 32%;
+    --surface-danger: 0 85% 97%;
+    --surface-danger-fg: 0 75% 38%;
+    --surface-brand: 24 100% 95%;
+    --surface-brand-fg: 20 85% 32%;
+
+    --chart-bg: hsl(0 0% 100%);
     --chart-text: #78716c;
-    --chart-grid: hsl(28 15% 88%);
-    --chart-border: hsl(28 15% 82%);
+    --chart-grid: hsl(28 22% 90%);
+    --chart-border: hsl(28 22% 80%);
     --chart-crosshair: #ea580c;
 
     /* Bicolor surfaces — warm-dark sidebar in light mode */
     --surface-sidebar: 24 10% 9%;
     --surface-sidebar-fg: 30 20% 97%;
-    --surface-sidebar-muted: 30 8% 58%;
+    --surface-sidebar-muted: 30 8% 62%;
     --surface-sidebar-border: 24 10% 16%;
     --surface-sidebar-hover: 24 12% 15%;
     --surface-sidebar-active: 25 95% 53%;
 
-    --surface-header: 30 20% 97%;
-    --surface-topbar: 30 25% 94%;
+    --surface-header: 0 0% 100%;
+    --surface-topbar: 32 40% 96%;
   }
 
   /* ── Dark Theme (Bicolor: deeper sidebar + lighter content) ── */
@@ -74,6 +88,21 @@
     --muted-foreground: 224 13% 60%;
     --accent: 25 60% 18%;
     --accent-foreground: 220 14% 96%;
+
+    /* Tinted panel surfaces, lighter + darker in dark mode */
+    --surface-info: 212 55% 15%;
+    --surface-info-fg: 210 90% 80%;
+    --surface-success: 150 45% 13%;
+    --surface-success-fg: 150 65% 72%;
+    --surface-warn: 36 60% 15%;
+    --surface-warn-fg: 36 85% 72%;
+    --surface-danger: 0 55% 16%;
+    --surface-danger-fg: 0 85% 78%;
+    --surface-brand: 20 70% 16%;
+    --surface-brand-fg: 24 95% 75%;
+
+    --accent-violet: #a78bfa;
+    --accent-teal: #2dd4bf;
     --destructive: 0 91% 71%;
     --destructive-foreground: 0 0% 100%;
     --border: 224 20% 17%;
@@ -173,14 +202,45 @@
 
 /* Floating cards — no borders, just shadows (eToro/Revolut style) */
 .card-modern {
-  border: none !important;
+  border: 1px solid hsl(var(--border) / 0.5) !important;
   border-radius: var(--radius);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
-  transition: box-shadow 0.25s ease, transform 0.2s ease;
+  background: hsl(var(--card));
+  box-shadow: 0 1px 2px rgba(24, 10, 0, 0.05), 0 4px 16px rgba(24, 10, 0, 0.04);
+  transition: box-shadow 0.25s ease, transform 0.2s ease, border-color 0.25s ease;
 }
 .card-modern:hover {
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08), 0 4px 10px rgba(0, 0, 0, 0.04);
+  border-color: hsl(var(--primary) / 0.35) !important;
+  box-shadow: 0 2px 4px rgba(24, 10, 0, 0.06), 0 10px 28px rgba(24, 10, 0, 0.09);
 }
+
+/* Tinted panels — bring colour to the light UI without screaming */
+.surface-info    { background-color: hsl(var(--surface-info));    color: hsl(var(--surface-info-fg)); }
+.surface-success { background-color: hsl(var(--surface-success)); color: hsl(var(--surface-success-fg)); }
+.surface-warn    { background-color: hsl(var(--surface-warn));    color: hsl(var(--surface-warn-fg)); }
+.surface-danger  { background-color: hsl(var(--surface-danger));  color: hsl(var(--surface-danger-fg)); }
+.surface-brand   { background-color: hsl(var(--surface-brand));   color: hsl(var(--surface-brand-fg)); }
+
+/* Vivid chips for categorical tags (operations, status badges) */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.chip-buy     { background: rgb(var(--buy-rgb) / 0.14);   color: var(--color-buy); }
+.chip-sell    { background: rgb(var(--sell-rgb) / 0.14);  color: var(--color-sell); }
+.chip-info    { background: hsl(var(--surface-info));     color: hsl(var(--surface-info-fg)); }
+.chip-success { background: hsl(var(--surface-success));  color: hsl(var(--surface-success-fg)); }
+.chip-warn    { background: hsl(var(--surface-warn));     color: hsl(var(--surface-warn-fg)); }
+.chip-danger  { background: hsl(var(--surface-danger));   color: hsl(var(--surface-danger-fg)); }
+.chip-brand   { background: hsl(var(--surface-brand));    color: hsl(var(--surface-brand-fg)); }
 .dark .card-modern {
   border: 1px solid hsl(var(--border)) !important;
   box-shadow: none;

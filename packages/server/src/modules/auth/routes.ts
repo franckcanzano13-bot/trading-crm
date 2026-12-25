@@ -1,5 +1,6 @@
 import { FastifyInstance } from 'fastify';
 import { getTradingSettings } from '../../shared/trading-settings';
+import { prisma } from '../../shared/database/prisma';
 import bcrypt from 'bcrypt';
 import { RegisterSchema, LoginSchema, BCRYPT_SALT_ROUNDS, TERMS_VERSION } from '@tradexlabel/shared';
 import { tenantResolver } from '../../shared/middleware/tenant-resolver';
@@ -43,8 +44,15 @@ export async function authRoutes(fastify: FastifyInstance) {
     // Phase 1.13: the schema already refused the request without accept_terms === true.
     const user = await tq.createUser({ email, password_hash: passwordHash, name, terms_accepted_at: new Date(), terms_version: TERMS_VERSION });
 
-    // Create default trading account
-    const account = await tq.createAccount(user.id, { leverage: (await getTradingSettings(request.tenantId!)).default_leverage });
+    // Create default trading account. Broker admin can preset the default
+    // account currency (USD or EUR) on broker_configs.default_currency.
+    const settings = await getTradingSettings(request.tenantId!);
+    const brokerConfig = await prisma.brokerConfig.findUnique({
+      where: { tenant_id: request.tenantId! },
+      select: { default_currency: true },
+    });
+    const currency = brokerConfig?.default_currency === 'EUR' ? 'EUR' : 'USD';
+    const account = await tq.createAccount(user.id, { leverage: settings.default_leverage, currency });
 
     // Phase 1.2: confirmation email (24 h link), only for brokers that turned
     // it on in tenant.config (off by default since 17 Dec 2026). Trading

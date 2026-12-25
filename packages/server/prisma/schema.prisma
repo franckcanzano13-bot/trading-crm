@@ -592,6 +592,13 @@ model BrokerConfig {
   smtp_secure     Boolean  @default(false)
   ip_whitelist    String   @default("")
   sip_domain      String   @default("")
+  // 25/12/2026 — deposit UI customisation per broker admin.
+  // Comma-separated list of enabled payment methods in the trader deposit flow.
+  // Empty string = default (all three enabled); "none" = no methods shown at all.
+  // Allowed values: card, bank, crypto
+  deposit_methods String   @default("")
+  // Default account currency when a new trader signs up. ISO code (USD, EUR).
+  default_currency String  @default("USD")
   created_at      DateTime @default(now())
   updated_at      DateTime @updatedAt
 

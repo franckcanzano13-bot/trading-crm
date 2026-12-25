@@ -11,6 +11,9 @@
 import { create } from 'zustand';
 import { apiFetch } from '@/lib/api';
 
+export type PaymentMethodId = 'card' | 'bank' | 'crypto';
+export type AccountCurrency = 'USD' | 'EUR';
+
 export interface Brand {
   tenantId: string | null;
   name: string;
@@ -19,6 +22,10 @@ export interface Brand {
   website: string;
   supportEmail: string;
   supportPhone: string;
+  // Which deposit methods the broker exposes on the trader deposit page.
+  // "all" = default (card + bank + crypto). "none" = hide the block.
+  depositMethods: 'all' | 'none' | PaymentMethodId[];
+  defaultCurrency: AccountCurrency;
 }
 
 interface BrandingPayload {
@@ -27,6 +34,7 @@ interface BrandingPayload {
   branding: {
     company_name?: string; logo_url?: string; primary_color?: string;
     website?: string; support_email?: string; support_phone?: string;
+    deposit_methods?: string; default_currency?: string;
   } | null;
 }
 
@@ -38,7 +46,19 @@ const DEFAULT_BRAND: Brand = {
   website: '',
   supportEmail: '',
   supportPhone: '',
+  depositMethods: 'all',
+  defaultCurrency: 'USD',
 };
+
+const VALID_METHODS: PaymentMethodId[] = ['card', 'bank', 'crypto'];
+function parseDepositMethods(raw: string | undefined): Brand['depositMethods'] {
+  if (!raw || raw === '') return 'all';
+  if (raw === 'none') return 'none';
+  const list = raw.split(',').map((s) => s.trim()).filter((s): s is PaymentMethodId => VALID_METHODS.includes(s as PaymentMethodId));
+  if (list.length === 0) return 'all';
+  if (list.length === VALID_METHODS.length) return 'all';
+  return list;
+}
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const HTTPS = /^https:\/\/[^\s"'<>]+$/i;
@@ -53,6 +73,8 @@ export function brandFromPayload(p: BrandingPayload): Brand {
     website: b.website && HTTPS.test(b.website) ? b.website : '',
     supportEmail: b.support_email || '',
     supportPhone: b.support_phone || '',
+    depositMethods: parseDepositMethods(b.deposit_methods),
+    defaultCurrency: b.default_currency === 'EUR' ? 'EUR' : 'USD',
   };
 }
 

@@ -58,6 +58,11 @@ interface TradingState {
   setPrices: (ticks: PriceTick[]) => void;
   setInstruments: (instruments: Instrument[]) => void;
   setPositions: (positions: Position[]) => void;
+  // 25/12/2026 — optimistic insert, used by order-panel so the trader
+  // sees their position the moment they click BUY/SELL, before the server
+  // round-trip finishes. Replaced by the real list on the next poll.
+  optimisticAddPosition: (position: Position) => void;
+  removePosition: (id: string) => void;
   setSelectedSymbol: (symbol: string) => void;
   setSelectedTimeframe: (tf: string) => void;
   setSelectedTradeId: (id: string | null) => void;
@@ -92,6 +97,8 @@ export const useTradingStore = create<TradingState>((set, get) => ({
     }),
   setInstruments: (instruments) => set({ instruments }),
   setPositions: (positions) => set({ positions }),
+  optimisticAddPosition: (position) => set((state) => ({ positions: [position, ...state.positions] })),
+  removePosition: (id) => set((state) => ({ positions: state.positions.filter((p) => p.id !== id) })),
   setSelectedSymbol: (symbol) => set({ selectedSymbol: symbol }),
   setSelectedTimeframe: (tf) => set({ selectedTimeframe: tf }),
   setSelectedTradeId: (id) => set({ selectedTradeId: id }),

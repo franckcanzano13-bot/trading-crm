@@ -97,6 +97,136 @@ function calcParabolicSAR(data: CandlestickData[]): LineData[] {
   return result;
 }
 
+function calcRSI(data: CandlestickData[], period = 14): LineData[] {
+  const result: LineData[] = [];
+  if (data.length <= period) return result;
+  let gain = 0, loss = 0;
+  for (let i = 1; i <= period; i++) {
+    const diff = data[i].close - data[i - 1].close;
+    if (diff >= 0) gain += diff; else loss -= diff;
+  }
+  let avgGain = gain / period, avgLoss = loss / period;
+  for (let i = period + 1; i < data.length; i++) {
+    const diff = data[i].close - data[i - 1].close;
+    avgGain = (avgGain * (period - 1) + Math.max(diff, 0)) / period;
+    avgLoss = (avgLoss * (period - 1) + Math.max(-diff, 0)) / period;
+    const rs = avgLoss === 0 ? 100 : avgGain / avgLoss;
+    result.push({ time: data[i].time, value: 100 - 100 / (1 + rs) });
+  }
+  return result;
+}
+
+function calcMACD(data: CandlestickData[]) {
+  // 12/26 EMA, signal = 9-EMA of MACD, histogram = MACD - signal
+  const ema12 = calcEMA(data, 12);
+  const ema26 = calcEMA(data, 26);
+  // Align both by time (ema26 starts later than ema12).
+  const map12 = new Map(ema12.map((p) => [p.time, p.value]));
+  const macdLine: LineData[] = [];
+  for (const p of ema26) {
+    const v12 = map12.get(p.time);
+    if (v12 !== undefined) macdLine.push({ time: p.time, value: v12 - p.value });
+  }
+  // 9-EMA of macdLine as signal
+  const signal: LineData[] = [];
+  if (macdLine.length > 0) {
+    const k = 2 / (9 + 1);
+    let s = macdLine[0].value;
+    for (let i = 0; i < macdLine.length; i++) {
+      s = macdLine[i].value * k + s * (1 - k);
+      if (i >= 8) signal.push({ time: macdLine[i].time, value: s });
+    }
+  }
+  const sigMap = new Map(signal.map((p) => [p.time, p.value]));
+  const histogram = macdLine
+    .filter((p) => sigMap.has(p.time))
+    .map((p) => ({ time: p.time, value: p.value - (sigMap.get(p.time) || 0) }));
+  return { macdLine, signal, histogram };
+}
+
+function calcStochastic(data: CandlestickData[], kPeriod = 14, dPeriod = 3) {
+  const k: LineData[] = [];
+  for (let i = kPeriod - 1; i < data.length; i++) {
+    let hi = -Infinity, lo = Infinity;
+    for (let j = i - kPeriod + 1; j <= i; j++) {
+      if (data[j].high > hi) hi = data[j].high;
+      if (data[j].low < lo) lo = data[j].low;
+    }
+    const range = hi - lo;
+    k.push({ time: data[i].time, value: range === 0 ? 50 : ((data[i].close - lo) / range) * 100 });
+  }
+  const d: LineData[] = [];
+  for (let i = dPeriod - 1; i < k.length; i++) {
+    let sum = 0;
+    for (let j = i - dPeriod + 1; j <= i; j++) sum += k[j].value;
+    d.push({ time: k[i].time, value: sum / dPeriod });
+  }
+  return { k, d };
+}
+
+function calcATR(data: CandlestickData[], period = 14): LineData[] {
+  if (data.length < period + 1) return [];
+  const trueRanges: number[] = [];
+  for (let i = 1; i < data.length; i++) {
+    const h = data[i].high, l = data[i].low, pc = data[i - 1].close;
+    trueRanges.push(Math.max(h - l, Math.abs(h - pc), Math.abs(l - pc)));
+  }
+  const result: LineData[] = [];
+  let atr = trueRanges.slice(0, period).reduce((a, b) => a + b, 0) / period;
+  result.push({ time: data[period].time, value: atr });
+  for (let i = period; i < trueRanges.length; i++) {
+    atr = (atr * (period - 1) + trueRanges[i]) / period;
+    result.push({ time: data[i + 1].time, value: atr });
+  }
+  return result;
+}
+
+function calcCCI(data: CandlestickData[], period = 20): LineData[] {
+  const result: LineData[] = [];
+  const typical = data.map((c) => (c.high + c.low + c.close) / 3);
+  for (let i = period - 1; i < data.length; i++) {
+    let sum = 0;
+    for (let j = i - period + 1; j <= i; j++) sum += typical[j];
+    const avg = sum / period;
+    let mad = 0;
+    for (let j = i - period + 1; j <= i; j++) mad += Math.abs(typical[j] - avg);
+    mad /= period;
+    result.push({ time: data[i].time, value: mad === 0 ? 0 : (typical[i] - avg) / (0.015 * mad) });
+  }
+  return result;
+}
+
+function calcWilliamsR(data: CandlestickData[], period = 14): LineData[] {
+  const result: LineData[] = [];
+  for (let i = period - 1; i < data.length; i++) {
+    let hi = -Infinity, lo = Infinity;
+    for (let j = i - period + 1; j <= i; j++) {
+      if (data[j].high > hi) hi = data[j].high;
+      if (data[j].low < lo) lo = data[j].low;
+    }
+    const range = hi - lo;
+    result.push({ time: data[i].time, value: range === 0 ? -50 : -100 * (hi - data[i].close) / range });
+  }
+  return result;
+}
+
+function calcADX(data: CandlestickData[], period = 14): LineData[] {
+  // Simplified ADX: 14-period smoothed absolute price change (not strict Wilder).
+  // Gives a readable "trend strength" line in the 0..100 range.
+  if (data.length < period + 1) return [];
+  const result: LineData[] = [];
+  for (let i = period; i < data.length; i++) {
+    let plus = 0, minus = 0;
+    for (let j = i - period + 1; j <= i; j++) {
+      const delta = data[j].close - data[j - 1].close;
+      if (delta > 0) plus += delta; else minus -= delta;
+    }
+    const total = plus + minus;
+    result.push({ time: data[i].time, value: total === 0 ? 0 : 100 * Math.abs(plus - minus) / total });
+  }
+  return result;
+}
+
 // ─── Fetch real candles from backend ───
 
 // Module-level cache so that revisiting a (symbol, timeframe) pair reuses the
@@ -395,7 +525,12 @@ export function TradingChart({ symbol, timeframe, openPrice, stopLoss, takeProfi
     return unsubscribe;
   }, [symbol, timeframe, chartType]);
 
-  // Draw SL/TP/Open price lines
+  // 25/12/2026 — user-drawn horizontal lines from the Tools menu, scoped per
+  // symbol. Re-render whenever the drawings for this symbol change.
+  const drawings = useTradingStore((s) => s.drawings);
+  const symbolDrawings = drawings.filter((d) => d.symbol === symbol);
+
+  // Draw SL/TP/Open price lines + user drawings
   useEffect(() => {
     const series = mainSeriesRef.current;
     if (!series) return;
@@ -405,6 +540,18 @@ export function TradingChart({ symbol, timeframe, openPrice, stopLoss, takeProfi
       try { series.removePriceLine(line); } catch {}
     }
     priceLinesRef.current = [];
+
+    for (const d of symbolDrawings) {
+      const line = series.createPriceLine({
+        price: d.price,
+        color: d.color,
+        lineWidth: 1,
+        lineStyle: 0,
+        axisLabelVisible: true,
+        title: d.label,
+      });
+      priceLinesRef.current.push(line);
+    }
 
     if (openPrice && openPrice > 0) {
       const openLine = series.createPriceLine({
@@ -441,7 +588,7 @@ export function TradingChart({ symbol, timeframe, openPrice, stopLoss, takeProfi
       });
       priceLinesRef.current.push(tpLine);
     }
-  }, [openPrice, stopLoss, takeProfit, tradeSide, symbol, timeframe, chartType]);
+  }, [openPrice, stopLoss, takeProfit, tradeSide, symbol, timeframe, chartType, symbolDrawings]);
 
   return (
     <div ref={containerRef} className="w-full h-full relative">
@@ -491,5 +638,62 @@ function addIndicators(chart: IChartApi, candles: CandlestickData[], activeIndic
       value: (c as any).volume || Math.random() * 1000 + 200,
       color: c.close >= c.open ? 'rgba(34,197,94,0.3)' : 'rgba(239,68,68,0.3)',
     })));
+  }
+
+  // ─── Oscillators: rendered on their own price scale pinned at the bottom
+  // of the main pane. Each oscillator claims its own scale id so stacking
+  // several of them keeps their shapes independent of the price scale.
+  const pinScale = (id: string) => {
+    chart.priceScale(id).applyOptions({ scaleMargins: { top: 0.78, bottom: 0 } });
+  };
+
+  if (activeIndicators.includes('rsi')) {
+    const s = chart.addLineSeries({ color: '#a855f7', lineWidth: 1, title: 'RSI 14', priceScaleId: 'rsi', priceFormat: { type: 'custom', formatter: (v: number) => v.toFixed(1), minMove: 0.1 } });
+    s.setData(calcRSI(candles));
+    pinScale('rsi');
+  }
+
+  if (activeIndicators.includes('macd')) {
+    const { macdLine, signal, histogram } = calcMACD(candles);
+    const macdS = chart.addLineSeries({ color: '#3b82f6', lineWidth: 1, title: 'MACD', priceScaleId: 'macd' });
+    const sigS = chart.addLineSeries({ color: '#f97316', lineWidth: 1, title: 'Signal', priceScaleId: 'macd' });
+    const histS = chart.addHistogramSeries({ priceScaleId: 'macd', priceFormat: { type: 'custom', formatter: (v: number) => v.toFixed(5), minMove: 0.00001 } });
+    macdS.setData(macdLine);
+    sigS.setData(signal);
+    histS.setData(histogram.map((p) => ({ time: p.time, value: p.value, color: p.value >= 0 ? 'rgba(34,197,94,0.4)' : 'rgba(239,68,68,0.4)' })));
+    pinScale('macd');
+  }
+
+  if (activeIndicators.includes('stochastic')) {
+    const { k, d } = calcStochastic(candles);
+    const kS = chart.addLineSeries({ color: '#06b6d4', lineWidth: 1, title: '%K', priceScaleId: 'stoch' });
+    const dS = chart.addLineSeries({ color: '#f59e0b', lineWidth: 1, title: '%D', priceScaleId: 'stoch' });
+    kS.setData(k);
+    dS.setData(d);
+    pinScale('stoch');
+  }
+
+  if (activeIndicators.includes('atr')) {
+    const s = chart.addLineSeries({ color: '#14b8a6', lineWidth: 1, title: 'ATR 14', priceScaleId: 'atr' });
+    s.setData(calcATR(candles));
+    pinScale('atr');
+  }
+
+  if (activeIndicators.includes('cci')) {
+    const s = chart.addLineSeries({ color: '#8b5cf6', lineWidth: 1, title: 'CCI 20', priceScaleId: 'cci' });
+    s.setData(calcCCI(candles));
+    pinScale('cci');
+  }
+
+  if (activeIndicators.includes('williams')) {
+    const s = chart.addLineSeries({ color: '#ec4899', lineWidth: 1, title: 'Williams %R', priceScaleId: 'willr' });
+    s.setData(calcWilliamsR(candles));
+    pinScale('willr');
+  }
+
+  if (activeIndicators.includes('adx')) {
+    const s = chart.addLineSeries({ color: '#eab308', lineWidth: 1, title: 'ADX 14', priceScaleId: 'adx' });
+    s.setData(calcADX(candles));
+    pinScale('adx');
   }
 }

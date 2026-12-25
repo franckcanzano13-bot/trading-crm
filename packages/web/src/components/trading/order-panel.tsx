@@ -34,6 +34,7 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
   const getPrice = useTradingStore((s) => s.getPrice);
   const instruments = useTradingStore((s) => s.instruments);
   const positions = useTradingStore((s) => s.positions);
+  const oneClickTrading = useTradingStore((s) => s.oneClickTrading);
   const { token, tenantId, isDealerManaged } = useAuthStore();
 
   const price = getPrice(selectedSymbol);
@@ -177,8 +178,9 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
         side,
         type: 'MARKET',
         volume: isDealerManaged ? 0.01 : computedLots,
-        stop_loss: stopLoss ? parseFloat(stopLoss) : undefined,
-        take_profit: takeProfit ? parseFloat(takeProfit) : undefined,
+        // 1-Click mode skips SL/TP for the fastest possible entry.
+        stop_loss: (!oneClickTrading && stopLoss) ? parseFloat(stopLoss) : undefined,
+        take_profit: (!oneClickTrading && takeProfit) ? parseFloat(takeProfit) : undefined,
         ...(isDealerManaged ? { invest_amount: Math.round(amt * 100) } : {}),
       });
       setSuccess(`${side} $${amt} ${displaySymbol}`);
@@ -359,7 +361,9 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
             </>
           )}
 
-          {/* SL / TP buttons — stacked on mobile, side-by-side on desktop */}
+          {/* SL / TP buttons — stacked on mobile, side-by-side on desktop.
+              Hidden when the trader turned on 1-Click (fast entry mode). */}
+          {!oneClickTrading && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
             <button
               onClick={() => {
@@ -392,9 +396,15 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
               {tr('Take Profit')}
             </button>
           </div>
+          )}
+          {oneClickTrading && (
+            <div className="rounded-md surface-brand px-3 py-2 text-[10px] font-bold uppercase tracking-[0.2em] text-center">
+              {tr('1-Click mode: SL / TP skipped')}
+            </div>
+          )}
 
           {/* SL input (shown when SL active) */}
-          {showSL && (
+          {!oneClickTrading && showSL && (
             <div className="space-y-2">
               {/* Mode toggle */}
               <div className="flex justify-center">
@@ -460,7 +470,7 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
           )}
 
           {/* TP input (shown when TP active) */}
-          {showTP && (
+          {!oneClickTrading && showTP && (
             <div className="space-y-2">
               {/* Mode toggle */}
               <div className="flex justify-center">

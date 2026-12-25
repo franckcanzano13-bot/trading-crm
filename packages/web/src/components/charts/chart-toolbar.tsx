@@ -78,6 +78,8 @@ export function ChartToolbar() {
   const activeIndicators = useTradingStore((s) => s.activeIndicators);
   const toggleIndicator = useTradingStore((s) => s.toggleIndicator);
   const clearIndicators = useTradingStore((s) => s.clearIndicators);
+  const chartLayout = useTradingStore((s) => s.chartLayout);
+  const setChartLayout = useTradingStore((s) => s.setChartLayout);
   const oneClickTrading = useTradingStore((s) => s.oneClickTrading);
   const setOneClickTrading = useTradingStore((s) => s.setOneClickTrading);
 
@@ -200,22 +202,7 @@ export function ChartToolbar() {
           <ChevronDown />
         </button>
         {toolsDD.open && (
-          <div className="absolute top-full left-0 mt-1 w-56 bg-card border border-border rounded-lg shadow-xl z-50 py-1 max-h-80 overflow-y-auto">
-            {DRAWING_TOOLS.map((group) => (
-              <div key={group.group}>
-                <div className="px-3 py-1.5 text-[9px] font-bold text-muted-foreground uppercase tracking-wider">{group.group}</div>
-                {group.items.map((tool) => (
-                  <button
-                    key={tool}
-                    onClick={() => toolsDD.setOpen(false)}
-                    className="w-full flex items-center px-3 py-1.5 text-[11px] text-foreground hover:bg-secondary/30 transition-colors"
-                  >
-                    <span className="font-medium">{tool}</span>
-                  </button>
-                ))}
-              </div>
-            ))}
-          </div>
+          <ToolsMenu onClose={() => toolsDD.setOpen(false)} />
         )}
       </div>
 
@@ -240,16 +227,22 @@ export function ChartToolbar() {
         </button>
         {layoutDD.open && (
           <div className="absolute top-full left-0 mt-1 w-56 bg-card border border-border rounded-lg shadow-xl z-50 py-1">
-            {LAYOUTS.map((layout) => (
-              <button
-                key={layout.id}
-                onClick={() => layoutDD.setOpen(false)}
-                className="w-full flex items-center gap-3 px-3 py-2 text-[11px] text-foreground hover:bg-secondary/30 transition-colors"
-              >
-                <LayoutIcon cols={layout.cols} rows={layout.rows} />
-                <span className="font-medium">{layout.label}</span>
-              </button>
-            ))}
+            {LAYOUTS.map((layout) => {
+              const active = chartLayout === layout.id;
+              return (
+                <button
+                  key={layout.id}
+                  onClick={() => { setChartLayout(layout.id as typeof chartLayout); layoutDD.setOpen(false); }}
+                  className={`w-full flex items-center gap-3 px-3 py-2 text-[11px] transition-colors ${
+                    active ? 'bg-primary/10 text-primary' : 'text-foreground hover:bg-secondary/30'
+                  }`}
+                >
+                  <LayoutIcon cols={layout.cols} rows={layout.rows} />
+                  <span className="font-medium">{layout.label}</span>
+                  {active && <Check />}
+                </button>
+              );
+            })}
           </div>
         )}
       </div>
@@ -269,9 +262,15 @@ export function ChartToolbar() {
 
       <Divider />
 
-      {/* 1-Click Trading */}
+      {/* 1-Click Trading — fast entry. When ON, the Order Panel hides the SL/TP
+          fields and places a market order the moment the trader confirms,
+          with no second dialog. Tooltip explains the behaviour. */}
       <button
         onClick={() => setOneClickTrading(!oneClickTrading)}
+        title={oneClickTrading
+          ? tr('1-Click ON — no SL/TP prompts, market orders go through instantly.')
+          : tr('1-Click OFF — SL/TP inputs are shown in the Order panel.')}
+        aria-pressed={oneClickTrading}
         className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors ${
           oneClickTrading ? 'bg-buy/15 text-buy' : 'text-foreground/80 hover:text-foreground hover:bg-secondary/30'
         }`}
@@ -288,6 +287,58 @@ export function ChartToolbar() {
           }`} />
         </div>
       </button>
+    </div>
+  );
+}
+
+// 25/12/2026 — simple Tools menu: two actions that actually do something today
+// (Horizontal Line here / Clear drawings on this symbol). The rest of the
+// menu is shown as "coming soon" so the trader is not mis-led into clicking
+// features that do nothing.
+function ToolsMenu({ onClose }: { onClose: () => void }) {
+  const symbol = useTradingStore((s) => s.selectedSymbol);
+  const addDrawing = useTradingStore((s) => s.addDrawing);
+  const clearDrawings = useTradingStore((s) => s.clearDrawings);
+  const getPrice = useTradingStore((s) => s.getPrice);
+
+  const placeHorizontal = () => {
+    const price = getPrice(symbol);
+    if (!price) return;
+    const mid = (price.bid + price.ask) / 2;
+    addDrawing({
+      symbol,
+      price: mid,
+      label: tr('Horizontal') + ' ' + mid.toFixed(5),
+      color: '#0ea5e9',
+    });
+    onClose();
+  };
+
+  return (
+    <div className="absolute top-full left-0 mt-1 w-56 bg-card border border-border rounded-lg shadow-xl z-50 py-1">
+      <div className="px-3 py-1.5 text-[9px] font-bold text-muted-foreground uppercase tracking-wider">{tr('Lines')}</div>
+      <button
+        onClick={placeHorizontal}
+        className="w-full flex items-center px-3 py-1.5 text-[11px] text-foreground hover:bg-secondary/30 transition-colors"
+      >
+        <span className="font-medium">{tr('Horizontal Line at current price')}</span>
+      </button>
+      <button
+        onClick={() => { clearDrawings(symbol); onClose(); }}
+        className="w-full flex items-center px-3 py-1.5 text-[11px] text-foreground hover:bg-secondary/30 transition-colors"
+      >
+        <span className="font-medium">{tr('Clear drawings on this symbol')}</span>
+      </button>
+      <div className="h-px bg-border/50 my-1" />
+      <div className="px-3 py-1.5 text-[9px] font-bold text-muted-foreground uppercase tracking-wider">{tr('Coming soon')}</div>
+      {['Trend Line', 'Fib Retracement', 'Rectangle', 'Text'].map((label) => (
+        <div
+          key={label}
+          className="w-full flex items-center px-3 py-1.5 text-[11px] text-muted-foreground/70"
+        >
+          <span>{label}</span>
+        </div>
+      ))}
     </div>
   );
 }

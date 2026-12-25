@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { TradingChart } from '@/components/charts/trading-chart';
+import { MultiChartGrid } from '@/components/charts/multi-chart-grid';
 import { ChartToolbar } from '@/components/charts/chart-toolbar';
 import { OrderPanel } from '@/components/trading/order-panel';
 import { InstrumentSelector } from '@/components/trading/instrument-selector';
@@ -26,6 +27,8 @@ export function TradingTerminal() {
   const selectedSymbol = useTradingStore((s) => s.selectedSymbol);
   const selectedTimeframe = useTradingStore((s) => s.selectedTimeframe);
   const setSelectedTimeframe = useTradingStore((s) => s.setSelectedTimeframe);
+  const chartLayout = useTradingStore((s) => s.chartLayout);
+  const chartTiles = useTradingStore((s) => s.chartTiles);
   const setInstruments = useTradingStore((s) => s.setInstruments);
   const instruments = useTradingStore((s) => s.instruments);
   const positions = useTradingStore((s) => s.positions);
@@ -193,16 +196,32 @@ export function TradingTerminal() {
               <ChartToolbar />
             </div>
 
-            {/* Chart area with optional P&L overlay */}
+            {/* Chart area with optional P&L overlay. When the user asks for a
+                 multi-screen layout, render a grid of charts; the tile bound
+                 to the global selected symbol/timeframe still carries the SL/
+                 TP/open overlay. */}
             <div className="flex-1 min-h-[55vh] md:min-h-0 relative">
-              <TradingChart
-                symbol={selectedSymbol}
-                timeframe={selectedTimeframe}
-                openPrice={chartOpenPrice}
-                stopLoss={chartSL}
-                takeProfit={chartTP}
-                tradeSide={chartSide}
-              />
+              {chartLayout === 'single' ? (
+                <TradingChart
+                  symbol={selectedSymbol}
+                  timeframe={selectedTimeframe}
+                  openPrice={chartOpenPrice}
+                  stopLoss={chartSL}
+                  takeProfit={chartTP}
+                  tradeSide={chartSide}
+                />
+              ) : (
+                <MultiChartGrid
+                  layout={chartLayout}
+                  tiles={chartTiles}
+                  activeSymbol={selectedSymbol}
+                  activeTimeframe={selectedTimeframe}
+                  openPrice={chartOpenPrice}
+                  stopLoss={chartSL}
+                  takeProfit={chartTP}
+                  tradeSide={chartSide}
+                />
+              )}
 
               {showPnlOverlay && (
                 <div className="absolute top-3 left-4 z-10 flex items-center gap-3 px-4 py-2.5 rounded-md bg-card/95 backdrop-blur-sm border border-border/60">

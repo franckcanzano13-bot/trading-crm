@@ -143,6 +143,34 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
     setLoading(true);
     setError('');
     setSuccess('');
+
+    // 25/12/2026 — optimistic insert: show the position immediately so the
+    // trader never waits on the server round-trip. The id starts with
+    // "pending-"; getPositions() replaces it with the real row on the next poll.
+    const execPrice = side === 'BUY' ? ask : bid;
+    const openPriceInt = Math.round(execPrice * 100000);
+    const pendingId = `pending-${Date.now()}`;
+    const optimistic = {
+      id: pendingId,
+      symbol: selectedSymbol,
+      display_name: instrument?.display_name || selectedSymbol,
+      side,
+      volume: isDealerManaged ? 0.01 : computedLots,
+      open_price: String(openPriceInt),
+      pnl: '0',
+      swap: isDealerManaged ? String(Math.round(amt * 100)) : '0',
+      pnl_target: null,
+      scheduled_close_at: null,
+      open_time: new Date().toISOString(),
+      status: 'OPEN',
+      pip_size: instrument?.pip_size || 0.00001,
+      lot_size: lotSize,
+      stop_loss: stopLoss ? parseFloat(stopLoss) : null,
+      take_profit: takeProfit ? parseFloat(takeProfit) : null,
+    };
+    useTradingStore.getState().optimisticAddPosition(optimistic);
+    const removeOptimistic = () => useTradingStore.getState().removePosition(pendingId);
+
     try {
       await tradingApi.placeOrder(token, tenantId, {
         symbol: selectedSymbol,
@@ -155,7 +183,16 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
       });
       setSuccess(`${side} $${amt} ${displaySymbol}`);
       setTimeout(() => setSuccess(''), 3000);
+      // Pull the real list right away so the pending row is replaced without
+      // waiting the next 1.5 s poll tick.
+      tradingApi.getPositions(token, tenantId)
+        .then((data: any) => {
+          removeOptimistic();
+          useTradingStore.getState().setPositions(data);
+        })
+        .catch(() => {});
     } catch (err: any) {
+      removeOptimistic();
       setError(trServer(err.message));
       setTimeout(() => setError(''), 5000);
     } finally {

@@ -66,13 +66,93 @@ export function EmailsTab({
                 className="w-full bg-background border border-border rounded-lg px-3 py-1.5 text-[11px] focus:outline-none focus:ring-1 focus:ring-primary/30" />
             </div>
           </div>
+
+          {/* Deposit page customisation — payment methods + default currency */}
+          <div className="mt-5 pt-5 border-t border-border">
+            <h5 className="text-[11px] font-bold uppercase tracking-[0.18em] mb-3">{tr('Trader deposit page')}</h5>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 text-xs">
+              <div>
+                <label className="text-[10px] text-muted-foreground mb-2 block">{tr('Payment methods shown')}</label>
+                <div className="flex flex-wrap gap-2">
+                  {(() => {
+                    const raw: string = brokerConfig.deposit_methods ?? '';
+                    const enabled = (id: string) => {
+                      if (raw === '') return true;
+                      if (raw === 'none') return false;
+                      return raw.split(',').map(s => s.trim()).includes(id);
+                    };
+                    const setEnabled = (id: string, on: boolean) => {
+                      const current = raw === '' ? ['card', 'bank', 'crypto']
+                        : raw === 'none' ? []
+                        : raw.split(',').map(s => s.trim()).filter(Boolean);
+                      const next = on ? Array.from(new Set([...current, id])) : current.filter(x => x !== id);
+                      const serialised = next.length === 0 ? 'none'
+                        : next.length === 3 ? ''
+                        : next.join(',');
+                      setBrokerConfig({ ...brokerConfig, deposit_methods: serialised });
+                    };
+                    return (['card', 'bank', 'crypto'] as const).map(id => {
+                      const on = enabled(id);
+                      return (
+                        <button
+                          key={id}
+                          type="button"
+                          onClick={() => setEnabled(id, !on)}
+                          className={`px-3 py-1.5 rounded-full text-[11px] font-semibold border transition-colors ${
+                            on ? 'bg-orange-500/15 text-orange-600 border-orange-500/40'
+                              : 'bg-secondary/40 text-muted-foreground border-border hover:text-foreground'
+                          }`}
+                        >
+                          {on ? '✓ ' : ''}
+                          {id === 'card' ? tr('Card') : id === 'bank' ? tr('Bank Transfer') : tr('Crypto')}
+                        </button>
+                      );
+                    });
+                  })()}
+                </div>
+                <p className="text-[10px] text-muted-foreground mt-2">
+                  {tr('Uncheck all to hide the payment-methods block entirely on the deposit page.')}
+                </p>
+              </div>
+              <div>
+                <label className="text-[10px] text-muted-foreground mb-2 block">{tr('Default account currency')}</label>
+                <div className="flex gap-2">
+                  {(['USD', 'EUR'] as const).map((cur) => {
+                    const active = (brokerConfig.default_currency || 'USD') === cur;
+                    return (
+                      <button
+                        key={cur}
+                        type="button"
+                        onClick={() => setBrokerConfig({ ...brokerConfig, default_currency: cur })}
+                        className={`px-4 py-2 rounded-xl text-sm font-bold border transition-colors ${
+                          active ? 'bg-orange-500/15 text-orange-600 border-orange-500/40'
+                            : 'bg-secondary/40 text-muted-foreground border-border hover:text-foreground'
+                        }`}
+                      >
+                        {cur === 'USD' ? '$ USD' : '€ EUR'}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="text-[10px] text-muted-foreground mt-2">
+                  {tr('New trader accounts are opened in this currency.')}
+                </p>
+              </div>
+            </div>
+          </div>
+
           <div className="mt-3 flex items-center gap-3">
             <button onClick={async () => {
               // Only the editable fields (the server rejects anything else);
               // the masked SMTP password '***' is left out so it is not overwritten.
               const editable = ['company_name', 'logo_url', 'website', 'support_email', 'support_phone', 'primary_color',
-                'smtp_host', 'smtp_user', 'smtp_from_email', 'ip_whitelist', 'sip_domain'] as const;
-              const payload = Object.fromEntries(editable.map(k => [k, brokerConfig[k] ?? '']));
+                'smtp_host', 'smtp_user', 'smtp_from_email', 'ip_whitelist', 'sip_domain',
+                'deposit_methods'] as const;
+              const payload: Record<string, unknown> = Object.fromEntries(editable.map(k => [k, brokerConfig[k] ?? '']));
+              // default_currency is an enum on the server: only send a valid value.
+              if (brokerConfig.default_currency === 'USD' || brokerConfig.default_currency === 'EUR') {
+                payload.default_currency = brokerConfig.default_currency;
+              }
               try {
                 const saved = await crmApi.updateBrokerConfig(token, tenantId, payload);
                 setBrokerConfig(saved);

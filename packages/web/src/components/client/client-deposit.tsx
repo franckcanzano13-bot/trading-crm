@@ -84,6 +84,24 @@ export function ClientDeposit() {
     depositApi.list(token, tenantId).then(setDeposits).catch(() => {});
   }, [token, tenantId]);
 
+  // 25/12/2026 — broker admin can hide some or all deposit methods and
+  // pick the default account currency (USD / EUR). Both come from brand store.
+  const visibleMethods = brand.depositMethods === 'all'
+    ? PAYMENT_METHODS
+    : brand.depositMethods === 'none'
+      ? [] as typeof PAYMENT_METHODS
+      : PAYMENT_METHODS.filter((m) => (brand.depositMethods as string[]).includes(m.id) || m.id === 'ewallet');
+  const currencySymbol = brand.defaultCurrency === 'EUR' ? '€' : '$';
+
+  // Keep the selected method in sync when the admin narrows the list down.
+  useEffect(() => {
+    if (brand.depositMethods === 'none') return;
+    if (!visibleMethods.some((m) => m.id === method) && visibleMethods[0]) {
+      setMethod(visibleMethods[0].id);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [brand.depositMethods]);
+
   const selectedMethod = PAYMENT_METHODS.find((m) => m.id === method);
   const numericAmount = parseFloat(amount) || 0;
   const isValid = numericAmount >= (tab === 'withdraw' ? 50 : 10);
@@ -204,13 +222,13 @@ export function ClientDeposit() {
         {/* Amount Section */}
         <div className="bg-card border border-border rounded-2xl card-modern p-5 space-y-4">
           <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-            {tr('Amount (USD)')}
+            {brand.defaultCurrency === 'EUR' ? tr('Amount (EUR)') : tr('Amount (USD)')}
           </label>
 
           {/* Amount Input */}
           <div className="relative group">
             <span className="absolute left-4 top-1/2 -translate-y-1/2 text-2xl font-bold text-muted-foreground/50 group-focus-within:text-primary transition-colors">
-              $
+              {currencySymbol}
             </span>
             <input
               type="number"
@@ -239,20 +257,21 @@ export function ClientDeposit() {
                     : 'bg-secondary/40 text-muted-foreground hover:text-foreground hover:bg-secondary/70 border border-transparent'
                 }`}
               >
-                ${a.toLocaleString()}
+                {currencySymbol}{a.toLocaleString()}
               </button>
             ))}
           </div>
         </div>
 
-        {/* Payment Method Section */}
+        {/* Payment Method Section — hidden when broker disables all methods */}
+        {brand.depositMethods !== 'none' && (
         <div className="bg-card border border-border rounded-2xl card-modern p-5 space-y-4">
           <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
             {tab === 'deposit' ? tr('Payment Method') : tr('Withdrawal Method')}
           </label>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {PAYMENT_METHODS.map((pm) => {
+            {visibleMethods.map((pm) => {
               const isSelected = method === pm.id;
               return (
                 <button
@@ -293,21 +312,24 @@ export function ClientDeposit() {
             })}
           </div>
         </div>
+        )}
 
         {/* Summary before submit */}
         {numericAmount > 0 && (
           <div className="bg-card border border-border rounded-2xl card-modern p-4">
             <div className="flex items-center justify-between text-sm">
               <span className="text-muted-foreground">{tr('Amount')}</span>
-              <span className="font-semibold">${numericAmount.toLocaleString()}</span>
+              <span className="font-semibold">{currencySymbol}{numericAmount.toLocaleString()}</span>
             </div>
-            <div className="flex items-center justify-between text-sm mt-2">
-              <span className="text-muted-foreground">{tr('Method')}</span>
-              <span className="font-medium">{selectedMethod?.name}</span>
-            </div>
+            {brand.depositMethods !== 'none' && (
+              <div className="flex items-center justify-between text-sm mt-2">
+                <span className="text-muted-foreground">{tr('Method')}</span>
+                <span className="font-medium">{selectedMethod?.name}</span>
+              </div>
+            )}
             <div className="border-t border-border mt-3 pt-3 flex items-center justify-between">
               <span className="text-sm font-semibold text-muted-foreground">You {tab === 'deposit' ? 'pay' : 'receive'}</span>
-              <span className="text-lg font-bold">${numericAmount.toLocaleString()}</span>
+              <span className="text-lg font-bold">{currencySymbol}{numericAmount.toLocaleString()}</span>
             </div>
           </div>
         )}
@@ -362,14 +384,14 @@ export function ClientDeposit() {
                   <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m0 0l-6-6m6 6l6-6" />
                   </svg>
-                  {tr('Deposit')} {numericAmount > 0 ? `$${numericAmount.toLocaleString()}` : ''}
+                  {tr('Deposit')} {numericAmount > 0 ? `${currencySymbol}${numericAmount.toLocaleString()}` : ''}
                 </>
               ) : (
                 <>
                   <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M12 20V4m0 0l-6 6m6-6l6 6" />
                   </svg>
-                  {tr('Withdraw')} {numericAmount > 0 ? `$${numericAmount.toLocaleString()}` : ''}
+                  {tr('Withdraw')} {numericAmount > 0 ? `${currencySymbol}${numericAmount.toLocaleString()}` : ''}
                 </>
               )}
             </span>

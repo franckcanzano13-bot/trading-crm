@@ -334,6 +334,15 @@ export const superAdminApi = {
   createTenant: (token: string, data: any) =>
     apiFetch('/api/v1/super/tenants', { method: 'POST', body: JSON.stringify(data), token }),
 
+  // Option C (28/12/2026) — Brokers (parents of brands). A broker is the
+  // contractual entity; each brand under it is a tenant with its own domain.
+  listBrokers: (token: string) =>
+    apiFetch<{ id: string; name: string; slug: string; created_at: string; brands: Array<{ id: string; name: string; slug: string; domain: string; execution_mode: string; is_active: boolean; created_at: string }> }[]>(
+      '/api/v1/super/brokers', { token },
+    ),
+  createBroker: (token: string, data: { name: string; slug: string }) =>
+    apiFetch<{ id: string; name: string; slug: string }>('/api/v1/super/brokers', { method: 'POST', body: JSON.stringify(data), token }),
+
   updateTenant: (token: string, id: string, data: any) =>
     apiFetch(`/api/v1/super/tenants/${id}`, { method: 'PATCH', body: JSON.stringify(data), token }),
 

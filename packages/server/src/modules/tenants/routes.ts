@@ -46,6 +46,9 @@ const CreateTenantSchema = z.object({
     (v) => isValidAllowlist(v),
     { message: 'admin_ip_allowlist must be a comma-separated list of IPv4 CIDRs (e.g. 203.0.113.0/24,198.51.100.42)' },
   ),
+  // Option C (28/12/2026): parent broker. When provided, this tenant becomes
+  // a brand under that broker; omitted = a 1:1 broker is created inline.
+  broker_id: z.string().uuid().optional(),
 });
 
 /** The branding fields a client may see. */
@@ -92,12 +95,58 @@ export async function tenantRoutes(fastify: FastifyInstance) {
     return reply.send({ data: { ...tenant, branding: await publicBranding(tenant.id) } });
   });
 
+  // ─── Option C: Brokers (parent) ─────────────────────────────────────
+  // A broker is the contractual legal entity; each brand it operates is a
+  // Tenant row with its own domain, logo and admin. See docs/BROKER-BRAND-
+  // ARCHITECTURE.md. These endpoints live next to tenants on purpose: the
+  // superadmin UI walks `brokers → tenants` together.
+
+  const CreateBrokerSchema = z.object({
+    name: z.string().trim().min(1, 'Broker name is required'),
+    slug: z.string().transform(normalizeSlug)
+      .pipe(z.string().min(2, 'Slug must be at least 2 characters').max(50, 'Slug must be at most 50 characters')
+        .regex(/^[a-z0-9][a-z0-9_-]*$/, 'Slug may only contain lowercase letters, digits, _ and -')),
+  });
+
+  fastify.post('/api/v1/super/brokers', {
+    preHandler: [requireSuperAdmin],
+  }, async (request, reply) => {
+    const parsed = CreateBrokerSchema.safeParse(request.body);
+    if (!parsed.success) {
+      return reply.status(400).send({ error: parsed.error.issues.map(i => i.message).join(' · '), code: 'VALIDATION_ERROR' });
+    }
+    const { name, slug } = parsed.data;
+    const existing = await prisma.broker.findUnique({ where: { slug }, select: { id: true } });
+    if (existing) return reply.status(409).send({ error: 'Broker slug already exists', code: 'BROKER_EXISTS' });
+    const broker = await prisma.broker.create({ data: { name, slug } });
+    await auditLog(request, 'CREATE_BROKER', `broker:${broker.id}`, { name, slug });
+    return reply.status(201).send({ data: broker });
+  });
+
+  fastify.get('/api/v1/super/brokers', {
+    preHandler: [requireSuperAdmin],
+  }, async (request, reply) => {
+    const brokers = await prisma.broker.findMany({
+      include: {
+        brands: {
+          select: { id: true, name: true, slug: true, domain: true, execution_mode: true, is_active: true, created_at: true },
+          orderBy: { created_at: 'asc' },
+        },
+      },
+      orderBy: { created_at: 'desc' },
+    });
+    return reply.send({ data: brokers });
+  });
+
   // List tenants (superadmin)
   fastify.get('/api/v1/super/tenants', {
     preHandler: [requireSuperAdmin],
   }, async (request, reply) => {
     const tenants = await prisma.tenant.findMany({
-      include: { admins: { select: { id: true, email: true, name: true, role: true } } },
+      include: {
+        admins: { select: { id: true, email: true, name: true, role: true } },
+        broker: { select: { id: true, name: true, slug: true } },
+      },
       orderBy: { created_at: 'desc' },
     });
     // Per-broker client count and total client balance (cents), shown in the
@@ -124,7 +173,7 @@ export async function tenantRoutes(fastify: FastifyInstance) {
       return reply.status(400).send({ error: `Validation failed: ${reasons}`, code: 'VALIDATION_ERROR', details: parsed.error.flatten() });
     }
 
-    const { slug, name, domain, execution_mode, admin_email, admin_password, admin_name, config, plan_id, trial, primary_color, logo_url, admin_ip_allowlist } = parsed.data;
+    const { slug, name, domain, execution_mode, admin_email, admin_password, admin_name, config, plan_id, trial, primary_color, logo_url, admin_ip_allowlist, broker_id } = parsed.data;
 
     // Check unique
     const existing = await prisma.tenant.findFirst({ where: { OR: [{ slug }, { domain }] } });
@@ -154,8 +203,20 @@ export async function tenantRoutes(fastify: FastifyInstance) {
     // Phase 2.1: one transaction — a broker either fully exists (tenant,
     // first admin, branding row, instrument catalogue, plan) or not at all.
     // Before, a failure half-way left a tenant without admin or instruments.
+    // Option C: if broker_id not provided, mint a 1:1 broker so the tenant is
+    // never orphaned. If provided, make sure it exists first — a wizard bug
+    // that sends a stale id must not silently create an orphan.
+    if (broker_id) {
+      const parent = await prisma.broker.findUnique({ where: { id: broker_id }, select: { id: true } });
+      if (!parent) return reply.status(404).send({ error: 'Parent broker not found', code: 'BROKER_NOT_FOUND' });
+    }
+
     const result = await prisma.$transaction(async (tx) => {
-      const tenant = await tx.tenant.create({ data: { name, domain, slug, execution_mode, config: tenantConfig, admin_ip_allowlist: admin_ip_allowlist || '' } });
+      const parentBrokerId = broker_id ?? (await tx.broker.create({
+        data: { name, slug: `${slug}_brk` },
+        select: { id: true },
+      })).id;
+      const tenant = await tx.tenant.create({ data: { name, domain, slug, execution_mode, config: tenantConfig, admin_ip_allowlist: admin_ip_allowlist || '', broker_id: parentBrokerId } });
       // Phase 2a white-label: seed the primary domain in tenant_domains so
       // the host resolver and dynamic CORS match it without a second step.
       await tx.tenantDomain.create({
@@ -383,6 +444,12 @@ export async function tenantRoutes(fastify: FastifyInstance) {
       await tx.$executeRaw`DELETE FROM tenant_admins WHERE tenant_id = ${id}`;
       await tx.$executeRaw`DELETE FROM audit_logs WHERE tenant_id = ${id}`;
       await tx.$executeRaw`DELETE FROM tenants WHERE id = ${id}`;
+      // Option C: if the parent broker now has no brands left, drop it so the
+      // UI does not show an orphan broker header. FK is SET NULL on tenants
+      // so the broker is still queryable here.
+      if (tenant.broker_id) {
+        await tx.$executeRaw`DELETE FROM brokers WHERE id = ${tenant.broker_id} AND NOT EXISTS (SELECT 1 FROM tenants WHERE broker_id = ${tenant.broker_id})`;
+      }
     }, { timeout: 60_000 });
 
     logger.warn({ tenantId: id, slug: tenant.slug, by: request.userData?.sub }, '[super] Tenant hard-deleted');

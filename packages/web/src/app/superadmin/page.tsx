@@ -377,12 +377,36 @@ export default function SuperAdminPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {tenants.map((t: any) => (
-                      <tr key={t.id} className="border-b border-border/50 hover:bg-secondary/10 transition-colors">
-                        <td className="px-4 py-3">
-                          <div className="font-semibold">{t.name}</div>
-                          <div className="text-[10px] text-muted-foreground">{t.domain}</div>
-                        </td>
+                    {(() => {
+                      // Option C (28/12/2026): group brands by their parent broker.
+                      // Falls back to a synthetic "unassigned" group for any legacy
+                      // tenant that has no broker_id — the migration backfills them,
+                      // but this keeps the UI honest if one slips through.
+                      const groups = new Map<string, { label: string; rows: any[] }>();
+                      for (const t of tenants as any[]) {
+                        const key = t.broker?.id ?? `__unassigned_${t.id}`;
+                        const label = t.broker?.name ?? t.name;
+                        const g = groups.get(key);
+                        if (g) g.rows.push(t);
+                        else groups.set(key, { label, rows: [t] });
+                      }
+                      const out: React.ReactNode[] = [];
+                      for (const [key, g] of Array.from(groups.entries())) {
+                        if (g.rows.length > 1 || g.rows[0]?.broker) {
+                          out.push(
+                            <tr key={`hdr_${key}`} className="bg-orange-500/5">
+                              <td colSpan={7} className="px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-orange-600">
+                                {g.label} <span className="ml-2 text-muted-foreground/80 tracking-normal normal-case">· {g.rows.length} {tr(g.rows.length === 1 ? 'brand' : 'brands')}</span>
+                              </td>
+                            </tr>,
+                          );
+                        }
+                        for (const t of g.rows) out.push((
+                          <tr key={t.id} className="border-b border-border/50 hover:bg-secondary/10 transition-colors">
+                            <td className="px-4 py-3">
+                              <div className={`font-semibold ${t.broker ? 'pl-4' : ''}`}>{t.broker && <span className="mr-1 text-muted-foreground">↳</span>}{t.name}</div>
+                              <div className="text-[10px] text-muted-foreground">{t.domain}</div>
+                            </td>
                         <td className="px-4 py-3 text-muted-foreground">{t.slug}</td>
                         <td className="px-4 py-3">
                           <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${
@@ -452,7 +476,10 @@ export default function SuperAdminPage() {
                           </div>
                         </td>
                       </tr>
-                    ))}
+                        ));
+                      }
+                      return out;
+                    })()}
                     {tenants.length === 0 && (
                       <tr><td colSpan={7} className="text-center py-12 text-muted-foreground">{tr('No brokers registered')}</td></tr>
                     )}

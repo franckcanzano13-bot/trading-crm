@@ -9,6 +9,7 @@ import { serializeBigInt } from '../../shared/utils/index';
 import { prisma } from '../../shared/database/prisma';
 import { audit } from '../../shared/audit';
 import { recordDeposit, recordWithdrawal } from '../../shared/segregation';
+import { ipBlocked } from '../../shared/middleware/admin-ip-allowlist-check';
 
 /**
  * Login rate-limit bucket key. Mixes the tried email with the first hop in
@@ -373,6 +374,13 @@ export async function adminClientRoutes(fastify: FastifyInstance) {
     if (!email || !password || !tenant_id) {
       return reply.status(400).send({ error: 'Missing fields', code: 'VALIDATION_ERROR' });
     }
+
+    // IP allowlist check before credentials. A leaked admin password is useless
+    // when the holder cannot reach the back office from the broker's network,
+    // AND an attacker outside the allowlist can't enumerate valid emails by
+    // watching the credential-check response code.
+    const blocked = await ipBlocked(request, tenant_id);
+    if (blocked) return reply.status(403).send(blocked);
 
     const bcrypt = await import('bcrypt');
 

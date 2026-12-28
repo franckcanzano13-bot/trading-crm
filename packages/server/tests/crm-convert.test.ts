@@ -17,16 +17,20 @@ import { prisma } from '../src/shared/database/prisma';
 describe('Sprint 8.3 — CRM lead conversion contract', () => {
   let fastify: any;
   let tenantId: string;
+  let brokerId: string;
   let token: string;
 
   beforeAll(async () => {
     const mod = await import('../src/index');
     fastify = await mod.buildServer();
+    const stamp = Date.now();
+    const broker = await prisma.broker.create({ data: { name: 'Convert Parent', slug: `cv-broker-${stamp}`, admin_domain: `admin-cv-${stamp}.test` } });
+    brokerId = broker.id;
     const tenant = await prisma.tenant.create({
-      data: { name: 'Convert T', domain: `cv-${Date.now()}.test`, slug: `cv-${Date.now()}`, execution_mode: 'B_BOOK' },
+      data: { name: 'Convert T', domain: `cv-${stamp}.test`, slug: `cv-${stamp}`, broker_id: brokerId, execution_mode: 'B_BOOK' },
     });
     tenantId = tenant.id;
-    token = fastify.jwt.sign({ sub: 'admin-cv', email: 'admin@cv.test', role: 'admin', tenantId });
+    token = fastify.jwt.sign({ sub: 'admin-cv', email: 'admin@cv.test', role: 'admin', brokerId, tenantId });
   });
 
   afterAll(async () => {
@@ -35,7 +39,9 @@ describe('Sprint 8.3 — CRM lead conversion contract', () => {
     await prisma.account.deleteMany({ where: { tenant_id: tenantId } }).catch(() => {});
     await prisma.user.deleteMany({ where: { tenant_id: tenantId } }).catch(() => {});
     await prisma.lead.deleteMany({ where: { tenant_id: tenantId } }).catch(() => {});
+    await prisma.brokerAdmin.deleteMany({ where: { broker_id: brokerId } }).catch(() => {});
     await prisma.tenant.delete({ where: { id: tenantId } }).catch(() => {});
+    await prisma.broker.delete({ where: { id: brokerId } }).catch(() => {});
     await fastify.close();
   });
 
@@ -116,8 +122,8 @@ describe('Sprint 8.3 — CRM lead conversion contract', () => {
   // 17 Dec 2026: the CRM "Create client account" button.
   it('a seller with Leads converts without a deposit and gets a one-time password', async () => {
     const stamp = Date.now();
-    const seller = await prisma.tenantAdmin.create({ data: { tenant_id: tenantId, email: `seller-${stamp}@cv.test`, name: 'S', role: 'seller', password_hash: 'x', permissions: ['crm.leads'] } });
-    const sellerToken = fastify.jwt.sign({ sub: seller.id, email: seller.email, role: 'seller', tenantId });
+    const seller = await prisma.brokerAdmin.create({ data: { broker_id: brokerId, email: `seller-${stamp}@cv.test`, name: 'S', role: 'seller', password_hash: 'x', permissions: ['crm.leads'] } });
+    const sellerToken = fastify.jwt.sign({ sub: seller.id, email: seller.email, role: 'seller', brokerId, tenantId });
     const headers = { authorization: `Bearer ${sellerToken}`, 'x-tenant-id': tenantId };
     try {
       const lead = await prisma.lead.create({ data: { tenant_id: tenantId, email: `btn-${stamp}@cv.test`, first_name: 'D', last_name: 'E' } });
@@ -132,7 +138,7 @@ describe('Sprint 8.3 — CRM lead conversion contract', () => {
       expect(refused.json().code).toBe('PERMISSION_REQUIRED');
       expect(await prisma.user.count({ where: { tenant_id: tenantId, email: lead2.email } })).toBe(0);
     } finally {
-      await prisma.tenantAdmin.delete({ where: { id: seller.id } }).catch(() => {});
+      await prisma.brokerAdmin.delete({ where: { id: seller.id } }).catch(() => {});
     }
   });
 

@@ -9,6 +9,12 @@ declare module 'fastify' {
     tenantConfig?: string;
     tenantExecutionMode?: string;
     tenantQuery?: TenantQuery;
+    /**
+     * Broker admin plane (28/12/2026). Set when the request host matches a
+     * broker's `admin_domain`; the resolver then also picks a tenantId (the
+     * brand selected via X-Brand-Id, default = broker's first brand).
+     */
+    brokerId?: string;
   }
 }
 
@@ -32,6 +38,33 @@ export function normalizeHost(raw: string | undefined | null): string {
  *
  * Only active tenants resolve. Returns null when nothing matches.
  */
+/**
+ * Broker admin plane resolver — host → broker + its brands. Returns the
+ * broker and the ordered list of brand IDs (earliest first) so callers can
+ * pick a default when the request does not name one. Used by the login
+ * endpoint (pre-auth) and tenantResolver (post-auth).
+ */
+export async function resolveBrokerByAdminHost(rawHost: string | undefined | null):
+  Promise<{ broker: { id: string; admin_domain: string }; brandIds: string[] } | null> {
+  const host = normalizeHost(rawHost);
+  if (!host) return null;
+  const candidates = new Set<string>([host]);
+  for (const prefix of ['www.', 'api.', 'app.', 'crm.']) {
+    if (host.startsWith(prefix)) candidates.add(host.slice(prefix.length));
+  }
+  // tenant-scope: broker admin resolver, globally unique admin_domain lookup across brokers
+  const broker = await prisma.broker.findFirst({
+    where: { admin_domain: { in: [...candidates], mode: 'insensitive' }, is_active: true },
+    select: {
+      id: true,
+      admin_domain: true,
+      brands: { select: { id: true }, where: { is_active: true }, orderBy: { created_at: 'asc' } },
+    },
+  });
+  if (!broker || broker.brands.length === 0) return null;
+  return { broker: { id: broker.id, admin_domain: broker.admin_domain }, brandIds: broker.brands.map((b) => b.id) };
+}
+
 export async function resolveTenantByHost(rawHost: string | undefined | null): Promise<ResolvedTenant | null> {
   const host = normalizeHost(rawHost);
   if (!host || host === 'localhost' || host === '127.0.0.1') return null;
@@ -79,21 +112,42 @@ function attach(request: FastifyRequest, tenant: ResolvedTenant) {
 /**
  * Middleware: X-Tenant-ID header first (explicit, used by the SPA), otherwise
  * the host the request came in on (X-Forwarded-Host behind a proxy, then Host).
+ *
+ * Broker admin plane (28/12/2026): if the host matches a broker's
+ * `admin_domain` instead of a brand's trader domain, the request is a staff
+ * member on the back office. We then pick the brand to act on from
+ * `X-Brand-Id` (default = broker's first brand). The JWT guard rejects
+ * anything whose brokerId does not match.
  */
 export async function tenantResolver(request: FastifyRequest, reply: FastifyReply) {
   const tenantId = request.headers['x-tenant-id'] as string | undefined;
+  const brandIdHeader = request.headers['x-brand-id'] as string | undefined;
 
   if (!tenantId) {
     const forwarded = request.headers['x-forwarded-host'];
     const host = (Array.isArray(forwarded) ? forwarded[0] : forwarded) || request.headers.host || '';
     const tenant = await resolveTenantByHost(host);
     if (tenant) { attach(request, tenant); return; }
+    // Broker admin plane fallback — the host is the broker's CRM domain.
+    const brokerHit = await resolveBrokerByAdminHost(host);
+    if (brokerHit) {
+      const pickedId = brandIdHeader && brokerHit.brandIds.includes(brandIdHeader)
+        ? brandIdHeader
+        : brokerHit.brandIds[0];
+      const brand = await prisma.tenant.findFirst({ where: { id: pickedId, is_active: true }, select: TENANT_SELECT });
+      if (!brand) return reply.status(404).send({ error: 'Brand not found', code: 'TENANT_NOT_FOUND' });
+      attach(request, brand);
+      request.brokerId = brokerHit.broker.id;
+      return;
+    }
     return reply.status(400).send({ error: 'Missing tenant identifier', code: 'TENANT_REQUIRED' });
   }
 
-  const tenant = await prisma.tenant.findFirst({ where: { id: tenantId, is_active: true }, select: TENANT_SELECT });
+  const tenant = await prisma.tenant.findFirst({ where: { id: tenantId, is_active: true }, select: { ...TENANT_SELECT, broker_id: true } });
   if (!tenant) {
     return reply.status(404).send({ error: 'Tenant not found', code: 'TENANT_NOT_FOUND' });
   }
-  attach(request, tenant);
+  const { broker_id, ...rest } = tenant;
+  attach(request, rest);
+  if (broker_id) request.brokerId = broker_id;
 }

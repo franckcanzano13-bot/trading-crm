@@ -18,6 +18,7 @@ import { prisma } from '../src/shared/database/prisma';
 describe('Security hardening — 16 Dec 2026', () => {
   let app: FastifyInstance;
   let tenantId: string;
+  let brokerId: string;
   let userId: string;
   let accountId: string;
   let superId: string;
@@ -43,7 +44,7 @@ describe('Security hardening — 16 Dec 2026', () => {
   // Seller and retention are real accounts with the default CRM pages.
   const staffIds: Record<string, string> = {};
   const staffToken = (role: 'admin' | 'seller' | 'retention') =>
-    app.jwt.sign({ sub: staffIds[role] ?? `${role}-${stamp}`, email: `${role}@x.test`, role, tenantId });
+    app.jwt.sign({ sub: staffIds[role] ?? `${role}-${stamp}`, email: `${role}@x.test`, role, brokerId, tenantId });
 
   beforeAll(async () => {
     process.env.NODE_ENV = 'test';
@@ -58,11 +59,13 @@ describe('Security hardening — 16 Dec 2026', () => {
     await app.register((await import('../src/modules/dealer/routes')).dealerRoutes);
     await app.register((await import('../src/modules/tenants/routes')).tenantRoutes);
 
-    const t = await prisma.tenant.create({ data: { name: 'Sec', domain: `sec-${stamp}.test`, slug: `sec-${stamp}`, execution_mode: 'B_BOOK' } });
+    const b = await prisma.broker.create({ data: { name: 'Sec Broker', slug: `sec-broker-${stamp}`, admin_domain: `admin-sec-${stamp}.test` } });
+    brokerId = b.id;
+    const t = await prisma.tenant.create({ data: { name: 'Sec', domain: `sec-${stamp}.test`, slug: `sec-${stamp}`, broker_id: brokerId, execution_mode: 'B_BOOK' } });
     tenantId = t.id;
     const { DEFAULT_PERMISSIONS } = await import('../src/shared/permissions');
     for (const role of ['seller', 'retention'] as const) {
-      const st = await prisma.tenantAdmin.create({ data: { tenant_id: tenantId, email: `${role}-${stamp}@x.test`, name: role, role, password_hash: 'x', permissions: DEFAULT_PERMISSIONS[role] } });
+      const st = await prisma.brokerAdmin.create({ data: { broker_id: brokerId, email: `${role}-${stamp}@x.test`, name: role, role, password_hash: 'x', permissions: DEFAULT_PERMISSIONS[role] } });
       staffIds[role] = st.id;
     }
     const u = await prisma.user.create({ data: { tenant_id: tenantId, email: traderEmail, name: 'Trader', password_hash: await bcrypt.hash(pass, 4), email_verified_at: new Date() } });
@@ -74,13 +77,15 @@ describe('Security hardening — 16 Dec 2026', () => {
   });
 
   afterAll(async () => {
-    for (const m of ['withdrawalRequest', 'clientFundsLedger', 'transaction', 'auditLog', 'emailLog', 'account', 'user', 'lead', 'tenantAdmin'] as const) {
+    for (const m of ['withdrawalRequest', 'clientFundsLedger', 'transaction', 'auditLog', 'emailLog', 'account', 'user', 'lead'] as const) {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       await (prisma[m] as any).deleteMany({ where: { tenant_id: tenantId } }).catch(() => {});
     }
+    await prisma.brokerAdmin.deleteMany({ where: { broker_id: brokerId } }).catch(() => {});
     await prisma.auditLog.deleteMany({ where: { actor_id: superId } }).catch(() => {});
     await prisma.superAdmin.delete({ where: { id: superId } }).catch(() => {});
     await prisma.tenant.delete({ where: { id: tenantId } }).catch(() => {});
+    await prisma.broker.delete({ where: { id: brokerId } }).catch(() => {});
     await app.close();
   });
 
@@ -130,12 +135,12 @@ describe('Security hardening — 16 Dec 2026', () => {
       // 21 Dec 2026: granting the retention desk (crm.retention) opens the CRM
       // routes for it. (Dealer routes also need the tenant in dealer mode.)
       const { DEFAULT_PERMISSIONS } = await import('../src/shared/permissions');
-      await prisma.tenantAdmin.update({ where: { id: staffIds.seller }, data: { permissions: { set: ['crm.retention'] } } });
+      await prisma.brokerAdmin.update({ where: { id: staffIds.seller }, data: { permissions: { set: ['crm.retention'] } } });
       try {
         const token = staffToken('seller');
         expect((await call('/api/v1/crm/bulk-trade', { method: 'POST', token, payload: {} })).statusCode).not.toBe(403);
       } finally {
-        await prisma.tenantAdmin.update({ where: { id: staffIds.seller }, data: { permissions: { set: DEFAULT_PERMISSIONS.seller } } });
+        await prisma.brokerAdmin.update({ where: { id: staffIds.seller }, data: { permissions: { set: DEFAULT_PERMISSIONS.seller } } });
       }
     });
 

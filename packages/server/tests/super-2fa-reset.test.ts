@@ -9,13 +9,15 @@ import { prisma } from '../src/shared/database/prisma';
 /**
  * Sprint 9.3 — SuperAdmin lost-device 2FA recovery.
  *
- * POST /api/v1/super/tenants/:id/admins/:adminId/2fa/reset clears the
+ * POST /api/v1/super/brokers/:brokerId/admins/:adminId/2fa/reset clears the
  * admin's TOTP secret, flag and backup codes, writes a 2FA_RESET audit row
- * with actor_type superadmin, and is scoped to the tenant in the URL.
+ * with actor_type superadmin, and is scoped to the broker in the URL.
  * Postgres-only (DB-backed).
  */
 describe('Sprint 9.3 — superadmin 2FA reset', () => {
   let app: FastifyInstance;
+  let brokerId: string;
+  let otherBrokerId: string;
   let tenantId: string;
   let otherTenantId: string;
   let adminId: string;
@@ -31,13 +33,17 @@ describe('Sprint 9.3 — superadmin 2FA reset', () => {
     await app.register(tenantRoutes);
 
     const stamp = Date.now();
-    const t = await prisma.tenant.create({ data: { name: 'Reset T', domain: `r-${stamp}.test`, slug: `r-${stamp}`, execution_mode: 'B_BOOK' } });
-    const o = await prisma.tenant.create({ data: { name: 'Other T', domain: `o-${stamp}.test`, slug: `o-${stamp}`, execution_mode: 'B_BOOK' } });
+    const b = await prisma.broker.create({ data: { name: 'Reset Broker', slug: `r-broker-${stamp}`, admin_domain: `admin-r-${stamp}.test` } });
+    const ob = await prisma.broker.create({ data: { name: 'Other Broker', slug: `o-broker-${stamp}`, admin_domain: `admin-o-${stamp}.test` } });
+    brokerId = b.id; otherBrokerId = ob.id;
+
+    const t = await prisma.tenant.create({ data: { name: 'Reset T', domain: `r-${stamp}.test`, slug: `r-${stamp}`, broker_id: brokerId, execution_mode: 'B_BOOK' } });
+    const o = await prisma.tenant.create({ data: { name: 'Other T', domain: `o-${stamp}.test`, slug: `o-${stamp}`, broker_id: otherBrokerId, execution_mode: 'B_BOOK' } });
     tenantId = t.id; otherTenantId = o.id;
 
-    const admin = await prisma.tenantAdmin.create({
+    const admin = await prisma.brokerAdmin.create({
       data: {
-        tenant_id: tenantId, email: `reset-${stamp}@x.test`, name: 'Locked Out',
+        broker_id: brokerId, email: `reset-${stamp}@x.test`, name: 'Locked Out',
         password_hash: await bcrypt.hash('pw-not-used', 4), role: 'admin',
         totp_secret: encrypt(authenticator.generateSecret()), totp_enabled: true,
         totp_backup_codes: encrypt(JSON.stringify(['abc'])),
@@ -45,42 +51,44 @@ describe('Sprint 9.3 — superadmin 2FA reset', () => {
     });
     adminId = admin.id;
     superToken = app.jwt.sign({ sub: 'super-1', email: 'root@tradexlabel.test', role: 'superadmin' });
-    adminToken = app.jwt.sign({ sub: adminId, email: admin.email, role: 'admin', tenantId });
+    adminToken = app.jwt.sign({ sub: adminId, email: admin.email, role: 'admin', brokerId, tenantId });
   });
 
   afterAll(async () => {
-    await prisma.auditLog.deleteMany({ where: { target: `tenant_admin:${adminId}` } }).catch(() => {});
-    await prisma.tenantAdmin.deleteMany({ where: { tenant_id: tenantId } }).catch(() => {});
+    await prisma.auditLog.deleteMany({ where: { target: `broker_admin:${adminId}` } }).catch(() => {});
+    await prisma.brokerAdmin.deleteMany({ where: { broker_id: brokerId } }).catch(() => {});
     await prisma.tenant.delete({ where: { id: tenantId } }).catch(() => {});
     await prisma.tenant.delete({ where: { id: otherTenantId } }).catch(() => {});
+    await prisma.broker.delete({ where: { id: brokerId } }).catch(() => {});
+    await prisma.broker.delete({ where: { id: otherBrokerId } }).catch(() => {});
     await app.close();
   });
 
-  const url = (t: string, a: string) => `/api/v1/super/tenants/${t}/admins/${a}/2fa/reset`;
+  const url = (b: string, a: string) => `/api/v1/super/brokers/${b}/admins/${a}/2fa/reset`;
 
-  it('rejects a tenant admin token (403)', async () => {
-    const res = await app.inject({ method: 'POST', url: url(tenantId, adminId), headers: { authorization: `Bearer ${adminToken}` } });
+  it('rejects a broker admin token (403)', async () => {
+    const res = await app.inject({ method: 'POST', url: url(brokerId, adminId), headers: { authorization: `Bearer ${adminToken}` } });
     expect(res.statusCode).toBe(403);
   });
 
-  it('404s when the admin belongs to a different tenant than the URL', async () => {
-    const res = await app.inject({ method: 'POST', url: url(otherTenantId, adminId), headers: { authorization: `Bearer ${superToken}` } });
+  it('404s when the admin belongs to a different broker than the URL', async () => {
+    const res = await app.inject({ method: 'POST', url: url(otherBrokerId, adminId), headers: { authorization: `Bearer ${superToken}` } });
     expect(res.statusCode).toBe(404);
-    const still = await prisma.tenantAdmin.findUnique({ where: { id: adminId } });
+    const still = await prisma.brokerAdmin.findUnique({ where: { id: adminId } });
     expect(still!.totp_enabled).toBe(true);
   });
 
   it('clears secret, flag and backup codes, and audits 2FA_RESET', async () => {
-    const res = await app.inject({ method: 'POST', url: url(tenantId, adminId), headers: { authorization: `Bearer ${superToken}` } });
+    const res = await app.inject({ method: 'POST', url: url(brokerId, adminId), headers: { authorization: `Bearer ${superToken}` } });
     expect(res.statusCode).toBe(200);
     expect(res.json().data).toMatchObject({ admin_id: adminId, totp_enabled: false, was_enabled: true });
 
-    const after = await prisma.tenantAdmin.findUnique({ where: { id: adminId } });
+    const after = await prisma.brokerAdmin.findUnique({ where: { id: adminId } });
     expect(after!.totp_enabled).toBe(false);
     expect(after!.totp_secret).toBe('');
     expect(after!.totp_backup_codes).toBe('');
 
-    const audit = await prisma.auditLog.findFirst({ where: { action: '2FA_RESET', target: `tenant_admin:${adminId}` } });
+    const audit = await prisma.auditLog.findFirst({ where: { action: '2FA_RESET', target: `broker_admin:${adminId}` } });
     expect(audit).not.toBeNull();
     expect(audit!.actor_type).toBe('superadmin');
     expect(audit!.actor_id).toBe('super-1');

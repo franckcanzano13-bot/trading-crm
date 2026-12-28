@@ -21,3 +21,4 @@ FIXES_NOTES.md
 .local/
 # Playwright HTML report (CI uploads it as an artifact)
 playwright-report/
+.gstack/

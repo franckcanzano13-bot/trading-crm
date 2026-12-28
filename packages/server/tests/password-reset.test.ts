@@ -15,6 +15,7 @@ import { prisma } from '../src/shared/database/prisma';
 describe('Phase 1.1 — password reset', () => {
   let app: FastifyInstance;
   let tenantId: string;
+  let brokerId: string;
   let userId: string;
   let adminId: string;
   const stamp = Date.now();
@@ -31,11 +32,13 @@ describe('Phase 1.1 — password reset', () => {
     issue = mod.issuePasswordResetToken;
     await app.register(mod.passwordResetRoutes);
 
-    const t = await prisma.tenant.create({ data: { name: 'Reset', domain: `reset-${stamp}.test`, slug: `reset-${stamp}`, execution_mode: 'B_BOOK' } });
+    const broker = await prisma.broker.create({ data: { name: 'Reset Broker', slug: `reset-broker-${stamp}`, admin_domain: `admin-reset-${stamp}.test` } });
+    brokerId = broker.id;
+    const t = await prisma.tenant.create({ data: { name: 'Reset', domain: `reset-${stamp}.test`, slug: `reset-${stamp}`, broker_id: brokerId, execution_mode: 'B_BOOK' } });
     tenantId = t.id;
     const u = await prisma.user.create({ data: { tenant_id: tenantId, email: userEmail, name: 'Trader R', password_hash: await bcrypt.hash('old-pass-1', 4) } });
     userId = u.id;
-    const a = await prisma.tenantAdmin.create({ data: { tenant_id: tenantId, email: adminEmail, name: 'Admin R', password_hash: await bcrypt.hash('old-pass-2', 4), role: 'admin' } });
+    const a = await prisma.brokerAdmin.create({ data: { broker_id: brokerId, email: adminEmail, name: 'Admin R', password_hash: await bcrypt.hash('old-pass-2', 4), role: 'admin' } });
     adminId = a.id;
   });
 
@@ -43,9 +46,10 @@ describe('Phase 1.1 — password reset', () => {
     await prisma.authToken.deleteMany({ where: { tenant_id: tenantId } }).catch(() => {});
     await prisma.auditLog.deleteMany({ where: { tenant_id: tenantId } }).catch(() => {});
     await prisma.emailLog.deleteMany({ where: { tenant_id: tenantId } }).catch(() => {});
-    await prisma.tenantAdmin.deleteMany({ where: { tenant_id: tenantId } }).catch(() => {});
+    await prisma.brokerAdmin.deleteMany({ where: { broker_id: brokerId } }).catch(() => {});
     await prisma.user.deleteMany({ where: { tenant_id: tenantId } }).catch(() => {});
     await prisma.tenant.delete({ where: { id: tenantId } }).catch(() => {});
+    await prisma.broker.delete({ where: { id: brokerId } }).catch(() => {});
     await app.close();
   });
 
@@ -119,7 +123,7 @@ describe('Phase 1.1 — password reset', () => {
     const { raw } = await issue({ tenantId, subjectType: 'ADMIN', subjectId: adminId });
     const res = await app.inject({ method: 'POST', url: '/api/v1/admin/password/reset', payload: { token: raw, password: 'admin-new-pass-1' } });
     expect(res.statusCode).toBe(200);
-    const a = await prisma.tenantAdmin.findUnique({ where: { id: adminId } });
+    const a = await prisma.brokerAdmin.findUnique({ where: { id: adminId } });
     expect(await bcrypt.compare('admin-new-pass-1', a!.password_hash)).toBe(true);
   });
 

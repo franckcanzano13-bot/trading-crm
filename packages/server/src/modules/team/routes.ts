@@ -62,9 +62,9 @@ export async function teamRoutes(fastify: FastifyInstance) {
   // Own role and pages, for the admin and CRM consoles.
   fastify.get('/api/v1/admin/me', { preHandler: [tenantResolver, requireActiveStaff] }, async (request, reply) => {
     const user = request.userData!;
-    const me = await prisma.tenantAdmin.findFirst({
-      where: { id: user.sub, tenant_id: request.tenantId! },
-      select: { id: true, name: true, email: true, role: true },
+    const me = await prisma.brokerAdmin.findFirst({
+      where: { id: user.sub },
+      select: { id: true, name: true, email: true, role: true, broker_id: true },
     });
     const access = await staffPermissions(user.sub, request.tenantId!);
     if (!me || !access) return reply.status(401).send({ error: 'Account disabled', code: 'ACCOUNT_DISABLED' });
@@ -76,8 +76,9 @@ export async function teamRoutes(fastify: FastifyInstance) {
   });
 
   fastify.get('/api/v1/admin/team', { preHandler: teamGuard }, async (request, reply) => {
-    const staff = await prisma.tenantAdmin.findMany({
-      where: { tenant_id: request.tenantId! },
+    const brokerId = request.userData!.brokerId!;
+    const staff = await prisma.brokerAdmin.findMany({
+      where: { broker_id: brokerId },
       select: staffSelect,
       orderBy: [{ is_active: 'desc' }, { created_at: 'asc' }],
     });
@@ -89,15 +90,16 @@ export async function teamRoutes(fastify: FastifyInstance) {
     if (!parsed.success) return reply.status(400).send(validationError(parsed.error));
     const { name, email, role, password, permissions } = parsed.data;
     const tenantId = request.tenantId!;
+    const brokerId = request.userData!.brokerId!;
 
-    const exists = await prisma.tenantAdmin.findFirst({ where: { tenant_id: tenantId, email } });
+    const exists = await prisma.brokerAdmin.findFirst({ where: { broker_id: brokerId, email } });
     if (exists) return reply.status(409).send({ error: 'A team member already uses this email', code: 'STAFF_EXISTS' });
 
     const plain = password ?? temporaryPassword();
     const granted = role === 'admin' ? [] : cleanPermissions(permissions ?? DEFAULT_PERMISSIONS[role]);
-    const staff = await prisma.tenantAdmin.create({
+    const staff = await prisma.brokerAdmin.create({
       data: {
-        tenant_id: tenantId, name, email, role,
+        broker_id: brokerId, name, email, role,
         password_hash: await bcrypt.hash(plain, BCRYPT_SALT_ROUNDS),
         permissions: granted,
       },
@@ -105,9 +107,8 @@ export async function teamRoutes(fastify: FastifyInstance) {
     });
     await audit.log({
       tenantId, actorId: request.userData!.sub, actorType: 'admin', action: 'STAFF_CREATED',
-      target: `tenant_admin:${staff.id}`, details: { email, role, permissions: granted }, ip: request.ip,
+      target: `broker_admin:${staff.id}`, details: { email, role, permissions: granted, broker_id: brokerId }, ip: request.ip,
     });
-    // The generated password is returned once, for the admin to hand over.
     return reply.status(201).send({ data: { ...staff, ...(password ? {} : { temporary_password: plain }) } });
   });
 
@@ -116,9 +117,10 @@ export async function teamRoutes(fastify: FastifyInstance) {
     if (!parsed.success) return reply.status(400).send(validationError(parsed.error));
     const body = parsed.data;
     const tenantId = request.tenantId!;
+    const brokerId = request.userData!.brokerId!;
     const actorId = request.userData!.sub;
 
-    const staff = await prisma.tenantAdmin.findFirst({ where: { id: request.params.id, tenant_id: tenantId } });
+    const staff = await prisma.brokerAdmin.findFirst({ where: { id: request.params.id, broker_id: brokerId } });
     if (!staff) return reply.status(404).send({ error: 'Team member not found', code: 'STAFF_NOT_FOUND' });
 
     const losesAdmin = staff.role === 'admin' && staff.is_active
@@ -127,8 +129,8 @@ export async function teamRoutes(fastify: FastifyInstance) {
       if (staff.id === actorId) {
         return reply.status(400).send({ error: 'You cannot remove your own admin access', code: 'SELF_LOCKOUT' });
       }
-      const otherAdmins = await prisma.tenantAdmin.count({
-        where: { tenant_id: tenantId, role: 'admin', is_active: true, id: { not: staff.id } },
+      const otherAdmins = await prisma.brokerAdmin.count({
+        where: { broker_id: brokerId, role: 'admin', is_active: true, id: { not: staff.id } },
       });
       if (otherAdmins === 0) {
         return reply.status(400).send({ error: 'The broker must keep at least one active admin', code: 'LAST_ADMIN' });
@@ -144,14 +146,13 @@ export async function teamRoutes(fastify: FastifyInstance) {
     else if (body.role !== undefined && body.role !== staff.role && body.role !== 'admin' && staff.role === 'admin') {
       data.permissions = DEFAULT_PERMISSIONS[body.role];
     }
-    // A role change or a deactivation ends the member's sessions.
     if ((body.role !== undefined && body.role !== staff.role) || body.is_active === false) {
       data.token_version = { increment: 1 };
     }
 
-    const updated = await prisma.tenantAdmin.update({ where: { id: staff.id }, data, select: staffSelect });
+    const updated = await prisma.brokerAdmin.update({ where: { id: staff.id }, data, select: staffSelect });
     await audit.log({
-      tenantId, actorId, actorType: 'admin', action: 'STAFF_UPDATED', target: `tenant_admin:${staff.id}`,
+      tenantId, actorId, actorType: 'admin', action: 'STAFF_UPDATED', target: `broker_admin:${staff.id}`,
       details: {
         before: { role: staff.role, is_active: staff.is_active, permissions: staff.permissions },
         after: { role: updated.role, is_active: updated.is_active, permissions: updated.permissions },
@@ -163,16 +164,17 @@ export async function teamRoutes(fastify: FastifyInstance) {
 
   fastify.post<{ Params: { id: string } }>('/api/v1/admin/team/:id/reset-password', { preHandler: teamGuard }, async (request, reply) => {
     const tenantId = request.tenantId!;
-    const staff = await prisma.tenantAdmin.findFirst({ where: { id: request.params.id, tenant_id: tenantId } });
+    const brokerId = request.userData!.brokerId!;
+    const staff = await prisma.brokerAdmin.findFirst({ where: { id: request.params.id, broker_id: brokerId } });
     if (!staff) return reply.status(404).send({ error: 'Team member not found', code: 'STAFF_NOT_FOUND' });
     const plain = temporaryPassword();
-    await prisma.tenantAdmin.update({
+    await prisma.brokerAdmin.update({
       where: { id: staff.id },
       data: { password_hash: await bcrypt.hash(plain, BCRYPT_SALT_ROUNDS), token_version: { increment: 1 } },
     });
     await audit.log({
       tenantId, actorId: request.userData!.sub, actorType: 'admin', action: 'STAFF_PASSWORD_RESET',
-      target: `tenant_admin:${staff.id}`, details: { email: staff.email }, ip: request.ip,
+      target: `broker_admin:${staff.id}`, details: { email: staff.email }, ip: request.ip,
     });
     return reply.send({ data: { temporary_password: plain } });
   });

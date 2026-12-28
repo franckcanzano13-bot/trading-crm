@@ -56,6 +56,7 @@ describe('Security hardening — 16 Dec 2026', () => {
     await app.register((await import('../src/modules/accounts/withdrawals')).withdrawalRoutes);
     await app.register((await import('../src/modules/crm/routes')).crmRoutes);
     await app.register((await import('../src/modules/dealer/routes')).dealerRoutes);
+    await app.register((await import('../src/modules/tenants/routes')).tenantRoutes);
 
     const t = await prisma.tenant.create({ data: { name: 'Sec', domain: `sec-${stamp}.test`, slug: `sec-${stamp}`, execution_mode: 'B_BOOK' } });
     tenantId = t.id;

@@ -6,9 +6,11 @@ import { useClientLanguage } from '@/stores/language-store';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { authApi } from '@/lib/api';
+import { useBrandStore } from '@/stores/brand-store';
 
 export default function VerifyEmailPage() {
   useClientLanguage();
+  const brandName = useBrandStore((s) => s.name);
   const [state, setState] = useState<'working' | 'done' | 'error' | 'missing'>('working');
   const [message, setMessage] = useState('');
 
@@ -31,7 +33,7 @@ export default function VerifyEmailPage() {
       <div className="w-full max-w-md text-center">
         <div className="mb-10">
           <div className="text-xs font-semibold uppercase tracking-[0.25em] text-orange-600">
-            TradeXLabel
+            {brandName}
           </div>
           <h1 className="mt-4 font-serif text-4xl leading-tight tracking-tight">
             {tr('Email confirmation')}

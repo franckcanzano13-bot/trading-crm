@@ -1,8 +1,12 @@
+'use client';
 // Phase 1.13 — Minimal renderer for the legal texts. The source of truth is
 // docs/legal/*.md (drafts until counsel signs off); these pages embed the
 // same text so the links in the registration form always resolve.
+// White-label Phase 1 (28/12/2026): top back-link now shows the broker's own
+// brand name (useBrandStore) instead of a hard-coded "TradeXLabel".
 import type { ReactNode } from 'react';
 import Link from 'next/link';
+import { useBrandStore } from '@/stores/brand-store';
 
 function renderMarkdown(md: string): ReactNode[] {
   const out: ReactNode[] = [];
@@ -57,6 +61,7 @@ function renderMarkdown(md: string): ReactNode[] {
 }
 
 export function LegalPage({ markdown }: { markdown: string }) {
+  const brandName = useBrandStore((s) => s.name);
   const isDraft = /DRAFT/.test(markdown);
   return (
     <main className="min-h-screen bg-stone-50 px-4 py-16 text-stone-950 antialiased">
@@ -66,7 +71,7 @@ export function LegalPage({ markdown }: { markdown: string }) {
             href="/"
             className="text-xs font-semibold uppercase tracking-[0.25em] text-orange-600 hover:text-orange-700"
           >
-            ← TradeXLabel
+            ← {brandName}
           </Link>
         </div>
         {isDraft && (

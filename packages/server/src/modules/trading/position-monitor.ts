@@ -534,8 +534,19 @@ async function closeDealerTrade(trade: any, closePrice: number, reason: string) 
     }
 
     if (account) {
-      const newBalanceRaw = BigInt(account.balance) + finalPnl;
-      const newMarginUsedRaw = BigInt(account.margin_used) - investCents;
+      // Lost-update protection: serialize concurrent dealer closes on the same
+      // account. Re-read balance/margin inside the tx AFTER the lock so stale
+      // values from the outer findMany join don't bleed into the update.
+      await tx.$queryRawUnsafe(
+        'SELECT 1 FROM accounts WHERE id = $1 AND tenant_id = $2 FOR UPDATE',
+        account.id,
+        trade.tenant_id,
+      );
+      const fresh = await tx.account.findFirst({ where: { id: account.id, tenant_id: trade.tenant_id } });
+      if (!fresh) return;
+
+      const newBalanceRaw = BigInt(fresh.balance) + finalPnl;
+      const newMarginUsedRaw = BigInt(fresh.margin_used) - investCents;
 
       // ESMA Negative Balance Protection: clamp to 0
       const safeBalance = newBalanceRaw < 0n ? 0n : newBalanceRaw;
@@ -603,6 +614,16 @@ async function closeTradeAtPrice(
     if (closeResult.count === 0) {
       return { closed: false } as const;
     }
+
+    // Lost-update protection: serialize concurrent closes on the same account
+    // by taking a row lock BEFORE reading balance. Without this, parallel SL/TP
+    // closes read the same balance, each write balance+pnl_i, and last-commit-wins
+    // silently drops the other P&Ls (produces drift between ledger and balance).
+    await tx.$queryRawUnsafe(
+      'SELECT 1 FROM accounts WHERE id = $1 AND tenant_id = $2 FOR UPDATE',
+      accountId,
+      trade.tenant_id,
+    );
 
     const account = await tx.account.findFirst({ where: { id: accountId, tenant_id: trade.tenant_id } });
     if (!account) return { closed: true } as const;

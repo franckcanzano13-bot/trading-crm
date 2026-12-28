@@ -117,10 +117,11 @@ export default function SuperAdminPage() {
     }
   };
 
+  const [deleteError, setDeleteError] = useState('');
   const handleDeleteTenant = async () => {
     if (!deleteTarget || deleteConfirm !== deleteTarget.slug) return;
     setDeletingTenant(true);
-    setError('');
+    setDeleteError('');
     try {
       await superAdminApi.deleteTenant(token, deleteTarget.id, deleteTarget.slug);
       const data = await superAdminApi.getTenants(token);
@@ -130,7 +131,9 @@ export default function SuperAdminPage() {
       setDeleteTarget(null);
       setDeleteConfirm('');
     } catch (err: any) {
-      setError(err.message);
+      // Keep the modal open and show the server's reason inline, so the
+      // operator sees why the delete failed rather than a silent close.
+      setDeleteError(err?.message || tr('Delete failed'));
     } finally {
       setDeletingTenant(false);
     }
@@ -1054,7 +1057,7 @@ export default function SuperAdminPage() {
       {deleteTarget && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
-          onClick={() => !deletingTenant && setDeleteTarget(null)}
+          onClick={() => { if (!deletingTenant) { setDeleteTarget(null); setDeleteError(''); } }}
         >
           <div
             className="bg-card border border-border rounded-xl shadow-2xl max-w-md w-full p-6"
@@ -1095,9 +1098,15 @@ export default function SuperAdminPage() {
               className="w-full bg-background border border-border rounded-lg px-3 py-2 text-sm font-mono text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:border-red-500 disabled:opacity-50"
             />
 
+            {deleteError && (
+              <div className="mt-3 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-500">
+                {deleteError}
+              </div>
+            )}
+
             <div className="flex gap-2 mt-5">
               <button
-                onClick={() => setDeleteTarget(null)}
+                onClick={() => { setDeleteTarget(null); setDeleteError(''); }}
                 disabled={deletingTenant}
                 className="flex-1 px-4 py-2 rounded-lg border border-border text-sm text-foreground hover:bg-secondary/50 transition disabled:opacity-50"
               >

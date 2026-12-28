@@ -120,7 +120,7 @@ export async function apiFetch<T = any>(path: string, options: FetchOptions = {}
       });
       const retryData = await retryResponse.json();
       if (!retryResponse.ok) {
-        throw new Error(retryData.error || 'Request failed');
+        throw new Error(friendlyApiError(retryResponse.status, retryData));
       }
       return retryData.data;
     }
@@ -130,13 +130,31 @@ export async function apiFetch<T = any>(path: string, options: FetchOptions = {}
     throw new Error(data.error || 'Unauthorized');
   }
 
-  const data = await response.json();
+  const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {
-    throw new Error(data.error || 'Request failed');
+    throw new Error(friendlyApiError(response.status, data));
   }
 
   return data.data;
+}
+
+// Maps server responses to user-facing strings. The server's `error`/`message`
+// payload sometimes leaks internals ("Rate limit exceeded, retry in 11 minutes"
+// is fine; "Internal Server Error" is not), and a 500 that comes from a CORS
+// refusal has no useful body at all. Keep it short — the panel is cramped.
+export function friendlyApiError(status: number, data: any): string {
+  const raw = (data && (data.error || data.message)) as string | undefined;
+  if (status === 401) return 'Identifiants invalides';
+  if (status === 403) return "Accès refusé";
+  if (status === 429) {
+    const m = raw && /retry in (\d+) (minute|second)/i.exec(raw);
+    if (m) return `Trop de tentatives. Réessayez dans ${m[1]} ${m[2] === 'second' ? 'secondes' : 'minutes'}.`;
+    return 'Trop de tentatives. Patiente quelques minutes.';
+  }
+  if (status >= 500) return 'Service momentanément indisponible. Réessaye dans un instant.';
+  if (raw && raw !== 'Internal Server Error') return raw;
+  return 'Requête refusée';
 }
 
 // ─── Auth API ───

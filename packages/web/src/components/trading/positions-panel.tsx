@@ -52,7 +52,12 @@ export function PositionsPanel() {
   useEffect(() => {
     loadPositions();
     const interval = setInterval(loadPositions, 3000);
-    return () => clearInterval(interval);
+    const refreshNow = () => loadPositions();
+    window.addEventListener('txl:positions-dirty', refreshNow);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('txl:positions-dirty', refreshNow);
+    };
   }, [token, tenantId]);
 
   const handleClose = async (tradeId: string) => {

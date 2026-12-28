@@ -59,6 +59,14 @@ export function TraderNotifications() {
           const toast: Toast = { id: ++seq, type: msg.data.type || 'INFO', message: trServer(msg.data.message) };
           setToasts((t) => [...t.slice(-4), toast]);
           if (!STICKY.has(toast.type)) dismissLater(toast.id);
+          // HFT-lite: let whoever displays positions (positions panel,
+          // mobile bottom-bar, dashboard) refresh now instead of waiting
+          // the next 1.5–3 s poll tick.
+          if (['ORDER_FILLED', 'TRADE_CLOSED', 'MARGIN_CALL', 'STOP_OUT'].includes(toast.type)) {
+            if (typeof window !== 'undefined') {
+              window.dispatchEvent(new CustomEvent('txl:positions-dirty', { detail: { type: toast.type } }));
+            }
+          }
         } catch { /* ignore */ }
       };
       ws.onclose = () => { if (!stopped) retry = setTimeout(connect, 3000); };

@@ -330,7 +330,7 @@ function ToolsMenu({ onClose }: { onClose: () => void }) {
         <span className="font-medium">{tr('Clear drawings on this symbol')}</span>
       </button>
       <div className="h-px bg-border/50 my-1" />
-      <div className="px-3 py-1.5 text-[9px] font-bold text-muted-foreground uppercase tracking-wider">{tr('Coming soon')}</div>
+      <div className="px-3 py-1.5 text-[9px] font-bold text-muted-foreground uppercase tracking-wider">{tr('Next release')}</div>
       {['Trend Line', 'Fib Retracement', 'Rectangle', 'Text'].map((label) => (
         <div
           key={label}

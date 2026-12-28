@@ -29,6 +29,8 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
   const [tpMode, setTpMode] = useState<'price' | 'amount'>('amount');
   const [slAmount, setSlAmount] = useState('');
   const [tpAmount, setTpAmount] = useState('');
+  const [orderType, setOrderType] = useState<'MARKET' | 'LIMIT' | 'STOP'>('MARKET');
+  const [limitPrice, setLimitPrice] = useState('');
 
   const selectedSymbol = useTradingStore((s) => s.selectedSymbol);
   const getPrice = useTradingStore((s) => s.getPrice);
@@ -176,8 +178,10 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
       await tradingApi.placeOrder(token, tenantId, {
         symbol: selectedSymbol,
         side,
-        type: 'MARKET',
+        type: orderType,
         volume: isDealerManaged ? 0.01 : computedLots,
+        // LIMIT/STOP need a trigger price; MARKET ignores it server-side.
+        ...(orderType !== 'MARKET' && limitPrice ? { price: parseFloat(limitPrice) } : {}),
         // 1-Click mode skips SL/TP for the fastest possible entry.
         stop_loss: (!oneClickTrading && stopLoss) ? parseFloat(stopLoss) : undefined,
         take_profit: (!oneClickTrading && takeProfit) ? parseFloat(takeProfit) : undefined,
@@ -359,6 +363,49 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
                 <InfoRow label={tr('Leverage')} value={leverage > 0 ? `1:${leverage}` : '—'} />
               </div>
             </>
+          )}
+
+          {/* Order type selector — Market / Limit / Stop */}
+          <div className="grid grid-cols-3 gap-1 rounded-md bg-secondary/20 p-1">
+            {(['MARKET', 'LIMIT', 'STOP'] as const).map((t) => (
+              <button
+                key={t}
+                onClick={() => {
+                  setOrderType(t);
+                  if (t !== 'MARKET' && !limitPrice) {
+                    setLimitPrice(formatPrice(side === 'BUY' ? ask : bid, decimals));
+                  }
+                }}
+                className={`py-2 rounded text-[10px] font-bold uppercase tracking-[0.18em] transition-colors ${
+                  orderType === t
+                    ? 'bg-primary text-primary-foreground'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                {tr(t === 'MARKET' ? 'Market' : t === 'LIMIT' ? 'Limit' : 'Stop')}
+              </button>
+            ))}
+          </div>
+
+          {orderType !== 'MARKET' && (
+            <div className="space-y-1">
+              <label className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+                {orderType === 'LIMIT' ? tr('Limit price') : tr('Trigger price')}
+              </label>
+              <input
+                type="number"
+                step={10 ** -decimals}
+                value={limitPrice}
+                onChange={(e) => setLimitPrice(e.target.value)}
+                placeholder={formatPrice(side === 'BUY' ? ask : bid, decimals)}
+                className="w-full bg-secondary/30 rounded-md px-3 py-2 text-sm font-mono focus:outline-none focus:ring-1 focus:ring-primary/50"
+              />
+              <p className="text-[9px] text-muted-foreground">
+                {orderType === 'LIMIT'
+                  ? tr('Order fires only if the market trades at your price or better.')
+                  : tr('Order becomes a market order once the price is reached.')}
+              </p>
+            </div>
           )}
 
           {/* SL / TP buttons — stacked on mobile, side-by-side on desktop.

@@ -33,7 +33,10 @@ export type ResetSubjectType = 'USER' | 'ADMIN';
 export const RESET_TOKEN_TTL_MS = 30 * 60 * 1000;
 
 const ForgotSchema = z.object({ email: z.string().email() });
-const AdminForgotSchema = ForgotSchema.extend({ tenant_id: z.string().uuid() });
+// Broker admin plane (28/12/2026): the broker is resolved from the host that
+// serves the admin console (brokers.admin_domain). No tenant_id is required
+// in the body any more; passing one is ignored for back-compat.
+const AdminForgotSchema = ForgotSchema.extend({ tenant_id: z.string().uuid().optional() });
 const ResetSchema = z.object({
   token: z.string().min(32).max(128),
   password: z.string().min(8).max(128),
@@ -137,18 +140,27 @@ export async function passwordResetRoutes(fastify: FastifyInstance) {
     return reply.send({ data: { ok: true, message: 'If an account exists for this email, a reset link has been sent.' } });
   });
 
-  // ── Staff: forgot (tenant given in body, same shape as /admin/login) ──────
+  // ── Staff: forgot — broker admin plane (host → broker.admin_domain) ──────
   fastify.post('/api/v1/admin/password/forgot', {
     config: { rateLimit: { max: 3, timeWindow: '15 minutes' } },
   }, async (request, reply) => {
     const parsed = AdminForgotSchema.safeParse(request.body);
     if (!parsed.success) return reply.status(400).send({ error: 'Validation failed', code: 'VALIDATION_ERROR', details: parsed.error.flatten() });
-    const { email, tenant_id: tenantId } = parsed.data;
-    const admin = await prisma.tenantAdmin.findFirst({ where: { tenant_id: tenantId, email, is_active: true } });
-    if (admin) {
-      const { raw, expiresAt } = await issuePasswordResetToken({ tenantId, subjectType: 'ADMIN', subjectId: admin.id, ip: ip(request) });
-      await sendResetEmail({ tenantId, to: admin.email, name: admin.name, raw, subjectType: 'ADMIN', expiresAt });
-      await audit.log({ tenantId, actorId: admin.id, actorType: 'admin', action: 'PASSWORD_RESET_REQUESTED', target: `tenant_admin:${admin.id}`, ip: ip(request) });
+    const { email } = parsed.data;
+    const { resolveBrokerByAdminHost } = await import('../../shared/middleware/tenant-resolver');
+    const forwarded = request.headers['x-forwarded-host'];
+    const host = (Array.isArray(forwarded) ? forwarded[0] : forwarded) || request.headers.host || '';
+    const hit = await resolveBrokerByAdminHost(host);
+    if (hit) {
+      const admin = await prisma.brokerAdmin.findFirst({ where: { broker_id: hit.broker.id, email, is_active: true } });
+      if (admin) {
+        // The auth_token is tenant-scoped (one brand for addressing the email
+        // through that brand's SMTP); we attach the broker's first brand.
+        const tenantId = hit.brandIds[0];
+        const { raw, expiresAt } = await issuePasswordResetToken({ tenantId, subjectType: 'ADMIN', subjectId: admin.id, ip: ip(request) });
+        await sendResetEmail({ tenantId, to: admin.email, name: admin.name, raw, subjectType: 'ADMIN', expiresAt });
+        await audit.log({ tenantId, actorId: admin.id, actorType: 'admin', action: 'PASSWORD_RESET_REQUESTED', target: `broker_admin:${admin.id}`, ip: ip(request) });
+      }
     }
     return reply.send({ data: { ok: true, message: 'If an account exists for this email, a reset link has been sent.' } });
   });
@@ -164,7 +176,7 @@ export async function passwordResetRoutes(fastify: FastifyInstance) {
       if (found.row) {
         await audit.log({
           tenantId: found.row.tenant_id, actorId: found.row.subject_id, actorType: subjectType === 'ADMIN' ? 'admin' : 'trader',
-          action: 'PASSWORD_RESET_REJECTED', target: `${subjectType === 'ADMIN' ? 'tenant_admin' : 'user'}:${found.row.subject_id}`,
+          action: 'PASSWORD_RESET_REJECTED', target: `${subjectType === 'ADMIN' ? 'broker_admin' : 'user'}:${found.row.subject_id}`,
           details: { reason: found.error }, ip: ip(request),
         });
       }
@@ -182,7 +194,7 @@ export async function passwordResetRoutes(fastify: FastifyInstance) {
       if (marked.count === 0) return false;
       if (subjectType === 'ADMIN') {
         // Security hardening: a reset revokes every existing session.
-        await tx.tenantAdmin.update({ where: { id: row.subject_id }, data: { password_hash: passwordHash, token_version: { increment: 1 } } });
+        await tx.brokerAdmin.update({ where: { id: row.subject_id }, data: { password_hash: passwordHash, token_version: { increment: 1 } } });
       } else {
         await tx.user.update({ where: { id: row.subject_id }, data: { password_hash: passwordHash, token_version: { increment: 1 } } });
       }
@@ -192,12 +204,12 @@ export async function passwordResetRoutes(fastify: FastifyInstance) {
 
     await audit.log({
       tenantId: row.tenant_id, actorId: row.subject_id, actorType: subjectType === 'ADMIN' ? 'admin' : 'trader',
-      action: 'PASSWORD_RESET_COMPLETED', target: `${subjectType === 'ADMIN' ? 'tenant_admin' : 'user'}:${row.subject_id}`, ip: ip(request),
+      action: 'PASSWORD_RESET_COMPLETED', target: `${subjectType === 'ADMIN' ? 'broker_admin' : 'user'}:${row.subject_id}`, ip: ip(request),
     });
 
     // Best-effort confirmation email.
     const subject = subjectType === 'ADMIN'
-      ? await prisma.tenantAdmin.findUnique({ where: { id: row.subject_id }, select: { email: true, name: true } })
+      ? await prisma.brokerAdmin.findUnique({ where: { id: row.subject_id }, select: { email: true, name: true } })
       : await prisma.user.findUnique({ where: { id: row.subject_id }, select: { email: true, name: true } });
     if (subject) {
       await sendTenantEmail(row.tenant_id, {

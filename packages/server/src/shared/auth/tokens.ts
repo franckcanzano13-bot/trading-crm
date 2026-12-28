@@ -31,6 +31,7 @@ export interface TokenSubject {
   email: string;
   role: TokenRole;
   tenantId?: string;
+  brokerId?: string;
 }
 
 interface RefreshClaims extends TokenSubject {
@@ -42,6 +43,7 @@ interface RefreshClaims extends TokenSubject {
 export function issueTokens(fastify: FastifyInstance, subject: TokenSubject, ver: number) {
   const claims: TokenSubject = { sub: subject.sub, email: subject.email, role: subject.role };
   if (subject.tenantId) claims.tenantId = subject.tenantId;
+  if (subject.brokerId) claims.brokerId = subject.brokerId;
   const token = fastify.jwt.sign({ ...claims }, { expiresIn: ACCESS_TOKEN_TTL });
   const refreshToken = fastify.jwt.sign(
     { ...claims, typ: 'refresh', ver } satisfies RefreshClaims,
@@ -55,6 +57,7 @@ interface PrincipalState {
   version: number;
   email: string;
   tenantId?: string;
+  brokerId?: string;
 }
 
 /** Current state of the principal a token was issued to, or null if it no longer exists. */
@@ -67,11 +70,16 @@ export async function loadPrincipal(role: TokenRole, sub: string): Promise<Princ
     const s = await prisma.superAdmin.findUnique({ where: { id: sub }, select: { token_version: true, email: true } });
     return s ? { active: true, version: s.token_version, email: s.email } : null;
   }
-  const a = await prisma.tenantAdmin.findUnique({ where: { id: sub }, select: { is_active: true, token_version: true, email: true, tenant_id: true, role: true } });
+  // Broker admin plane (28/12/2026) — admin/seller/retention live in
+  // broker_admins. tenant_admins is drained by the migration; the lookup
+  // kept here for parity with revokeSessions ("admin" refresh = broker_admin).
+  const a = await prisma.brokerAdmin.findUnique({ where: { id: sub }, select: { is_active: true, token_version: true, email: true, broker_id: true, role: true } });
   if (!a) return null;
-  // A role change (e.g. admin demoted to seller) also invalidates the old token.
   const roleStillValid = a.role === role || (role === 'admin' && !['seller', 'retention'].includes(a.role));
-  return { active: a.is_active && roleStillValid, version: a.token_version, email: a.email, tenantId: a.tenant_id };
+  // Default tenantId attached at issue = broker's first brand, which keeps
+  // the trader-brand check on refresh honest; staff routes rely on brokerId.
+  const firstBrand = await prisma.tenant.findFirst({ where: { broker_id: a.broker_id, is_active: true }, orderBy: { created_at: 'asc' }, select: { id: true } });
+  return { active: a.is_active && roleStillValid, version: a.token_version, email: a.email, tenantId: firstBrand?.id, brokerId: a.broker_id };
 }
 
 /**
@@ -91,7 +99,7 @@ export async function rotateRefreshToken(fastify: FastifyInstance, refreshToken:
   if (!principal || !principal.active || principal.version !== claims.ver) return null;
   if (claims.tenantId && principal.tenantId && claims.tenantId !== principal.tenantId) return null;
 
-  return issueTokens(fastify, { sub: claims.sub, email: principal.email, role: claims.role, tenantId: claims.tenantId }, principal.version);
+  return issueTokens(fastify, { sub: claims.sub, email: principal.email, role: claims.role, tenantId: claims.tenantId ?? principal.tenantId, brokerId: claims.brokerId ?? principal.brokerId }, principal.version);
 }
 
 /** Revoke every refresh token of a principal (password reset, block, logout everywhere). */
@@ -99,5 +107,5 @@ export async function revokeSessions(role: TokenRole, sub: string): Promise<void
   const data = { token_version: { increment: 1 } };
   if (role === 'trader') await prisma.user.update({ where: { id: sub }, data });
   else if (role === 'superadmin') await prisma.superAdmin.update({ where: { id: sub }, data });
-  else await prisma.tenantAdmin.update({ where: { id: sub }, data });
+  else await prisma.brokerAdmin.update({ where: { id: sub }, data });
 }

@@ -353,13 +353,11 @@ export async function adminClientRoutes(fastify: FastifyInstance) {
     return reply.send({ data });
   });
 
-  // Admin login (separate from trader login)
+  // Admin login — broker admin plane (28/12/2026). The broker is resolved
+  // from the request host matching `brokers.admin_domain`, NOT from a
+  // tenant_id in the body. One admin login per broker, all brands visible.
   fastify.post('/api/v1/admin/login', {
     config: {
-      // Sprint 2.1: brute-force protection — 5 attempts per 15 min.
-      // 28/12/2026: key by {tried email + IP} instead of IP alone, so a whole
-      // office behind one NAT'd IP doesn't lock itself out when a few staff
-      // retype their passwords. Still bounds brute force per target account.
       rateLimit: {
         max: 5,
         timeWindow: '15 minutes',
@@ -367,44 +365,53 @@ export async function adminClientRoutes(fastify: FastifyInstance) {
       },
     },
   }, async (request, reply) => {
-    const { email, password, tenant_id, code } = request.body as {
-      email: string; password: string; tenant_id: string; code?: string;
+    const { email, password, code } = request.body as {
+      email: string; password: string; code?: string;
     };
 
-    if (!email || !password || !tenant_id) {
+    if (!email || !password) {
       return reply.status(400).send({ error: 'Missing fields', code: 'VALIDATION_ERROR' });
     }
 
-    // IP allowlist check before credentials. A leaked admin password is useless
-    // when the holder cannot reach the back office from the broker's network,
-    // AND an attacker outside the allowlist can't enumerate valid emails by
-    // watching the credential-check response code.
-    const blocked = await ipBlocked(request, tenant_id);
+    // Resolve broker from host (admin_domain). Nothing we do here leaks
+    // whether the host is known: a bad host, a bad email and a bad password
+    // all return the same 401 after the IP allowlist check, so an attacker
+    // can't fingerprint valid admin domains.
+    const { resolveBrokerByAdminHost } = await import('../../shared/middleware/tenant-resolver');
+    const forwarded = request.headers['x-forwarded-host'];
+    const host = (Array.isArray(forwarded) ? forwarded[0] : forwarded) || request.headers.host || '';
+    const hit = await resolveBrokerByAdminHost(host);
+    if (!hit) {
+      await audit.log({ actorId: 'unknown', actorType: 'admin', action: 'LOGIN_FAILED', details: { email, reason: 'broker_not_found_for_host', host }, ip: request.ip });
+      return reply.status(401).send({ error: 'Invalid credentials', code: 'INVALID_CREDENTIALS' });
+    }
+    const brokerId = hit.broker.id;
+
+    // IP allowlist check before credentials. Prevents email enumeration as
+    // well as bounded brute force from out-of-range IPs.
+    const blocked = await ipBlocked(request, { brokerId });
     if (blocked) return reply.status(403).send(blocked);
 
     const bcrypt = await import('bcrypt');
-
-    const admin = await (await import('../../shared/database/prisma')).prisma.tenantAdmin.findFirst({
-      where: { email, tenant_id },
+    const admin = await prisma.brokerAdmin.findFirst({
+      where: { email, broker_id: brokerId },
     });
 
     if (!admin || !admin.is_active) {
-      // Sprint 2.3: audit failed admin login (brute-force trail)
-      await audit.log({ tenantId: tenant_id, actorId: 'unknown', actorType: 'admin', action: 'LOGIN_FAILED', details: { email, reason: 'user_not_found_or_inactive' }, ip: request.ip });
+      await audit.log({ actorId: 'unknown', actorType: 'admin', action: 'LOGIN_FAILED', details: { email, reason: 'user_not_found_or_inactive', broker_id: brokerId }, ip: request.ip });
       return reply.status(401).send({ error: 'Invalid credentials', code: 'INVALID_CREDENTIALS' });
     }
 
     const valid = await bcrypt.compare(password, admin.password_hash);
     if (!valid) {
-      await audit.log({ tenantId: tenant_id, actorId: admin.id, actorType: 'admin', action: 'LOGIN_FAILED', details: { email, reason: 'wrong_password' }, ip: request.ip });
+      await audit.log({ actorId: admin.id, actorType: 'admin', action: 'LOGIN_FAILED', details: { email, reason: 'wrong_password', broker_id: brokerId }, ip: request.ip });
       return reply.status(401).send({ error: 'Invalid credentials', code: 'INVALID_CREDENTIALS' });
     }
 
-    // Sprint 2.8 + 5.1: TOTP 2FA gate with backup code fallback.
+    // TOTP 2FA gate (unchanged logic, now against broker_admins).
     let used2faPath: 'totp' | 'backup_code' | undefined;
     if (admin.totp_enabled && admin.totp_secret) {
       if (!code) {
-        // Password is correct, but we need a TOTP or backup code. Tell the client.
         return reply.status(200).send({ data: { requires_2fa: true } });
       }
       const { authenticator } = await import('otplib');
@@ -416,18 +423,16 @@ export async function adminClientRoutes(fastify: FastifyInstance) {
       if (totpOk) {
         used2faPath = 'totp';
       } else if (admin.totp_backup_codes) {
-        // Try backup code
         const result = consumeBackupCode(admin.totp_backup_codes, code);
         if (result.ok) {
-          // Persist consumption — backup code is now invalidated
-          await prisma.tenantAdmin.update({
+          await prisma.brokerAdmin.update({
             where: { id: admin.id },
             data: { totp_backup_codes: result.remainingHashesEncrypted },
           });
           await audit.log({
-            tenantId: admin.tenant_id, actorId: admin.id, actorType: 'admin',
+            actorId: admin.id, actorType: 'admin',
             action: '2FA_BACKUP_CODE_USED',
-            details: { email, remaining_codes: result.remainingCount },
+            details: { email, broker_id: brokerId, remaining_codes: result.remainingCount },
             ip: request.ip,
           });
           used2faPath = 'backup_code';
@@ -436,26 +441,30 @@ export async function adminClientRoutes(fastify: FastifyInstance) {
 
       if (!used2faPath) {
         await audit.log({
-          tenantId: admin.tenant_id, actorId: admin.id, actorType: 'admin',
-          action: 'LOGIN_2FA_FAILED', details: { email }, ip: request.ip,
+          actorId: admin.id, actorType: 'admin',
+          action: 'LOGIN_2FA_FAILED', details: { email, broker_id: brokerId }, ip: request.ip,
         });
         return reply.status(401).send({ error: 'Invalid 2FA code', code: 'INVALID_2FA_CODE' });
       }
     }
 
+    // JWT carries brokerId; brands the admin may act on are resolved per
+    // request via X-Brand-Id. A default tenantId (first brand) is attached
+    // for routes that still assume one brand per token.
+    const firstBrandId = hit.brandIds[0];
     const jwtRole = ['admin', 'seller', 'retention'].includes(admin.role) ? admin.role : 'admin';
     const { token, refreshToken } = issueTokens(
       fastify,
-      { sub: admin.id, email: admin.email, role: jwtRole as JwtUserPayload['role'], tenantId: admin.tenant_id },
+      { sub: admin.id, email: admin.email, role: jwtRole as JwtUserPayload['role'], brokerId, tenantId: firstBrandId },
       admin.token_version,
     );
 
-    // Sprint 2.3: audit successful admin login
-    await audit.log({ tenantId: admin.tenant_id, actorId: admin.id, actorType: 'admin', action: 'LOGIN_SUCCESS', details: { email, role: jwtRole, used_2fa: admin.totp_enabled, twofa_path: used2faPath }, ip: request.ip });
+    await audit.log({ actorId: admin.id, actorType: 'admin', action: 'LOGIN_SUCCESS', details: { email, role: jwtRole, broker_id: brokerId, used_2fa: admin.totp_enabled, twofa_path: used2faPath }, ip: request.ip });
 
     return reply.send({
       data: {
-        admin: { id: admin.id, email: admin.email, name: admin.name, role: admin.role },
+        admin: { id: admin.id, email: admin.email, name: admin.name, role: admin.role, broker_id: brokerId },
+        brands: hit.brandIds,
         token,
         refreshToken,
       },

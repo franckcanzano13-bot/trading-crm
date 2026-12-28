@@ -22,12 +22,49 @@ model Broker {
   slug       String   @unique
   config     String   @default("{}")
   is_active  Boolean  @default(true)
+  // Broker admin plane (28/12/2026) — host under which admin and commercial
+  // staff reach the CRM. Separate from each brand's public trader domain, so
+  // the admin surface is NOT discoverable by scanning a brand's marketing
+  // site. Lower-cased, no scheme, no path. Empty = not yet provisioned.
+  admin_domain       String @default("") @unique
+  // CIDRs allowed to reach the admin/CRM surface for this broker; comma-
+  // separated. Empty = no restriction. Hoisted from Tenant so the rule is
+  // broker-wide (one admin login for all brands). Traders never affected.
+  admin_ip_allowlist String @default("")
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
   brands Tenant[]
+  admins BrokerAdmin[]
 
   @@map("brokers")
+}
+
+// Broker admin plane (28/12/2026). Admin and commercial staff log in once at
+// the broker's admin_domain and see ALL brands under that broker. Replaces
+// the per-brand TenantAdmin rows for admin/commercial roles. Fields mirror
+// TenantAdmin so the TOTP + backup-code + token-version machinery carries
+// over unchanged.
+model BrokerAdmin {
+  id                String   @id @default(uuid())
+  broker_id         String
+  email             String
+  password_hash     String
+  name              String
+  role              String   @default("admin")
+  is_active         Boolean  @default(true)
+  totp_secret       String   @default("")
+  totp_enabled      Boolean  @default(false)
+  totp_backup_codes String   @default("")
+  token_version     Int      @default(0)
+  permissions       String[] @default([])
+  created_at        DateTime @default(now())
+  updated_at        DateTime @updatedAt
+
+  broker Broker @relation(fields: [broker_id], references: [id], onDelete: Cascade)
+
+  @@unique([broker_id, email])
+  @@map("broker_admins")
 }
 
 model Tenant {

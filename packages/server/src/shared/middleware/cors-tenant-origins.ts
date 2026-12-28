@@ -22,21 +22,32 @@ let inFlight: Promise<void> | null = null;
 
 async function reload(): Promise<void> {
   try {
-    // tenant-scope: loads every tenant's active domains to build the global CORS allowlist
-    const rows = await prisma.tenantDomain.findMany({
-      where: { status: 'active' },
-      select: { domain: true },
-    });
+    const [rows, brokers] = await Promise.all([
+      // tenant-scope: loads every tenant's active domains to build the global CORS allowlist
+      prisma.tenantDomain.findMany({
+        where: { status: 'active' },
+        select: { domain: true },
+      }),
+      // Broker admin plane (28/12/2026) — admin hosts are also valid CORS
+      // origins for the CRM frontend. Without this the admin frontend cannot
+      // call the API from the broker's admin domain.
+      prisma.broker.findMany({
+        where: { is_active: true, admin_domain: { not: '' } },
+        select: { admin_domain: true },
+      }),
+    ]);
     const next = new Set<string>();
-    for (const r of rows) {
-      const d = r.domain.trim().toLowerCase();
-      if (!d) continue;
+    const add = (raw: string) => {
+      const d = raw.trim().toLowerCase();
+      if (!d) return;
       next.add(`https://${d}`);
       // Permit http:// too: broker DNS can be live before Let's Encrypt issues
       // the cert, so the web app may still try the plaintext port during the
       // short bootstrap window. Downgrade this once Phase 2b forces HTTPS.
       next.add(`http://${d}`);
-    }
+    };
+    for (const r of rows) add(r.domain);
+    for (const b of brokers) add(b.admin_domain);
     cache = next;
     lastRefreshAt = Date.now();
   } catch (err) {

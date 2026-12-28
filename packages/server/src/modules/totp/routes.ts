@@ -95,14 +95,15 @@ const staffStore: TotpStore = {
   prefix: '/api/v1/admin/2fa',
   guard: requireAdmin,
   load: async (id) => {
-    const a = await prisma.tenantAdmin.findUnique({ where: { id } });
+    // Broker admin plane (28/12/2026) — staff 2FA lives on broker_admins.
+    const a = await prisma.brokerAdmin.findUnique({ where: { id } });
     return a ? {
-      id: a.id, email: a.email, tenantId: a.tenant_id,
-      actorType: (a.role as AuditActorType) || 'admin', target: `tenant_admin:${a.id}`,
+      id: a.id, email: a.email, tenantId: undefined,
+      actorType: (a.role as AuditActorType) || 'admin', target: `broker_admin:${a.id}`,
       totp_secret: a.totp_secret, totp_enabled: a.totp_enabled, totp_backup_codes: a.totp_backup_codes,
     } : null;
   },
-  save: (id, data) => prisma.tenantAdmin.update({ where: { id }, data }),
+  save: (id, data) => prisma.brokerAdmin.update({ where: { id }, data }),
 };
 
 // Security hardening (16 Dec 2026): the superadmin controls every broker and

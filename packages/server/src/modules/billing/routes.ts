@@ -61,7 +61,13 @@ export async function enforceBillingGrace(now = new Date()): Promise<string[]> {
     suspended.push(sub.tenant_id);
     await audit.log({ tenantId: sub.tenant_id, actorId: 'system', actorType: 'system', action: 'TENANT_SUSPENDED_BILLING', target: `tenant:${sub.tenant_id}`, details: { plan: sub.plan.name, past_due_since: sub.past_due_since } });
     logger.warn({ tenantId: sub.tenant_id }, '[billing] tenant suspended: subscription past due beyond grace');
-    const admins = await prisma.tenantAdmin.findMany({ where: { tenant_id: sub.tenant_id, role: 'admin', is_active: true }, select: { email: true, name: true } });
+    // Broker admin plane (28/12/2026) — admins live at the broker, not the
+    // brand. The subscription is still per-tenant (plan quota per brand), so
+    // we hop through tenant.broker_id to find the admins to notify.
+    const tenantRow = await prisma.tenant.findUnique({ where: { id: sub.tenant_id }, select: { broker_id: true } });
+    const admins = tenantRow?.broker_id
+      ? await prisma.brokerAdmin.findMany({ where: { broker_id: tenantRow.broker_id, role: 'admin', is_active: true }, select: { email: true, name: true } })
+      : [];
     for (const a of admins) {
       await sendTenantEmail(sub.tenant_id, { to: a.email, toName: a.name, subject: 'Your platform subscription is suspended',
         bodyHtml: `<h2>Subscription suspended</h2><p>Payment for the ${sub.plan.name} plan has been failing for more than ${config.BILLING_GRACE_DAYS} days. Your platform is paused for clients and staff until the invoice is settled. Update the payment method from the back-office billing page.</p>` });

@@ -2,7 +2,6 @@ import { prisma } from '../../shared/database/prisma';
 import crypto from 'crypto';
 
 const TENANT_ID = '944dc16d-ede5-4dff-81f5-839285b3229a';
-const ADMIN_ID = '49dc1cd1-1a37-41cd-922f-0cbdff115c91'; // Dealer Admin
 
 function generateCode(prefix: string, len = 8): string {
   return prefix + '_' + crypto.randomBytes(len).toString('hex').substring(0, len);
@@ -75,17 +74,30 @@ export async function seedCRM() {
   await prisma.affiliate.deleteMany({ where: { tenant_id: TENANT_ID } });
   await prisma.campaign.deleteMany({ where: { tenant_id: TENANT_ID } });
 
+  // ─── Resolve dealer broker (CRM agents now live on broker_admins) ───
+  const dealerTenant = await prisma.tenant.findUnique({ where: { id: TENANT_ID } });
+  if (!dealerTenant?.broker_id) {
+    throw new Error('[CRM Seed] Dealer tenant has no broker_id — run the main seed first');
+  }
+  const brokerId = dealerTenant.broker_id;
+  const dealerAdmin = await prisma.brokerAdmin.findFirst({
+    where: { broker_id: brokerId, email: 'admin@dealer.com' },
+  });
+  if (!dealerAdmin) {
+    throw new Error('[CRM Seed] Dealer broker admin missing — run the main seed first');
+  }
+
   // ─── Create additional admin agents ───
   const agentEmails = ['sarah.sales@dealer.com', 'mike.retention@dealer.com', 'lisa.senior@dealer.com'];
-  const agentIds: string[] = [ADMIN_ID];
+  const agentIds: string[] = [dealerAdmin.id];
 
   for (const email of agentEmails) {
-    const existing = await prisma.tenantAdmin.findFirst({ where: { tenant_id: TENANT_ID, email } });
+    const existing = await prisma.brokerAdmin.findFirst({ where: { broker_id: brokerId, email } });
     if (!existing) {
       const bcrypt = await import('bcrypt');
       const hash = await bcrypt.hash('agent123', 10);
-      const admin = await prisma.tenantAdmin.create({
-        data: { tenant_id: TENANT_ID, email, password_hash: hash, name: email.split('@')[0].replace('.', ' ').replace(/\b\w/g, l => l.toUpperCase()), role: 'agent' },
+      const admin = await prisma.brokerAdmin.create({
+        data: { broker_id: brokerId, email, password_hash: hash, name: email.split('@')[0].replace('.', ' ').replace(/\b\w/g, l => l.toUpperCase()), role: 'agent' },
       });
       agentIds.push(admin.id);
     } else {

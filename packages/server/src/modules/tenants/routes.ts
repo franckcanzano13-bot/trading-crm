@@ -30,9 +30,12 @@ const CreateTenantSchema = z.object({
     .pipe(z.string().min(2, 'Slug must be at least 2 characters').max(50, 'Slug must be at most 50 characters')
       .regex(/^[a-z0-9][a-z0-9_-]*$/, 'Slug may only contain lowercase letters, digits, _ and -')),
   execution_mode: z.enum(['A_BOOK', 'B_BOOK', 'B_BOOK_DEALER']).default('B_BOOK'),
-  admin_email: z.string().trim().toLowerCase().email('Admin email is not a valid email address'),
-  admin_password: z.string().min(8, 'Admin password must be at least 8 characters'),
-  admin_name: z.string().trim().min(1, 'Admin name is required'),
+  // Broker admin plane (28/12/2026) — admin credentials now live at the
+  // broker, not the brand. These fields stay optional for back-compat and
+  // are ignored: the admin is created once via POST /super/brokers.
+  admin_email: z.string().trim().toLowerCase().email('Admin email is not a valid email address').optional(),
+  admin_password: z.string().min(8, 'Admin password must be at least 8 characters').optional(),
+  admin_name: z.string().trim().min(1, 'Admin name is required').optional(),
   config: z.any().optional(),
   // Phase 2.1: optional plan assignment at creation (self-serve onboarding)
   plan_id: z.string().uuid().optional(),
@@ -106,6 +109,21 @@ export async function tenantRoutes(fastify: FastifyInstance) {
     slug: z.string().transform(normalizeSlug)
       .pipe(z.string().min(2, 'Slug must be at least 2 characters').max(50, 'Slug must be at most 50 characters')
         .regex(/^[a-z0-9][a-z0-9_-]*$/, 'Slug may only contain lowercase letters, digits, _ and -')),
+    // Broker admin plane (28/12/2026) — dedicated CRM host, separate from
+    // every brand's public trader domain. Empty = wizard will fill it with
+    // `${slug}.${BROKER_ADMIN_ROOT}` (requires BROKER_ADMIN_ROOT to be set).
+    admin_domain: z.string().transform(normalizeDomain)
+      .pipe(z.string().regex(/^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/, 'admin_domain must be a host name such as crm.alphafx.com (no https://, no path)'))
+      .optional(),
+    admin_ip_allowlist: z.string().optional().default('').refine(
+      (v) => isValidAllowlist(v),
+      { message: 'admin_ip_allowlist must be a comma-separated list of IPv4 CIDRs' },
+    ),
+    // The first admin of the broker. Required: they sign in on admin_domain
+    // and see every brand. Further staff are created from the team UI.
+    admin_email: z.string().trim().toLowerCase().email('Admin email is not a valid email address'),
+    admin_password: z.string().min(8, 'Admin password must be at least 8 characters'),
+    admin_name: z.string().trim().min(1, 'Admin name is required'),
   });
 
   fastify.post('/api/v1/super/brokers', {
@@ -115,12 +133,52 @@ export async function tenantRoutes(fastify: FastifyInstance) {
     if (!parsed.success) {
       return reply.status(400).send({ error: parsed.error.issues.map(i => i.message).join(' · '), code: 'VALIDATION_ERROR' });
     }
-    const { name, slug } = parsed.data;
+    const { name, slug, admin_domain, admin_ip_allowlist, admin_email, admin_password, admin_name } = parsed.data;
+
     const existing = await prisma.broker.findUnique({ where: { slug }, select: { id: true } });
     if (existing) return reply.status(409).send({ error: 'Broker slug already exists', code: 'BROKER_EXISTS' });
-    const broker = await prisma.broker.create({ data: { name, slug } });
-    await auditLog(request, 'CREATE_BROKER', `broker:${broker.id}`, { name, slug });
-    return reply.status(201).send({ data: broker });
+
+    // Default admin_domain comes from BROKER_ADMIN_ROOT when the superadmin
+    // left the field empty. The env var is a single apex (e.g. tradex-ops.io)
+    // we own; each new broker gets `<slug>.<root>`.
+    const { config } = await import('../../config');
+    let effectiveAdminDomain = admin_domain ?? '';
+    if (!effectiveAdminDomain) {
+      const root = (config.BROKER_ADMIN_ROOT ?? '').trim();
+      if (!root) {
+        return reply.status(400).send({
+          error: 'BROKER_ADMIN_ROOT is not configured and no admin_domain was supplied; provide admin_domain or set BROKER_ADMIN_ROOT on the server.',
+          code: 'ADMIN_DOMAIN_REQUIRED',
+        });
+      }
+      effectiveAdminDomain = `${slug}.${root}`;
+    }
+    const domainClash = await prisma.broker.findFirst({ where: { admin_domain: effectiveAdminDomain }, select: { id: true } });
+    if (domainClash) return reply.status(409).send({ error: 'admin_domain already attached to a broker', code: 'ADMIN_DOMAIN_EXISTS' });
+
+    const bcrypt = await import('bcrypt');
+    const { BCRYPT_SALT_ROUNDS } = await import('@tradexlabel/shared');
+    const passwordHash = await bcrypt.hash(admin_password, BCRYPT_SALT_ROUNDS);
+
+    const result = await prisma.$transaction(async (tx) => {
+      const broker = await tx.broker.create({
+        data: { name, slug, admin_domain: effectiveAdminDomain, admin_ip_allowlist: admin_ip_allowlist || '' },
+      });
+      const admin = await tx.brokerAdmin.create({
+        data: { broker_id: broker.id, email: admin_email, password_hash: passwordHash, name: admin_name, role: 'admin' },
+      });
+      return { broker, admin };
+    });
+
+    await auditLog(request, 'CREATE_BROKER', `broker:${result.broker.id}`, {
+      name, slug, admin_domain: effectiveAdminDomain, admin_email,
+    });
+    return reply.status(201).send({
+      data: {
+        ...result.broker,
+        admin: { id: result.admin.id, email: result.admin.email, name: result.admin.name, role: result.admin.role },
+      },
+    });
   });
 
   fastify.get('/api/v1/super/brokers', {
@@ -173,7 +231,7 @@ export async function tenantRoutes(fastify: FastifyInstance) {
       return reply.status(400).send({ error: `Validation failed: ${reasons}`, code: 'VALIDATION_ERROR', details: parsed.error.flatten() });
     }
 
-    const { slug, name, domain, execution_mode, admin_email, admin_password, admin_name, config, plan_id, trial, primary_color, logo_url, admin_ip_allowlist, broker_id } = parsed.data;
+    const { slug, name, domain, execution_mode, config, plan_id, trial, primary_color, logo_url, admin_ip_allowlist, broker_id } = parsed.data;
 
     // Check unique
     const existing = await prisma.tenant.findFirst({ where: { OR: [{ slug }, { domain }] } });
@@ -185,7 +243,6 @@ export async function tenantRoutes(fastify: FastifyInstance) {
       return reply.status(404).send({ error: 'Plan not found', code: 'PLAN_NOT_FOUND' });
     }
 
-    const passwordHash = await bcrypt.hash(admin_password, BCRYPT_SALT_ROUNDS);
     const effectivePrimary = primary_color || '#FF640A';
     const effectiveLogo = logo_url || '';
     const tenantConfig = JSON.stringify(config || {
@@ -200,30 +257,23 @@ export async function tenantRoutes(fastify: FastifyInstance) {
       },
     });
 
-    // Phase 2.1: one transaction — a broker either fully exists (tenant,
-    // first admin, branding row, instrument catalogue, plan) or not at all.
-    // Before, a failure half-way left a tenant without admin or instruments.
-    // Option C: if broker_id not provided, mint a 1:1 broker so the tenant is
-    // never orphaned. If provided, make sure it exists first — a wizard bug
-    // that sends a stale id must not silently create an orphan.
-    if (broker_id) {
-      const parent = await prisma.broker.findUnique({ where: { id: broker_id }, select: { id: true } });
-      if (!parent) return reply.status(404).send({ error: 'Parent broker not found', code: 'BROKER_NOT_FOUND' });
+    // Broker admin plane (28/12/2026) — the admin lives at the broker, not
+    // the brand. This endpoint creates ONLY the brand (tenant + branding +
+    // instruments + optional subscription); the admin is created once via
+    // POST /super/brokers. broker_id is required: a brand without a parent
+    // broker has no admin login and nobody to manage it.
+    if (!broker_id) {
+      return reply.status(400).send({ error: 'broker_id is required; create a broker first via POST /super/brokers', code: 'BROKER_REQUIRED' });
     }
+    const parent = await prisma.broker.findUnique({ where: { id: broker_id }, select: { id: true } });
+    if (!parent) return reply.status(404).send({ error: 'Parent broker not found', code: 'BROKER_NOT_FOUND' });
 
     const result = await prisma.$transaction(async (tx) => {
-      const parentBrokerId = broker_id ?? (await tx.broker.create({
-        data: { name, slug: `${slug}_brk` },
-        select: { id: true },
-      })).id;
-      const tenant = await tx.tenant.create({ data: { name, domain, slug, execution_mode, config: tenantConfig, admin_ip_allowlist: admin_ip_allowlist || '', broker_id: parentBrokerId } });
-      // Phase 2a white-label: seed the primary domain in tenant_domains so
-      // the host resolver and dynamic CORS match it without a second step.
+      const tenant = await tx.tenant.create({
+        data: { name, domain, slug, execution_mode, config: tenantConfig, admin_ip_allowlist: admin_ip_allowlist || '', broker_id },
+      });
       await tx.tenantDomain.create({
         data: { tenant_id: tenant.id, domain, is_primary: true, status: 'active', dns_verified_at: new Date() },
-      });
-      const admin = await tx.tenantAdmin.create({
-        data: { tenant_id: tenant.id, email: admin_email, password_hash: passwordHash, name: admin_name },
       });
       await tx.brokerConfig.create({ data: { tenant_id: tenant.id, company_name: name, primary_color: effectivePrimary, logo_url: effectiveLogo } });
       const instruments = await tx.instrument.createMany({
@@ -243,16 +293,15 @@ export async function tenantRoutes(fastify: FastifyInstance) {
         });
         subscription = { status: sub.status, plan_name: plan.name, trial_ends_at: sub.trial_ends_at };
       }
-      return { tenant, admin, instruments: instruments.count, subscription };
+      return { tenant, instruments: instruments.count, subscription };
     });
 
     logger.info({ tenantId: result.tenant.id, slug, plan: plan?.name ?? null }, 'Tenant created');
-    await auditLog(request, 'CREATE_TENANT', `tenant:${result.tenant.id}`, { name, slug, execution_mode, plan_id: plan?.id ?? null, trial });
+    await auditLog(request, 'CREATE_TENANT', `tenant:${result.tenant.id}`, { name, slug, execution_mode, broker_id, plan_id: plan?.id ?? null, trial });
 
     return reply.status(201).send({
       data: {
         ...result.tenant,
-        admin: { id: result.admin.id, email: result.admin.email, name: result.admin.name },
         instruments: result.instruments,
         subscription: result.subscription,
       },
@@ -441,13 +490,13 @@ export async function tenantRoutes(fastify: FastifyInstance) {
       await tx.$executeRaw`DELETE FROM dealer_settings WHERE tenant_id = ${id}`;
       await tx.$executeRaw`DELETE FROM broker_configs WHERE tenant_id = ${id}`;
       await tx.$executeRaw`DELETE FROM tenant_domains WHERE tenant_id = ${id}`;
-      await tx.$executeRaw`DELETE FROM tenant_admins WHERE tenant_id = ${id}`;
       await tx.$executeRaw`DELETE FROM audit_logs WHERE tenant_id = ${id}`;
       await tx.$executeRaw`DELETE FROM tenants WHERE id = ${id}`;
-      // Option C: if the parent broker now has no brands left, drop it so the
-      // UI does not show an orphan broker header. FK is SET NULL on tenants
-      // so the broker is still queryable here.
+      // Option C: if the parent broker now has no brands left, drop its admins
+      // and the broker row so the UI does not show an orphan broker header.
+      // FK is SET NULL on tenants so the broker is still queryable here.
       if (tenant.broker_id) {
+        await tx.$executeRaw`DELETE FROM broker_admins WHERE broker_id = ${tenant.broker_id} AND NOT EXISTS (SELECT 1 FROM tenants WHERE broker_id = ${tenant.broker_id})`;
         await tx.$executeRaw`DELETE FROM brokers WHERE id = ${tenant.broker_id} AND NOT EXISTS (SELECT 1 FROM tenants WHERE broker_id = ${tenant.broker_id})`;
       }
     }, { timeout: 60_000 });
@@ -458,28 +507,28 @@ export async function tenantRoutes(fastify: FastifyInstance) {
 
   // Sprint 9.3 — Lost-device 2FA recovery (closes the ADR-005 follow-up).
   // A superadmin clears an admin's TOTP secret + backup codes so they can
-  // enrol again from a new device. Scoped by tenant id in the URL so a typo
+  // enrol again from a new device. Scoped by broker id in the URL so a typo
   // in adminId cannot hit another broker's staff. Audited as 2FA_RESET with
   // actor_type superadmin; the admin's next login will NOT ask for a code
   // until they re-run /admin/2fa/setup + verify.
-  fastify.post<{ Params: { id: string; adminId: string } }>('/api/v1/super/tenants/:id/admins/:adminId/2fa/reset', {
+  fastify.post<{ Params: { brokerId: string; adminId: string } }>('/api/v1/super/brokers/:brokerId/admins/:adminId/2fa/reset', {
     preHandler: [requireSuperAdmin],
   }, async (request, reply) => {
-    const { id: tenantId, adminId } = request.params;
-    const admin = await prisma.tenantAdmin.findFirst({ where: { id: adminId, tenant_id: tenantId } });
+    const { brokerId, adminId } = request.params;
+    const admin = await prisma.brokerAdmin.findFirst({ where: { id: adminId, broker_id: brokerId } });
     if (!admin) {
-      return reply.status(404).send({ error: 'Admin not found in this tenant', code: 'ADMIN_NOT_FOUND' });
+      return reply.status(404).send({ error: 'Admin not found in this broker', code: 'ADMIN_NOT_FOUND' });
     }
     const wasEnabled = admin.totp_enabled;
-    await prisma.tenantAdmin.update({
+    await prisma.brokerAdmin.update({
       where: { id: admin.id },
       // Security hardening: also revoke the admin's sessions.
       data: { totp_secret: '', totp_enabled: false, totp_backup_codes: '', token_version: { increment: 1 } },
     });
-    await auditLog(request, '2FA_RESET', `tenant_admin:${admin.id}`, {
-      tenant_id: tenantId, email: admin.email, was_enabled: wasEnabled,
+    await auditLog(request, '2FA_RESET', `broker_admin:${admin.id}`, {
+      broker_id: brokerId, email: admin.email, was_enabled: wasEnabled,
     });
-    logger.warn({ tenantId, adminId: admin.id, by: request.userData?.sub }, '[super] 2FA reset for tenant admin');
+    logger.warn({ brokerId, adminId: admin.id, by: request.userData?.sub }, '[super] 2FA reset for broker admin');
     return reply.send({ data: { admin_id: admin.id, email: admin.email, totp_enabled: false, was_enabled: wasEnabled } });
   });
 

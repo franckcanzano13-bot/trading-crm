@@ -21,6 +21,17 @@ async function seed() {
   });
   console.log(`SuperAdmin: ${superadmin.email}`);
 
+  // ─── Demo Broker parent (Option C + admin plane) ───
+  const demoBrokerParent = await prisma.broker.upsert({
+    where: { slug: 'demo' },
+    update: {},
+    create: {
+      name: 'Demo Broker',
+      slug: 'demo',
+      admin_domain: 'admin-demo.tradexlabel.com',
+    },
+  });
+
   // ─── Demo Broker (B-Book) ───
   let demoBroker = await prisma.tenant.findUnique({ where: { slug: 'demo' } });
   if (!demoBroker) {
@@ -29,6 +40,7 @@ async function seed() {
         name: 'Demo Broker',
         domain: 'demo.tradexlabel.com',
         slug: 'demo',
+        broker_id: demoBrokerParent.id,
         execution_mode: 'B_BOOK',
         config: JSON.stringify({
           branding: { logo_url: '', primary_color: '#2563eb', company_name: 'Demo Broker' },
@@ -41,21 +53,34 @@ async function seed() {
       },
     });
     console.log(`Tenant: ${demoBroker.name} (${demoBroker.slug})`);
+  } else if (!demoBroker.broker_id) {
+    await prisma.tenant.update({ where: { id: demoBroker.id }, data: { broker_id: demoBrokerParent.id } });
   }
 
   // ─── Demo Broker Admin ───
   const adminPassword = await bcrypt.hash('admin123', BCRYPT_SALT_ROUNDS);
-  await prisma.tenantAdmin.upsert({
-    where: { tenant_id_email: { tenant_id: demoBroker.id, email: 'admin@demo.com' } },
+  await prisma.brokerAdmin.upsert({
+    where: { broker_id_email: { broker_id: demoBrokerParent.id, email: 'admin@demo.com' } },
     update: {},
     create: {
-      tenant_id: demoBroker.id,
+      broker_id: demoBrokerParent.id,
       email: 'admin@demo.com',
       password_hash: adminPassword,
       name: 'Demo Admin',
     },
   });
   console.log(`Broker Admin: admin@demo.com`);
+
+  // ─── Dealer Broker parent ───
+  const dealerBrokerParent = await prisma.broker.upsert({
+    where: { slug: 'dealer_demo' },
+    update: {},
+    create: {
+      name: 'Dealer Demo Broker',
+      slug: 'dealer_demo',
+      admin_domain: 'admin-dealer.tradexlabel.com',
+    },
+  });
 
   // ─── Dealer Broker ───
   let dealerBroker = await prisma.tenant.findUnique({ where: { slug: 'dealer_demo' } });
@@ -65,6 +90,7 @@ async function seed() {
         name: 'Dealer Demo Broker',
         domain: 'dealer.tradexlabel.com',
         slug: 'dealer_demo',
+        broker_id: dealerBrokerParent.id,
         execution_mode: 'B_BOOK_DEALER',
         config: JSON.stringify({
           branding: { logo_url: '', primary_color: '#dc2626', company_name: 'Dealer Demo' },
@@ -77,14 +103,16 @@ async function seed() {
       },
     });
     console.log(`Tenant: ${dealerBroker.name} (${dealerBroker.slug})`);
+  } else if (!dealerBroker.broker_id) {
+    await prisma.tenant.update({ where: { id: dealerBroker.id }, data: { broker_id: dealerBrokerParent.id } });
   }
 
   const dealerAdminPw = await bcrypt.hash('dealer123', BCRYPT_SALT_ROUNDS);
-  await prisma.tenantAdmin.upsert({
-    where: { tenant_id_email: { tenant_id: dealerBroker.id, email: 'admin@dealer.com' } },
+  await prisma.brokerAdmin.upsert({
+    where: { broker_id_email: { broker_id: dealerBrokerParent.id, email: 'admin@dealer.com' } },
     update: {},
     create: {
-      tenant_id: dealerBroker.id,
+      broker_id: dealerBrokerParent.id,
       email: 'admin@dealer.com',
       password_hash: dealerAdminPw,
       name: 'Dealer Admin',

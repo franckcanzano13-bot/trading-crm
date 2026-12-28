@@ -57,10 +57,15 @@ export function cleanPermissions(values: readonly string[]): Permission[] {
   return PERMISSION_KEYS.filter((k) => set.has(k));
 }
 
-/** The pages this staff member may open (every page for an admin). */
-export async function staffPermissions(adminId: string, tenantId: string): Promise<{ role: string; permissions: Permission[] } | null> {
-  const staff = await prisma.tenantAdmin.findFirst({
-    where: { id: adminId, tenant_id: tenantId, is_active: true },
+/**
+ * The pages this staff member may open (every page for an admin).
+ * Broker admin plane (28/12/2026): staff are scoped to a broker, not a
+ * brand; the tenantId argument is kept for call-site back-compat but
+ * actually ignored — we look up by brokerAdmin.id, which is globally unique.
+ */
+export async function staffPermissions(adminId: string, _tenantId: string): Promise<{ role: string; permissions: Permission[] } | null> {
+  const staff = await prisma.brokerAdmin.findFirst({
+    where: { id: adminId, is_active: true },
     select: { role: true, permissions: true },
   });
   if (!staff) return null;

@@ -267,7 +267,7 @@ export async function crmRoutes(fastify: FastifyInstance) {
     ])].filter(Boolean);
     const agentMap: Record<string, string> = {};
     if (agentIds.length > 0) {
-      const agents = await prisma.tenantAdmin.findMany({ where: { id: { in: agentIds }, tenant_id: tenantId }, select: { id: true, name: true } });
+      const agents = await prisma.brokerAdmin.findMany({ where: { id: { in: agentIds }, broker_id: request.userData!.brokerId! }, select: { id: true, name: true } });
       agents.forEach(a => { agentMap[a.id] = a.name; });
     }
 
@@ -276,7 +276,7 @@ export async function crmRoutes(fastify: FastifyInstance) {
     const enrichedNotes = lead.notes.map(n => ({ ...n, author_name: agentMap[n.author_id] || 'Unknown' }));
 
     // Resolve assigned_to name
-    const assignedName = lead.assigned_to ? agentMap[lead.assigned_to] || (await prisma.tenantAdmin.findUnique({ where: { id: lead.assigned_to }, select: { name: true } }))?.name || null : null;
+    const assignedName = lead.assigned_to ? agentMap[lead.assigned_to] || (await prisma.brokerAdmin.findUnique({ where: { id: lead.assigned_to }, select: { name: true } }))?.name || null : null;
 
     reply.send({ data: { ...lead, calls: enrichedCalls, notes: enrichedNotes, assigned_name: assignedName } });
   });
@@ -836,8 +836,8 @@ export async function crmRoutes(fastify: FastifyInstance) {
 
     // Resolve agent names
     const agentIds = agents.map(a => a.assigned_to).filter(Boolean) as string[];
-    const adminAccounts = agentIds.length > 0 ? await prisma.tenantAdmin.findMany({
-      where: { id: { in: agentIds }, tenant_id: tenantId },
+    const adminAccounts = agentIds.length > 0 ? await prisma.brokerAdmin.findMany({
+      where: { id: { in: agentIds }, broker_id: request.userData!.brokerId! },
       select: { id: true, name: true, email: true },
     }) : [];
     const agentMap = new Map(adminAccounts.map(a => [a.id, a]));
@@ -870,9 +870,8 @@ export async function crmRoutes(fastify: FastifyInstance) {
   // ═══════════════════════════════════════
 
   fastify.get('/api/v1/crm/agents', { preHandler: auth }, async (request, reply) => {
-    const tenantId = request.tenantId!;
-    const agents = await prisma.tenantAdmin.findMany({
-      where: { tenant_id: tenantId, is_active: true },
+    const agents = await prisma.brokerAdmin.findMany({
+      where: { broker_id: request.userData!.brokerId!, is_active: true },
       select: { id: true, name: true, email: true, role: true },
     });
     reply.send({ data: agents });

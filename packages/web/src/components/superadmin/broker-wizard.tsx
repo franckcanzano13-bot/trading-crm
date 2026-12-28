@@ -60,12 +60,13 @@ export function BrokerWizard({ token, plans, onDone }: {
   onDone: () => void;
 }) {
   const [step, setStep] = useState<Step>(1);
-  const [broker, setBroker] = useState({ name: '', execution_mode: 'B_BOOK', plan_id: '', trial: true, admin_ip_allowlist: '' });
+  const [broker, setBroker] = useState({ name: '', execution_mode: 'B_BOOK', plan_id: '', trial: true, admin_domain: '', admin_ip_allowlist: '' });
   const [admin, setAdmin] = useState({ name: '', email: '', password: '' });
   const [brands, setBrands] = useState<Brand[]>([newBrand()]);
   const [creating, setCreating] = useState(false);
   const [progress, setProgress] = useState('');
   const [createdBrands, setCreatedBrands] = useState<CreatedBrand[]>([]);
+  const [createdAdminDomain, setCreatedAdminDomain] = useState('');
   const [error, setError] = useState('');
 
   const step1Valid = broker.name.trim().length >= 2;
@@ -86,8 +87,20 @@ export function BrokerWizard({ token, plans, onDone }: {
       // the brands that did land — the operator can finish or hard-delete it.
       setProgress(tr('Creating broker...'));
       const brokerSlug = slugify(broker.name) || `broker_${Math.random().toString(36).slice(2, 8)}`;
-      const brokerRes: any = await superAdminApi.createBroker(token, { name: broker.name, slug: brokerSlug });
-      const brokerId: string = (brokerRes?.data ?? brokerRes).id;
+      // Broker admin plane (28/12/2026) — one admin row per broker, created
+      // alongside the broker and reused for every brand underneath.
+      const brokerRes: any = await superAdminApi.createBroker(token, {
+        name: broker.name,
+        slug: brokerSlug,
+        admin_domain: broker.admin_domain.trim() || undefined,
+        admin_ip_allowlist: broker.admin_ip_allowlist.trim() || undefined,
+        admin_email: admin.email,
+        admin_password: admin.password,
+        admin_name: admin.name,
+      });
+      const brokerBody = brokerRes?.data ?? brokerRes;
+      const brokerId: string = brokerBody.id;
+      setCreatedAdminDomain(brokerBody.admin_domain || '');
 
       for (let i = 0; i < brands.length; i++) {
         const brand = brands[i];
@@ -97,14 +110,10 @@ export function BrokerWizard({ token, plans, onDone }: {
           slug: brand.slug,
           domain: brand.domain.replace(/^https?:\/\//, '').replace(/\/$/, ''),
           execution_mode: broker.execution_mode,
-          admin_email: admin.email,
-          admin_password: admin.password,
-          admin_name: admin.name,
           primary_color: brand.primary_color,
           logo_url: brand.logo_url || undefined,
           plan_id: broker.plan_id || undefined,
           trial: broker.plan_id ? broker.trial : false,
-          admin_ip_allowlist: broker.admin_ip_allowlist.trim() || undefined,
           broker_id: brokerId,
         });
         const t = res?.data ?? res;
@@ -189,6 +198,18 @@ export function BrokerWizard({ token, plans, onDone }: {
                 )}
               </Field>
             )}
+
+            <Field label={tr('Admin domain (optional)')}>
+              <input
+                value={broker.admin_domain}
+                onChange={e => setBroker({ ...broker, admin_domain: e.target.value })}
+                placeholder="admin-alphafx.broker-root.com"
+                className={`${inputCls} font-mono text-xs`}
+              />
+              <p className="mt-1.5 text-[11px] leading-snug text-muted-foreground">
+                {tr('Host where the admin/CRM team logs in. Separate from every brand so the admin surface is not discoverable from a brand marketing site. Leave empty to use the default from BROKER_ADMIN_ROOT.')}
+              </p>
+            </Field>
 
             <Field label={tr('Admin/CRM IP allowlist (optional)')}>
               <textarea
@@ -338,6 +359,7 @@ export function BrokerWizard({ token, plans, onDone }: {
             <ReviewRow label={tr('Execution mode')} value={broker.execution_mode.replace(/_/g, ' ')} />
             <ReviewRow label={tr('Plan')} value={broker.plan_id ? (plans.find(p => p.id === broker.plan_id)?.name || broker.plan_id) + (broker.trial ? ' · 14-day trial' : '') : '—'} />
             <ReviewRow label={tr('Admin')} value={`${admin.name} · ${admin.email}`} />
+            <ReviewRow label={tr('Admin domain')} value={broker.admin_domain.trim() || tr('Default (BROKER_ADMIN_ROOT)')} />
 
             <div className="space-y-2">
               <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">{tr('Brands')} ({brands.length})</span>
@@ -375,8 +397,18 @@ export function BrokerWizard({ token, plans, onDone }: {
               <h2 className="mt-1 font-serif text-2xl tracking-tight text-foreground">
                 {createdBrands.length === 1 ? tr('Brand created') : `${createdBrands.length} ${tr('brands created')}`}
               </h2>
-              <p className="mt-1 text-xs text-muted-foreground">{tr('Hand each link over to the broker. Their admin can log in on any of them with the credentials you set.')}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{tr('Hand each link over to the broker. The admin logs in on the admin domain and sees every brand.')}</p>
             </div>
+
+            {createdAdminDomain && (
+              <div className="rounded-md border border-orange-500/30 bg-orange-500/5 px-3 py-2.5">
+                <span className="block text-[10px] font-semibold uppercase tracking-[0.2em] text-orange-600">{tr('Admin login')}</span>
+                <a href={`https://${createdAdminDomain}/admin/login`} target="_blank" rel="noreferrer"
+                  className="mt-1 block truncate text-xs font-mono text-orange-600 hover:underline">
+                  https://{createdAdminDomain}/admin/login
+                </a>
+              </div>
+            )}
 
             <div className="space-y-2">
               {createdBrands.map(b => (

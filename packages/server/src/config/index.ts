@@ -19,6 +19,12 @@ const envSchema = z.object({
   STRIPE_SECRET_KEY: z.string().optional().default(''),
   STRIPE_WEBHOOK_SECRET: z.string().optional().default(''),
   BILLING_GRACE_DAYS: z.coerce.number().int().min(0).default(7),
+  // Broker admin plane (28/12/2026). Root host used by the wizard as a
+  // default suffix for new brokers' admin_domain, e.g. "tradex-ops.io" turns
+  // broker slug "alphafx" into "alphafx.tradex-ops.io". The superadmin can
+  // override with a custom domain per broker. Empty = the wizard requires a
+  // custom admin_domain to be supplied at creation.
+  BROKER_ADMIN_ROOT: z.string().optional().default(''),
 });
 
 function loadConfig() {

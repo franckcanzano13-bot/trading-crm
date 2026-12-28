@@ -337,6 +337,11 @@ export const superAdminApi = {
   updateTenant: (token: string, id: string, data: any) =>
     apiFetch(`/api/v1/super/tenants/${id}`, { method: 'PATCH', body: JSON.stringify(data), token }),
 
+  // Hard-delete: pass the tenant's slug as `confirm` so a double-click on the
+  // wrong row cannot wipe a broker.
+  deleteTenant: (token: string, id: string, confirmSlug: string) =>
+    apiFetch(`/api/v1/super/tenants/${id}?confirm=${encodeURIComponent(confirmSlug)}`, { method: 'DELETE', token }),
+
   getMonitoring: (token: string) =>
     apiFetch('/api/v1/super/monitoring', { token }),
 

@@ -81,6 +81,14 @@ export function BrokerWizard({ token, plans, onDone }: {
     setError('');
     const created: CreatedBrand[] = [];
     try {
+      // Option C: one broker row (parent), then N tenants (brands) attached to
+      // it. If brand creation fails halfway, the parent broker survives with
+      // the brands that did land — the operator can finish or hard-delete it.
+      setProgress(tr('Creating broker...'));
+      const brokerSlug = slugify(broker.name) || `broker_${Math.random().toString(36).slice(2, 8)}`;
+      const brokerRes: any = await superAdminApi.createBroker(token, { name: broker.name, slug: brokerSlug });
+      const brokerId: string = (brokerRes?.data ?? brokerRes).id;
+
       for (let i = 0; i < brands.length; i++) {
         const brand = brands[i];
         setProgress(`${i + 1} / ${brands.length} — ${brand.name}`);
@@ -97,6 +105,7 @@ export function BrokerWizard({ token, plans, onDone }: {
           plan_id: broker.plan_id || undefined,
           trial: broker.plan_id ? broker.trial : false,
           admin_ip_allowlist: broker.admin_ip_allowlist.trim() || undefined,
+          broker_id: brokerId,
         });
         const t = res?.data ?? res;
         created.push({ name: brand.name, domain: brand.domain, slug: brand.slug, tenant_id: t.id });

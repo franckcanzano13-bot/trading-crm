@@ -9,8 +9,30 @@ datasource db {
 
 // ─── Global Tables ───
 
+// Option C broker/brand model (28/12/2026) — a broker is the contractual
+// legal entity; each brand it operates is a Tenant row with its own domain,
+// logo and admin. A broker owns 1..N brands. For backward compatibility we
+// keep Tenant as the primary row traders and admins resolve against; a broker
+// row is the parent that groups sibling brands in the superadmin UI and will
+// eventually carry broker-wide settings (execution mode, dealer config, IP
+// allowlist). Nullable `broker_id` lets the migration backfill orphans.
+model Broker {
+  id         String   @id @default(uuid())
+  name       String
+  slug       String   @unique
+  config     String   @default("{}")
+  is_active  Boolean  @default(true)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  brands Tenant[]
+
+  @@map("brokers")
+}
+
 model Tenant {
   id             String   @id @default(uuid())
+  broker_id      String?
   name           String
   domain         String   @unique
   slug           String   @unique
@@ -31,7 +53,9 @@ model Tenant {
 
   admins  TenantAdmin[]
   domains TenantDomain[]
+  broker  Broker?        @relation(fields: [broker_id], references: [id], onDelete: SetNull)
 
+  @@index([broker_id])
   @@map("tenants")
 }
 
@@ -40,16 +64,16 @@ model Tenant {
 // backward compatibility; TenantDomain is the authoritative list used by the
 // host→tenant resolver and the dynamic CORS allowlist. Lower-cased at write.
 model TenantDomain {
-  id               String   @id @default(uuid())
-  tenant_id        String
+  id              String    @id @default(uuid())
+  tenant_id       String
   // "brokerxyz.com" / "www.brokerxyz.com", lower-cased, no scheme, no path.
-  domain           String   @unique
-  is_primary       Boolean  @default(false)
+  domain          String    @unique
+  is_primary      Boolean   @default(false)
   // pending: awaiting DNS; verifying: DNS OK, Traefik provisioning cert;
   // active: cert issued and routing live; disabled: operator turned it off.
-  status           String   @default("pending")
-  dns_verified_at  DateTime?
-  created_at       DateTime @default(now())
+  status          String    @default("pending")
+  dns_verified_at DateTime?
+  created_at      DateTime  @default(now())
 
   tenant Tenant @relation(fields: [tenant_id], references: [id], onDelete: Cascade)
 
@@ -59,25 +83,25 @@ model TenantDomain {
 }
 
 model TenantAdmin {
-  id            String   @id @default(uuid())
-  tenant_id     String
-  email         String
-  password_hash String
-  name          String
-  role          String   @default("admin")
-  is_active     Boolean  @default(true)
+  id                String   @id @default(uuid())
+  tenant_id         String
+  email             String
+  password_hash     String
+  name              String
+  role              String   @default("admin")
+  is_active         Boolean  @default(true)
   // Sprint 2.8: TOTP 2FA — base32 secret stored encrypted via shared/crypto.encrypt()
-  totp_secret   String   @default("")
-  totp_enabled  Boolean  @default(false)
+  totp_secret       String   @default("")
+  totp_enabled      Boolean  @default(false)
   // Sprint 5.1: backup recovery codes — encrypted JSON array of SHA-256 hashes.
   // 8 single-use codes generated at setup. Each used code is removed from the array.
-  totp_backup_codes String @default("")
-  token_version Int      @default(0)   // bumped to revoke every refresh token
+  totp_backup_codes String   @default("")
+  token_version     Int      @default(0) // bumped to revoke every refresh token
   // 17 Dec 2026: pages a seller or retention account may open (see
   // shared/permissions.ts). Ignored for role "admin", which has every page.
-  permissions   String[] @default([])
-  created_at    DateTime @default(now())
-  updated_at    DateTime @updatedAt
+  permissions       String[] @default([])
+  created_at        DateTime @default(now())
+  updated_at        DateTime @updatedAt
 
   tenant Tenant @relation(fields: [tenant_id], references: [id])
 
@@ -86,17 +110,17 @@ model TenantAdmin {
 }
 
 model SuperAdmin {
-  id            String   @id @default(uuid())
-  email         String   @unique
-  password_hash String
-  name          String
+  id                String   @id @default(uuid())
+  email             String   @unique
+  password_hash     String
+  name              String
   // Security hardening: platform owner gets the same TOTP 2FA as broker staff.
-  totp_secret   String   @default("")
-  totp_enabled  Boolean  @default(false)
-  totp_backup_codes String @default("")
-  token_version Int      @default(0)   // bumped to revoke every refresh token
-  created_at    DateTime @default(now())
-  updated_at    DateTime @updatedAt
+  totp_secret       String   @default("")
+  totp_enabled      Boolean  @default(false)
+  totp_backup_codes String   @default("")
+  token_version     Int      @default(0) // bumped to revoke every refresh token
+  created_at        DateTime @default(now())
+  updated_at        DateTime @updatedAt
 
   @@map("superadmins")
 }
@@ -104,22 +128,22 @@ model SuperAdmin {
 // ─── Tenant-scoped Tables (tenant_id column for isolation) ───
 
 model User {
-  id            String   @id @default(uuid())
-  tenant_id     String
-  email         String
-  password_hash String
-  name          String
-  phone         String   @default("")
-  country       String   @default("")
-  status        String   @default("ACTIVE")
-  kyc_status    String   @default("NONE")
-  email_verified_at DateTime?                // Phase 1.2: null = not confirmed yet
-  terms_accepted_at DateTime?                // Phase 1.13: when the client accepted the terms
-  terms_version     String   @default("")   // Phase 1.13: which version (TERMS_VERSION)
-  lead_id       String?                      // Link back to originating lead
-  token_version Int      @default(0)          // bumped to revoke every refresh token
-  created_at    DateTime @default(now())
-  updated_at    DateTime @updatedAt
+  id                String    @id @default(uuid())
+  tenant_id         String
+  email             String
+  password_hash     String
+  name              String
+  phone             String    @default("")
+  country           String    @default("")
+  status            String    @default("ACTIVE")
+  kyc_status        String    @default("NONE")
+  email_verified_at DateTime? // Phase 1.2: null = not confirmed yet
+  terms_accepted_at DateTime? // Phase 1.13: when the client accepted the terms
+  terms_version     String    @default("") // Phase 1.13: which version (TERMS_VERSION)
+  lead_id           String? // Link back to originating lead
+  token_version     Int       @default(0) // bumped to revoke every refresh token
+  created_at        DateTime  @default(now())
+  updated_at        DateTime  @updatedAt
 
   accounts Account[]
   trades   Trade[]
@@ -149,18 +173,18 @@ model Account {
 }
 
 model Instrument {
-  id            String  @id @default(uuid())
+  id            String   @id @default(uuid())
   tenant_id     String
   symbol        String
   display_name  String
   type          String
   pip_size      Float
   lot_size      Int
-  base_spread   Int     @default(0)
-  spread_markup Int     @default(0)
-  min_volume    Float   @default(0.01)
-  max_volume    Float   @default(50)
-  is_active     Boolean @default(true)
+  base_spread   Int      @default(0)
+  spread_markup Int      @default(0)
+  min_volume    Float    @default(0.01)
+  max_volume    Float    @default(50)
+  is_active     Boolean  @default(true)
   created_at    DateTime @default(now())
   updated_at    DateTime @updatedAt
 
@@ -173,32 +197,32 @@ model Instrument {
 }
 
 model Trade {
-  id            String    @id @default(uuid())
-  tenant_id     String
-  user_id       String
-  account_id    String
-  instrument_id String
-  side          String
-  volume        Float
-  open_price    BigInt
-  close_price   BigInt?
-  open_time     DateTime  @default(now())
-  close_time    DateTime?
-  pnl           BigInt    @default(0)
-  commission    BigInt    @default(0)
-  swap          BigInt    @default(0)
-  stop_loss          Float?
-  take_profit        Float?
+  id                     String    @id @default(uuid())
+  tenant_id              String
+  user_id                String
+  account_id             String
+  instrument_id          String
+  side                   String
+  volume                 Float
+  open_price             BigInt
+  close_price            BigInt?
+  open_time              DateTime  @default(now())
+  close_time             DateTime?
+  pnl                    BigInt    @default(0)
+  commission             BigInt    @default(0)
+  swap                   BigInt    @default(0)
+  stop_loss              Float?
+  take_profit            Float?
   // Sprint 5.4: trailing stop. Distance is in price units (not pips). When set,
   // position-monitor updates trailing_stop_high on favorable moves and closes
   // the trade when the price retraces by `distance`.
   trailing_stop_distance Float?
   trailing_stop_high     Float?
-  pnl_target         BigInt?   // dealer-specified target P&L (cents)
-  scheduled_close_at DateTime? // when to auto-close (dealer scheduled trades)
-  status             String    @default("OPEN")
-  created_at         DateTime  @default(now())
-  updated_at         DateTime  @updatedAt
+  pnl_target             BigInt? // dealer-specified target P&L (cents)
+  scheduled_close_at     DateTime? // when to auto-close (dealer scheduled trades)
+  status                 String    @default("OPEN")
+  created_at             DateTime  @default(now())
+  updated_at             DateTime  @updatedAt
 
   user       User       @relation(fields: [user_id], references: [id])
   account    Account    @relation(fields: [account_id], references: [id])
@@ -292,17 +316,17 @@ model DealerIntervention {
 // ─── Billing & Subscription ───
 
 model Plan {
-  id            String   @id @default(uuid())
-  name          String   @unique
-  description   String   @default("")
-  price_cents   Int      @default(0)     // monthly price in cents
-  max_users     Int      @default(100)
-  max_instruments Int    @default(50)
-  features      String   @default("{}") // JSON features list
-  stripe_price_id String?                 // Phase 2.2: Stripe Price id for online checkout
-  is_active     Boolean  @default(true)
-  created_at    DateTime @default(now())
-  updated_at    DateTime @updatedAt
+  id              String   @id @default(uuid())
+  name            String   @unique
+  description     String   @default("")
+  price_cents     Int      @default(0) // monthly price in cents
+  max_users       Int      @default(100)
+  max_instruments Int      @default(50)
+  features        String   @default("{}") // JSON features list
+  stripe_price_id String? // Phase 2.2: Stripe Price id for online checkout
+  is_active       Boolean  @default(true)
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
 
   subscriptions Subscription[]
 
@@ -310,18 +334,18 @@ model Plan {
 }
 
 model Subscription {
-  id            String   @id @default(uuid())
-  tenant_id     String
-  plan_id       String
-  status        String   @default("ACTIVE") // ACTIVE, CANCELLED, EXPIRED, TRIAL, PAST_DUE
-  stripe_subscription_id String? @unique  // Phase 2.2
-  stripe_customer_id     String?          // Phase 2.2
-  past_due_since         DateTime?        // Phase 2.2: first failed payment; grace period runs from here
-  starts_at     DateTime @default(now())
-  ends_at       DateTime?
-  trial_ends_at DateTime?
-  created_at    DateTime @default(now())
-  updated_at    DateTime @updatedAt
+  id                     String    @id @default(uuid())
+  tenant_id              String
+  plan_id                String
+  status                 String    @default("ACTIVE") // ACTIVE, CANCELLED, EXPIRED, TRIAL, PAST_DUE
+  stripe_subscription_id String?   @unique // Phase 2.2
+  stripe_customer_id     String? // Phase 2.2
+  past_due_since         DateTime? // Phase 2.2: first failed payment; grace period runs from here
+  starts_at              DateTime  @default(now())
+  ends_at                DateTime?
+  trial_ends_at          DateTime?
+  created_at             DateTime  @default(now())
+  updated_at             DateTime  @updatedAt
 
   plan     Plan      @relation(fields: [plan_id], references: [id])
   invoices Invoice[]
@@ -330,17 +354,17 @@ model Subscription {
 }
 
 model Invoice {
-  id              String   @id @default(uuid())
-  subscription_id String
-  tenant_id       String
-  amount_cents    Int
-  status          String   @default("PENDING") // PENDING, PAID, OVERDUE, CANCELLED
-  period_start    DateTime
-  period_end      DateTime
-  paid_at         DateTime?
-  stripe_invoice_id String? @unique       // Phase 2.2
-  hosted_invoice_url String @default("") // Phase 2.2: Stripe-hosted PDF/pay page
-  created_at      DateTime @default(now())
+  id                 String    @id @default(uuid())
+  subscription_id    String
+  tenant_id          String
+  amount_cents       Int
+  status             String    @default("PENDING") // PENDING, PAID, OVERDUE, CANCELLED
+  period_start       DateTime
+  period_end         DateTime
+  paid_at            DateTime?
+  stripe_invoice_id  String?   @unique // Phase 2.2
+  hosted_invoice_url String    @default("") // Phase 2.2: Stripe-hosted PDF/pay page
+  created_at         DateTime  @default(now())
 
   subscription Subscription @relation(fields: [subscription_id], references: [id])
 
@@ -368,15 +392,15 @@ model Invoice {
 // any drift indicates a bug or unsegregated movement and is the report
 // surface for ops.
 model ClientFundsLedger {
-  id          String   @id @default(uuid())
-  tenant_id   String
-  account_id  String
-  pool        String   // 'CLIENT_TRUST' | 'BROKER_OPERATING'
-  amount_cents BigInt   // signed; +inflow / -outflow for this pool
-  kind        String   // DEPOSIT, WITHDRAWAL, TRADE_PNL, COMMISSION, ADJUSTMENT
-  reference   String   @default("")  // e.g. "trade:uuid" or "transaction:uuid"
-  description String   @default("")
-  created_at  DateTime @default(now())
+  id           String   @id @default(uuid())
+  tenant_id    String
+  account_id   String
+  pool         String // 'CLIENT_TRUST' | 'BROKER_OPERATING'
+  amount_cents BigInt // signed; +inflow / -outflow for this pool
+  kind         String // DEPOSIT, WITHDRAWAL, TRADE_PNL, COMMISSION, ADJUSTMENT
+  reference    String   @default("") // e.g. "trade:uuid" or "transaction:uuid"
+  description  String   @default("")
+  created_at   DateTime @default(now())
 
   @@index([tenant_id, pool, created_at])
   @@index([tenant_id, account_id, created_at])
@@ -386,12 +410,12 @@ model ClientFundsLedger {
 
 model AuditLog {
   id         String   @id @default(uuid())
-  tenant_id  String   @default("")    // empty for superadmin / system actions
+  tenant_id  String   @default("") // empty for superadmin / system actions
   actor_id   String
-  actor_type String                    // superadmin, admin, dealer, system
-  action     String                    // DEPOSIT, WITHDRAW, KYC_APPROVE, DEALER_INTERVENE, etc.
-  target     String   @default("")     // e.g. "user:uuid", "trade:uuid"
-  details    String   @default("{}")   // JSON: amount, before/after values, reason
+  actor_type String // superadmin, admin, dealer, system
+  action     String // DEPOSIT, WITHDRAW, KYC_APPROVE, DEALER_INTERVENE, etc.
+  target     String   @default("") // e.g. "user:uuid", "trade:uuid"
+  details    String   @default("{}") // JSON: amount, before/after values, reason
   ip_address String   @default("")
   created_at DateTime @default(now())
 
@@ -401,12 +425,12 @@ model AuditLog {
 }
 
 model DealerSettings {
-  id                String  @id @default(uuid())
-  tenant_id         String  @unique
-  max_slippage      Int     @default(3)
-  requote_enabled   Boolean @default(false)
-  spread_multiplier Float   @default(1.0)
-  auto_delay_ms     Int     @default(0)
+  id                String   @id @default(uuid())
+  tenant_id         String   @unique
+  max_slippage      Int      @default(3)
+  requote_enabled   Boolean  @default(false)
+  spread_multiplier Float    @default(1.0)
+  auto_delay_ms     Int      @default(0)
   created_at        DateTime @default(now())
   updated_at        DateTime @updatedAt
 
@@ -416,49 +440,49 @@ model DealerSettings {
 // ─── CRM Module ───
 
 model Lead {
-  id            String    @id @default(uuid())
-  lead_number   Int       @default(0)
-  tenant_id     String
-  email         String
-  phone         String    @default("")
-  first_name    String
-  last_name     String
-  country       String    @default("")
-  language      String    @default("en")
-  source        String    @default("DIRECT")  // DIRECT, AFFILIATE, GOOGLE, FACEBOOK, etc.
-  affiliate_id  String?
-  campaign_id   String?
-  status        String    @default("NEW")     // NEW, CONTACTED, INTERESTED, DEMO, FTD, CONVERTED, LOST, DO_NOT_CALL
-  assigned_to   String?                       // TenantAdmin id (seller or retention agent)
-  department    String    @default("SELLER")  // SELLER or RETENTION
-  priority      String    @default("MEDIUM")  // LOW, MEDIUM, HIGH, VIP
-  ftd_amount    BigInt    @default(0)         // First Time Deposit (cents)
-  ftd_date      DateTime?
-  last_contact  DateTime?
-  next_follow_up DateTime?
-  converted_user_id String?                   // Link to User if converted
-  notes_count   Int       @default(0)
-  calls_count   Int       @default(0)
-  ip_address    String    @default("")
-  utm_source    String    @default("")
-  utm_medium    String    @default("")
-  utm_campaign  String    @default("")
-  utm_content   String    @default("")
-  custom_fields String    @default("{}")      // JSON for extra fields
-  kyc_status    String    @default("NONE")   // NONE, SENT, IN_PROGRESS, COMPLETED, EXPIRED, APPROVED, REJECTED
-  kyc_verification_id String?               // KYC backend verification UUID
-  kyc_token     String?                      // KYC verification token
-  kyc_url       String?                      // Full KYC verification URL
-  kyc_sent_at   DateTime?
-  kyc_completed_at DateTime?
-  created_at    DateTime  @default(now())
-  updated_at    DateTime  @updatedAt
+  id                  String    @id @default(uuid())
+  lead_number         Int       @default(0)
+  tenant_id           String
+  email               String
+  phone               String    @default("")
+  first_name          String
+  last_name           String
+  country             String    @default("")
+  language            String    @default("en")
+  source              String    @default("DIRECT") // DIRECT, AFFILIATE, GOOGLE, FACEBOOK, etc.
+  affiliate_id        String?
+  campaign_id         String?
+  status              String    @default("NEW") // NEW, CONTACTED, INTERESTED, DEMO, FTD, CONVERTED, LOST, DO_NOT_CALL
+  assigned_to         String? // TenantAdmin id (seller or retention agent)
+  department          String    @default("SELLER") // SELLER or RETENTION
+  priority            String    @default("MEDIUM") // LOW, MEDIUM, HIGH, VIP
+  ftd_amount          BigInt    @default(0) // First Time Deposit (cents)
+  ftd_date            DateTime?
+  last_contact        DateTime?
+  next_follow_up      DateTime?
+  converted_user_id   String? // Link to User if converted
+  notes_count         Int       @default(0)
+  calls_count         Int       @default(0)
+  ip_address          String    @default("")
+  utm_source          String    @default("")
+  utm_medium          String    @default("")
+  utm_campaign        String    @default("")
+  utm_content         String    @default("")
+  custom_fields       String    @default("{}") // JSON for extra fields
+  kyc_status          String    @default("NONE") // NONE, SENT, IN_PROGRESS, COMPLETED, EXPIRED, APPROVED, REJECTED
+  kyc_verification_id String? // KYC backend verification UUID
+  kyc_token           String? // KYC verification token
+  kyc_url             String? // Full KYC verification URL
+  kyc_sent_at         DateTime?
+  kyc_completed_at    DateTime?
+  created_at          DateTime  @default(now())
+  updated_at          DateTime  @updatedAt
 
-  affiliate  Affiliate?  @relation(fields: [affiliate_id], references: [id])
-  campaign   Campaign?   @relation(fields: [campaign_id], references: [id])
-  notes      Note[]
-  calls      Call[]
-  tasks      CrmTask[]
+  affiliate Affiliate? @relation(fields: [affiliate_id], references: [id])
+  campaign  Campaign?  @relation(fields: [campaign_id], references: [id])
+  notes     Note[]
+  calls     Call[]
+  tasks     CrmTask[]
 
   @@unique([tenant_id, email])
   @@index([tenant_id, status])
@@ -468,28 +492,28 @@ model Lead {
 }
 
 model Affiliate {
-  id              String   @id @default(uuid())
-  tenant_id       String
-  name            String
-  email           String
-  phone           String   @default("")
-  company         String   @default("")
-  tracking_code   String   @unique     // Unique code used in tracking URLs
-  api_key         String   @unique     // [DEPRECATED, kept for backward compat] plaintext API key
-  api_key_hash    String   @default("") // Sprint 2.4: SHA-256 of the API key — used for lookup
-  api_key_prefix  String   @default("") // First 8 chars of the key, shown in admin UI
-  commission_type String   @default("CPA")  // CPA, CPL, REVENUE_SHARE, HYBRID
-  cpa_amount      BigInt   @default(0)      // CPA commission (cents) per FTD
-  cpl_amount      BigInt   @default(0)      // CPL commission (cents) per lead
-  revenue_share   Float    @default(0)      // Revenue share % (0-100)
-  min_ftd         BigInt   @default(0)      // Minimum FTD for CPA to apply (cents)
-  total_leads     Int      @default(0)
-  total_ftds      Int      @default(0)
-  total_commission BigInt  @default(0)       // Total earned (cents)
-  total_paid      BigInt   @default(0)       // Total paid out (cents)
-  status          String   @default("ACTIVE") // ACTIVE, PAUSED, BLOCKED
-  created_at      DateTime @default(now())
-  updated_at      DateTime @updatedAt
+  id               String   @id @default(uuid())
+  tenant_id        String
+  name             String
+  email            String
+  phone            String   @default("")
+  company          String   @default("")
+  tracking_code    String   @unique // Unique code used in tracking URLs
+  api_key          String   @unique // [DEPRECATED, kept for backward compat] plaintext API key
+  api_key_hash     String   @default("") // Sprint 2.4: SHA-256 of the API key — used for lookup
+  api_key_prefix   String   @default("") // First 8 chars of the key, shown in admin UI
+  commission_type  String   @default("CPA") // CPA, CPL, REVENUE_SHARE, HYBRID
+  cpa_amount       BigInt   @default(0) // CPA commission (cents) per FTD
+  cpl_amount       BigInt   @default(0) // CPL commission (cents) per lead
+  revenue_share    Float    @default(0) // Revenue share % (0-100)
+  min_ftd          BigInt   @default(0) // Minimum FTD for CPA to apply (cents)
+  total_leads      Int      @default(0)
+  total_ftds       Int      @default(0)
+  total_commission BigInt   @default(0) // Total earned (cents)
+  total_paid       BigInt   @default(0) // Total paid out (cents)
+  status           String   @default("ACTIVE") // ACTIVE, PAUSED, BLOCKED
+  created_at       DateTime @default(now())
+  updated_at       DateTime @updatedAt
 
   leads       Lead[]
   commissions Commission[]
@@ -501,16 +525,16 @@ model Affiliate {
 }
 
 model Commission {
-  id            String   @id @default(uuid())
-  tenant_id     String
-  affiliate_id  String
-  lead_id       String   @default("")
-  type          String   // CPA, CPL, REVENUE_SHARE
-  amount        BigInt                  // Commission amount (cents)
-  status        String   @default("PENDING") // PENDING, APPROVED, PAID, REJECTED
-  description   String   @default("")
-  paid_at       DateTime?
-  created_at    DateTime @default(now())
+  id           String    @id @default(uuid())
+  tenant_id    String
+  affiliate_id String
+  lead_id      String    @default("")
+  type         String // CPA, CPL, REVENUE_SHARE
+  amount       BigInt // Commission amount (cents)
+  status       String    @default("PENDING") // PENDING, APPROVED, PAID, REJECTED
+  description  String    @default("")
+  paid_at      DateTime?
+  created_at   DateTime  @default(now())
 
   affiliate Affiliate @relation(fields: [affiliate_id], references: [id])
 
@@ -519,20 +543,20 @@ model Commission {
 }
 
 model Campaign {
-  id            String   @id @default(uuid())
-  tenant_id     String
-  name          String
-  description   String   @default("")
-  source        String   @default("")       // GOOGLE, FACEBOOK, EMAIL, SMS, etc.
-  budget_cents  BigInt   @default(0)
-  spent_cents   BigInt   @default(0)
-  total_leads   Int      @default(0)
-  total_ftds    Int      @default(0)
-  status        String   @default("ACTIVE") // ACTIVE, PAUSED, ENDED
-  starts_at     DateTime @default(now())
-  ends_at       DateTime?
-  created_at    DateTime @default(now())
-  updated_at    DateTime @updatedAt
+  id           String    @id @default(uuid())
+  tenant_id    String
+  name         String
+  description  String    @default("")
+  source       String    @default("") // GOOGLE, FACEBOOK, EMAIL, SMS, etc.
+  budget_cents BigInt    @default(0)
+  spent_cents  BigInt    @default(0)
+  total_leads  Int       @default(0)
+  total_ftds   Int       @default(0)
+  status       String    @default("ACTIVE") // ACTIVE, PAUSED, ENDED
+  starts_at    DateTime  @default(now())
+  ends_at      DateTime?
+  created_at   DateTime  @default(now())
+  updated_at   DateTime  @updatedAt
 
   leads Lead[]
 
@@ -541,17 +565,17 @@ model Campaign {
 }
 
 model Call {
-  id          String   @id @default(uuid())
-  tenant_id   String
-  lead_id     String
-  agent_id    String                    // TenantAdmin id
-  direction   String   @default("OUTBOUND") // INBOUND, OUTBOUND
-  status      String   @default("COMPLETED") // COMPLETED, MISSED, VOICEMAIL, NO_ANSWER, BUSY
-  duration    Int      @default(0)      // Duration in seconds
-  phone       String   @default("")
-  notes       String   @default("")
-  recording_url String @default("")
-  created_at  DateTime @default(now())
+  id            String   @id @default(uuid())
+  tenant_id     String
+  lead_id       String
+  agent_id      String // TenantAdmin id
+  direction     String   @default("OUTBOUND") // INBOUND, OUTBOUND
+  status        String   @default("COMPLETED") // COMPLETED, MISSED, VOICEMAIL, NO_ANSWER, BUSY
+  duration      Int      @default(0) // Duration in seconds
+  phone         String   @default("")
+  notes         String   @default("")
+  recording_url String   @default("")
+  created_at    DateTime @default(now())
 
   lead Lead @relation(fields: [lead_id], references: [id])
 
@@ -564,9 +588,9 @@ model Note {
   id         String   @id @default(uuid())
   tenant_id  String
   lead_id    String
-  author_id  String                     // TenantAdmin id
+  author_id  String // TenantAdmin id
   content    String
-  type       String   @default("NOTE")  // NOTE, EMAIL, SMS, SYSTEM
+  type       String   @default("NOTE") // NOTE, EMAIL, SMS, SYSTEM
   created_at DateTime @default(now())
 
   lead Lead @relation(fields: [lead_id], references: [id])
@@ -576,74 +600,74 @@ model Note {
 }
 
 model TradeProgram {
-  id              String   @id @default(uuid())
+  id              String    @id @default(uuid())
   tenant_id       String
-  name            String   @default("")
-  client_ids      String                     // JSON array of user IDs
-  instrument_type String   @default("CRYPTO") // CRYPTO, FOREX, INDICES, COMMODITIES, ALL
-  target_pct      Float                       // Target gain % (e.g. 45 = +45%)
-  invest_pct      Float                       // % of balance to use per trade
-  period          String                      // 1W, 2W, 1M, 2M, 3M
-  start_date      DateTime @default(now())
+  name            String    @default("")
+  client_ids      String // JSON array of user IDs
+  instrument_type String    @default("CRYPTO") // CRYPTO, FOREX, INDICES, COMMODITIES, ALL
+  target_pct      Float // Target gain % (e.g. 45 = +45%)
+  invest_pct      Float // % of balance to use per trade
+  period          String // 1W, 2W, 1M, 2M, 3M
+  start_date      DateTime  @default(now())
   end_date        DateTime
-  trades_per_day  Int      @default(3)        // how many trades per day
-  min_trade_pct   Float    @default(-5)       // min single trade P&L %
-  max_trade_pct   Float    @default(15)       // max single trade P&L %
-  status          String   @default("ACTIVE") // ACTIVE, PAUSED, COMPLETED, CANCELLED
-  progress_pct    Float    @default(0)        // current cumulative P&L %
-  total_trades    Int      @default(0)
-  last_run_at     DateTime?                    // last day the auto-trader ran this program (once-per-UTC-day guard)
-  created_by      String                      // admin ID
-  created_at      DateTime @default(now())
-  updated_at      DateTime @updatedAt
+  trades_per_day  Int       @default(3) // how many trades per day
+  min_trade_pct   Float     @default(-5) // min single trade P&L %
+  max_trade_pct   Float     @default(15) // max single trade P&L %
+  status          String    @default("ACTIVE") // ACTIVE, PAUSED, COMPLETED, CANCELLED
+  progress_pct    Float     @default(0) // current cumulative P&L %
+  total_trades    Int       @default(0)
+  last_run_at     DateTime? // last day the auto-trader ran this program (once-per-UTC-day guard)
+  created_by      String // admin ID
+  created_at      DateTime  @default(now())
+  updated_at      DateTime  @updatedAt
 
   @@index([tenant_id, status])
   @@map("trade_programs")
 }
 
 model BrokerConfig {
-  id              String   @id @default(uuid())
-  tenant_id       String   @unique
-  company_name    String   @default("")
-  logo_url        String   @default("")
-  website         String   @default("")
-  support_email   String   @default("")
-  support_phone   String   @default("")
-  address         String   @default("")
-  primary_color   String   @default("#6366f1")
-  smtp_host       String   @default("")
-  smtp_port       Int      @default(587)
-  smtp_user       String   @default("")
-  smtp_pass       String   @default("")
-  smtp_from_name  String   @default("")
-  smtp_from_email String   @default("")
-  smtp_secure     Boolean  @default(false)
-  ip_whitelist    String   @default("")
-  sip_domain      String   @default("")
+  id               String   @id @default(uuid())
+  tenant_id        String   @unique
+  company_name     String   @default("")
+  logo_url         String   @default("")
+  website          String   @default("")
+  support_email    String   @default("")
+  support_phone    String   @default("")
+  address          String   @default("")
+  primary_color    String   @default("#6366f1")
+  smtp_host        String   @default("")
+  smtp_port        Int      @default(587)
+  smtp_user        String   @default("")
+  smtp_pass        String   @default("")
+  smtp_from_name   String   @default("")
+  smtp_from_email  String   @default("")
+  smtp_secure      Boolean  @default(false)
+  ip_whitelist     String   @default("")
+  sip_domain       String   @default("")
   // 25/12/2026 — deposit UI customisation per broker admin.
   // Comma-separated list of enabled payment methods in the trader deposit flow.
   // Empty string = default (all three enabled); "none" = no methods shown at all.
   // Allowed values: card, bank, crypto
-  deposit_methods String   @default("")
+  deposit_methods  String   @default("")
   // Default account currency when a new trader signs up. ISO code (USD, EUR).
-  default_currency String  @default("USD")
-  created_at      DateTime @default(now())
-  updated_at      DateTime @updatedAt
+  default_currency String   @default("USD")
+  created_at       DateTime @default(now())
+  updated_at       DateTime @updatedAt
 
   @@map("broker_configs")
 }
 
 model EmailTemplate {
-  id          String   @id @default(uuid())
-  tenant_id   String
-  name        String
-  subject     String
-  body_html   String                      // HTML with {{variables}}
-  category    String   @default("GENERAL") // GENERAL, WELCOME, KYC, DEPOSIT, RETENTION, PROMOTION, CUSTOM
-  created_by  String                       // TenantAdmin id
-  is_active   Boolean  @default(true)
-  created_at  DateTime @default(now())
-  updated_at  DateTime @updatedAt
+  id         String   @id @default(uuid())
+  tenant_id  String
+  name       String
+  subject    String
+  body_html  String // HTML with {{variables}}
+  category   String   @default("GENERAL") // GENERAL, WELCOME, KYC, DEPOSIT, RETENTION, PROMOTION, CUSTOM
+  created_by String // TenantAdmin id
+  is_active  Boolean  @default(true)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
 
   @@index([tenant_id])
   @@map("email_templates")
@@ -659,7 +683,7 @@ model EmailLog {
   subject     String
   body_html   String
   status      String   @default("SENT") // SENT, FAILED, BOUNCED
-  sent_by     String                     // TenantAdmin id
+  sent_by     String // TenantAdmin id
   error       String   @default("")
   created_at  DateTime @default(now())
 
@@ -668,35 +692,35 @@ model EmailLog {
 }
 
 model CrmNotification {
-  id          String   @id @default(uuid())
-  tenant_id   String
-  for_user    String?                      // TenantAdmin id (null = all agents)
-  for_role    String?                      // 'seller', 'retention', 'admin' (null = all)
-  type        String                       // KYC_COMPLETED, TRADE_CLOSED, LEAD_ASSIGNED, FTD_RECEIVED, etc.
-  title       String
-  body        String   @default("")
-  link        String   @default("")        // e.g. lead_id to open
-  is_read     Boolean  @default(false)
-  created_at  DateTime @default(now())
+  id         String   @id @default(uuid())
+  tenant_id  String
+  for_user   String? // TenantAdmin id (null = all agents)
+  for_role   String? // 'seller', 'retention', 'admin' (null = all)
+  type       String // KYC_COMPLETED, TRADE_CLOSED, LEAD_ASSIGNED, FTD_RECEIVED, etc.
+  title      String
+  body       String   @default("")
+  link       String   @default("") // e.g. lead_id to open
+  is_read    Boolean  @default(false)
+  created_at DateTime @default(now())
 
   @@index([tenant_id, for_user, is_read])
   @@map("crm_notifications")
 }
 
 model CrmTask {
-  id          String    @id @default(uuid())
-  tenant_id   String
-  lead_id     String?
-  assigned_to String                    // TenantAdmin id
-  title       String
-  description String    @default("")
-  type        String    @default("FOLLOW_UP") // FOLLOW_UP, CALL_BACK, EMAIL, DEMO, MEETING
-  priority    String    @default("MEDIUM")    // LOW, MEDIUM, HIGH, URGENT
-  status      String    @default("PENDING")   // PENDING, IN_PROGRESS, COMPLETED, CANCELLED
-  due_at      DateTime
+  id           String    @id @default(uuid())
+  tenant_id    String
+  lead_id      String?
+  assigned_to  String // TenantAdmin id
+  title        String
+  description  String    @default("")
+  type         String    @default("FOLLOW_UP") // FOLLOW_UP, CALL_BACK, EMAIL, DEMO, MEETING
+  priority     String    @default("MEDIUM") // LOW, MEDIUM, HIGH, URGENT
+  status       String    @default("PENDING") // PENDING, IN_PROGRESS, COMPLETED, CANCELLED
+  due_at       DateTime
   completed_at DateTime?
-  created_at  DateTime  @default(now())
-  updated_at  DateTime  @updatedAt
+  created_at   DateTime  @default(now())
+  updated_at   DateTime  @updatedAt
 
   lead Lead? @relation(fields: [lead_id], references: [id])
 
@@ -712,8 +736,8 @@ model CrmTask {
 model AuthToken {
   id           String    @id @default(uuid())
   tenant_id    String
-  purpose      String                      // PASSWORD_RESET | EMAIL_VERIFY
-  subject_type String                      // USER | ADMIN
+  purpose      String // PASSWORD_RESET | EMAIL_VERIFY
+  subject_type String // USER | ADMIN
   subject_id   String
   token_hash   String    @unique
   expires_at   DateTime
@@ -733,14 +757,14 @@ model WithdrawalRequest {
   account_id     String
   user_id        String
   amount_cents   BigInt
-  method         String    @default("")   // bank | card | crypto | ... (free text from the client)
-  destination    String    @default("")   // IBAN / wallet / masked card, as typed by the client
+  method         String    @default("") // bank | card | crypto | ... (free text from the client)
+  destination    String    @default("") // IBAN / wallet / masked card, as typed by the client
   status         String    @default("PENDING") // PENDING | APPROVED | REJECTED | CANCELLED
-  reason         String    @default("")   // rejection reason shown to the client
+  reason         String    @default("") // rejection reason shown to the client
   requested_at   DateTime  @default(now())
   decided_at     DateTime?
-  decided_by     String?                  // TenantAdmin id, or the user id for CANCELLED
-  transaction_id String?                  // Transaction created on approval
+  decided_by     String? // TenantAdmin id, or the user id for CANCELLED
+  transaction_id String? // Transaction created on approval
 
   @@index([tenant_id, status, requested_at])
   @@index([tenant_id, user_id])

@@ -542,15 +542,20 @@ export function TradingChart({ symbol, timeframe, openPrice, stopLoss, takeProfi
     priceLinesRef.current = [];
 
     for (const d of symbolDrawings) {
-      const line = series.createPriceLine({
-        price: d.price,
-        color: d.color,
-        lineWidth: 1,
-        lineStyle: 0,
-        axisLabelVisible: true,
-        title: d.label,
-      });
-      priceLinesRef.current.push(line);
+      // Legacy or kind === 'HLINE' → horizontal priceLine
+      if (!d.kind || d.kind === 'HLINE') {
+        if (typeof d.price !== 'number') continue;
+        const line = series.createPriceLine({
+          price: d.price,
+          color: d.color,
+          lineWidth: 1,
+          lineStyle: 0,
+          axisLabelVisible: true,
+          title: d.label,
+        });
+        priceLinesRef.current.push(line);
+      }
+      // TLINE is drawn as a separate 2-point line series (handled below).
     }
 
     if (openPrice && openPrice > 0) {

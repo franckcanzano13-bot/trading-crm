@@ -57,10 +57,13 @@ export interface ChartTile {
 // drawing on BTC does not land on EUR. The trader clicks a Tools menu entry
 // (Horizontal Line) and the current price is saved here; the chart renders
 // the lines as priceLines on the main series.
+export type DrawingKind = 'HLINE' | 'TLINE';
 export interface ChartDrawing {
   id: string;
   symbol: string;
-  price: number;
+  kind?: DrawingKind; // defaults to 'HLINE' for legacy entries
+  price?: number; // HLINE
+  points?: Array<{ time: number; price: number }>; // TLINE (2 points)
   label: string;
   color: string;
 }

@@ -349,7 +349,12 @@ export function TradingBottomBar({ simulations }: Props) {
     };
     load();
     const interval = setInterval(load, 1500);
-    return () => clearInterval(interval);
+    const refreshNow = () => load();
+    window.addEventListener('txl:positions-dirty', refreshNow);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('txl:positions-dirty', refreshNow);
+    };
   }, [token, tenantId]);
 
   // Refresh duration every second

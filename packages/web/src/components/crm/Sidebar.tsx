@@ -2,6 +2,7 @@
 import { tr } from '@/lib/tr';
 import { LANGUAGES, type Lang } from '@/lib/i18n';
 import { Icon } from './helpers';
+import { BrandMark, BrandName } from '@/components/brand/brand-mark';
 
 const ROLE_LABELS: Record<string, { label: string; color: string }> = {
   admin: { get label() { return tr('Admin'); }, color: 'bg-amber-500/15 text-amber-400' },
@@ -61,14 +62,9 @@ export function Sidebar({
       <div className="relative border-b border-border/50 px-5 py-5">
         <div className="absolute inset-x-0 top-0 h-[2px] bg-orange-600" />
         <div className="flex items-center gap-2.5">
-          <span className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-stone-950 text-stone-50">
-            <span className="font-serif text-[17px] font-medium leading-none tracking-tight">
-              T<span className="text-orange-500">X</span>
-            </span>
-            <span className="absolute -bottom-0.5 -right-0.5 h-1.5 w-1.5 rounded-full bg-orange-500" />
-          </span>
+          <BrandMark size="md" />
           <div className="min-w-0 flex-1">
-            <div className="text-[9px] font-semibold uppercase tracking-[0.22em] text-orange-600">TradeXLabel</div>
+            <BrandName className="block text-[9px] font-semibold uppercase tracking-[0.22em] text-orange-600 truncate" />
             <h1 className="font-serif text-xl leading-none tracking-tight">CRM</h1>
           </div>
         </div>

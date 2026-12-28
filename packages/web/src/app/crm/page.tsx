@@ -1,6 +1,6 @@
 'use client';
 import { tr, setCrmLang } from '@/lib/tr';
-import { BrandName } from '@/components/brand/brand-mark';
+import { BrandName, BrandMark } from '@/components/brand/brand-mark';
 import { useEffect, useState, useRef, Component, type ReactNode } from 'react';
 import { useResolvedTenant } from '@/hooks/use-resolved-tenant';
 import { crmApi, adminApi } from '@/lib/api';
@@ -102,14 +102,9 @@ function LoginPanel({ onLogin }: { onLogin: (token: string, tenantId: string, ad
           <div className="relative z-10 flex w-full flex-col justify-between p-12 text-stone-50">
             <div>
               <div className="flex items-center gap-3">
-                <span className="relative inline-flex h-11 w-11 items-center justify-center rounded-md bg-stone-50/10 ring-1 ring-stone-50/20 backdrop-blur-sm">
-                  <span className="font-serif text-[17px] font-medium leading-none tracking-tight text-stone-50">
-                    T<span className="text-orange-400">X</span>
-                  </span>
-                  <span className="absolute -bottom-0.5 -right-0.5 h-1.5 w-1.5 rounded-full bg-orange-400" />
-                </span>
+                <BrandMark size="lg" />
                 <div>
-                  <div className="font-serif text-lg leading-none tracking-tight text-stone-50">TradeXLabel</div>
+                  <BrandName className="font-serif text-lg leading-none tracking-tight text-stone-50" />
                   <div className="mt-1 text-[10px] font-semibold uppercase tracking-[0.22em] text-orange-400">CRM</div>
                 </div>
               </div>

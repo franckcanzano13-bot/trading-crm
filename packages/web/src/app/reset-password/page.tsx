@@ -6,9 +6,11 @@ import { useClientLanguage } from '@/stores/language-store';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { authApi } from '@/lib/api';
+import { useBrandStore } from '@/stores/brand-store';
 
 export default function ResetPasswordPage() {
   useClientLanguage();
+  const brandName = useBrandStore((s) => s.name);
   const [type, setType] = useState<'user' | 'admin'>('user');
   const [token, setToken] = useState('');
   const [password, setPassword] = useState('');
@@ -53,7 +55,7 @@ export default function ResetPasswordPage() {
       <div className="w-full max-w-md">
         <div className="mb-10 text-center">
           <div className="text-xs font-semibold uppercase tracking-[0.25em] text-orange-600">
-            TradeXLabel
+            {brandName}
           </div>
           <h1 className="mt-4 font-serif text-4xl leading-tight tracking-tight">
             {tr('Choose a new password')}

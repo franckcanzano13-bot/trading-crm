@@ -59,6 +59,18 @@ export default function SuperAdminPage() {
         setCode('');
         return;
       }
+      // Security hardening (28/12/2026): SUPERADMIN_REQUIRE_2FA forces TOTP
+      // enrollment before any business endpoint is reachable. The server
+      // issues a short-lived enrollment token; we drop the user straight into
+      // the Settings tab's TwoFactor component and force a re-login after.
+      if (data.requires_totp_enrollment) {
+        setToken(data.enrollment_token);
+        setTwoFactorOn(false);
+        setIsLoggedIn(true);
+        setTab('settings');
+        setError(tr('Enroll TOTP to continue — this is a one-time step.'));
+        return;
+      }
       setToken(data.token);
       setTwoFactorOn(Boolean(data.superadmin?.totp_enabled));
       setIsLoggedIn(true);

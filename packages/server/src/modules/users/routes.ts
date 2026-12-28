@@ -417,14 +417,18 @@ export async function adminClientRoutes(fastify: FastifyInstance) {
       where: { email, broker_id: brokerId },
     });
 
+    // audit.tenant_id attaches the broker's first brand so the row is
+    // reachable from both the broker (through broker_id in details) and the
+    // tenant-scoped audit log view.
+    const auditTenantId = hit.brandIds[0];
     if (!admin || !admin.is_active) {
-      await audit.log({ actorId: 'unknown', actorType: 'admin', action: 'LOGIN_FAILED', details: { email, reason: 'user_not_found_or_inactive', broker_id: brokerId }, ip: request.ip });
+      await audit.log({ tenantId: auditTenantId, actorId: 'unknown', actorType: 'admin', action: 'LOGIN_FAILED', details: { email, reason: 'user_not_found_or_inactive', broker_id: brokerId }, ip: request.ip });
       return reply.status(401).send({ error: 'Invalid credentials', code: 'INVALID_CREDENTIALS' });
     }
 
     const valid = await bcrypt.compare(password, admin.password_hash);
     if (!valid) {
-      await audit.log({ actorId: admin.id, actorType: 'admin', action: 'LOGIN_FAILED', details: { email, reason: 'wrong_password', broker_id: brokerId }, ip: request.ip });
+      await audit.log({ tenantId: auditTenantId, actorId: admin.id, actorType: 'admin', action: 'LOGIN_FAILED', details: { email, reason: 'wrong_password', broker_id: brokerId }, ip: request.ip });
       return reply.status(401).send({ error: 'Invalid credentials', code: 'INVALID_CREDENTIALS' });
     }
 
@@ -450,7 +454,7 @@ export async function adminClientRoutes(fastify: FastifyInstance) {
             data: { totp_backup_codes: result.remainingHashesEncrypted },
           });
           await audit.log({
-            actorId: admin.id, actorType: 'admin',
+            tenantId: auditTenantId, actorId: admin.id, actorType: 'admin',
             action: '2FA_BACKUP_CODE_USED',
             details: { email, broker_id: brokerId, remaining_codes: result.remainingCount },
             ip: request.ip,
@@ -461,7 +465,7 @@ export async function adminClientRoutes(fastify: FastifyInstance) {
 
       if (!used2faPath) {
         await audit.log({
-          actorId: admin.id, actorType: 'admin',
+          tenantId: auditTenantId, actorId: admin.id, actorType: 'admin',
           action: 'LOGIN_2FA_FAILED', details: { email, broker_id: brokerId }, ip: request.ip,
         });
         return reply.status(401).send({ error: 'Invalid 2FA code', code: 'INVALID_2FA_CODE' });
@@ -479,7 +483,7 @@ export async function adminClientRoutes(fastify: FastifyInstance) {
       admin.token_version,
     );
 
-    await audit.log({ actorId: admin.id, actorType: 'admin', action: 'LOGIN_SUCCESS', details: { email, role: jwtRole, broker_id: brokerId, used_2fa: admin.totp_enabled, twofa_path: used2faPath }, ip: request.ip });
+    await audit.log({ tenantId: auditTenantId, actorId: admin.id, actorType: 'admin', action: 'LOGIN_SUCCESS', details: { email, role: jwtRole, broker_id: brokerId, used_2fa: admin.totp_enabled, twofa_path: used2faPath }, ip: request.ip });
 
     return reply.send({
       data: {

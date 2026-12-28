@@ -74,20 +74,24 @@
      slightly lighter panels, hairline borders, one accent. --primary is the
      default accent; a broker's brand colour replaces it at run time. */
   .dark {
-    --background: 222 24% 7%;
-    --foreground: 220 14% 96%;
-    --card: 222 26% 11%;
-    --card-foreground: 220 14% 96%;
-    --popover: 222 26% 11%;
-    --popover-foreground: 220 14% 96%;
+    /* Dark palette refresh (28/12/2026): the previous 7%/11% background felt
+       inky and killed legibility on muted text. Lifted to a modern slate like
+       Bitfinex / TradingView: deep but not pure black, with more separation
+       between surface layers and a brighter muted foreground for WCAG AA. */
+    --background: 222 20% 10%;
+    --foreground: 220 15% 98%;
+    --card: 222 22% 14%;
+    --card-foreground: 220 15% 98%;
+    --popover: 222 22% 14%;
+    --popover-foreground: 220 15% 98%;
     --primary: 25 95% 55%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 222 24% 15%;
-    --secondary-foreground: 220 14% 96%;
-    --muted: 222 24% 15%;
-    --muted-foreground: 224 13% 60%;
-    --accent: 25 60% 18%;
-    --accent-foreground: 220 14% 96%;
+    --secondary: 222 20% 18%;
+    --secondary-foreground: 220 15% 98%;
+    --muted: 222 20% 18%;
+    --muted-foreground: 224 15% 72%;
+    --accent: 25 60% 20%;
+    --accent-foreground: 220 15% 98%;
 
     /* Tinted panel surfaces, lighter + darker in dark mode */
     --surface-info: 212 55% 15%;
@@ -105,8 +109,8 @@
     --accent-teal: #2dd4bf;
     --destructive: 0 91% 71%;
     --destructive-foreground: 0 0% 100%;
-    --border: 224 20% 17%;
-    --input: 222 24% 15%;
+    --border: 224 18% 22%;
+    --input: 222 20% 18%;
     --ring: 25 95% 55%;
     --radius: 0.875rem;
 
@@ -115,21 +119,21 @@
     --buy-rgb: 52 211 153;
     --sell-rgb: 248 113 113;
 
-    --chart-bg: #0e1117;
-    --chart-text: #8b93a7;
-    --chart-grid: #161b26;
-    --chart-border: #232836;
+    --chart-bg: #131722;
+    --chart-text: #a1a8bd;
+    --chart-grid: #1c2030;
+    --chart-border: #2a3043;
     --chart-crosshair: #fb923c;
 
-    --surface-sidebar: 24 10% 6%;
-    --surface-sidebar-fg: 30 20% 95%;
-    --surface-sidebar-muted: 30 10% 58%;
-    --surface-sidebar-border: 24 10% 14%;
-    --surface-sidebar-hover: 24 12% 11%;
+    --surface-sidebar: 24 8% 9%;
+    --surface-sidebar-fg: 30 20% 97%;
+    --surface-sidebar-muted: 30 12% 68%;
+    --surface-sidebar-border: 24 8% 17%;
+    --surface-sidebar-hover: 24 10% 14%;
     --surface-sidebar-active: 25 95% 55%;
 
-    --surface-header: 222 26% 9%;
-    --surface-topbar: 222 26% 8%;
+    --surface-header: 222 22% 12%;
+    --surface-topbar: 222 22% 11%;
   }
 
 }

@@ -10,6 +10,21 @@ import { prisma } from '../../shared/database/prisma';
 import { audit } from '../../shared/audit';
 import { recordDeposit, recordWithdrawal } from '../../shared/segregation';
 
+/**
+ * Login rate-limit bucket key. Mixes the tried email with the first hop in
+ * X-Forwarded-For so an office IP cannot self-lock when multiple staff retry,
+ * while still bounding brute-force per target account. `scope` separates
+ * admin / super / trader buckets so hitting one does not throttle the others.
+ */
+function loginBucketKey(req: any, scope: 'admin' | 'super' | 'trader'): string {
+  const body = (req.body ?? {}) as { email?: unknown };
+  const email = typeof body.email === 'string' ? body.email.trim().toLowerCase().slice(0, 254) : 'anon';
+  const xff = req.headers['x-forwarded-for'];
+  const first = Array.isArray(xff) ? xff[0] : typeof xff === 'string' ? xff.split(',')[0] : '';
+  const ip = (first && first.trim()) || req.ip || 'unknown';
+  return `login:${scope}:${email}:${ip}`;
+}
+
 const UpdateClientSchema = z.object({
   status: z.enum(['ACTIVE', 'INACTIVE', 'BLOCKED']).optional(),
   kyc_status: z.enum(['NONE', 'PENDING', 'APPROVED', 'REJECTED']).optional(),
@@ -340,8 +355,15 @@ export async function adminClientRoutes(fastify: FastifyInstance) {
   // Admin login (separate from trader login)
   fastify.post('/api/v1/admin/login', {
     config: {
-      // Sprint 2.1: brute-force protection — 5 attempts per 15 min per IP
-      rateLimit: { max: 5, timeWindow: '15 minutes' },
+      // Sprint 2.1: brute-force protection — 5 attempts per 15 min.
+      // 28/12/2026: key by {tried email + IP} instead of IP alone, so a whole
+      // office behind one NAT'd IP doesn't lock itself out when a few staff
+      // retype their passwords. Still bounds brute force per target account.
+      rateLimit: {
+        max: 5,
+        timeWindow: '15 minutes',
+        keyGenerator: (req) => loginBucketKey(req, 'admin'),
+      },
     },
   }, async (request, reply) => {
     const { email, password, tenant_id, code } = request.body as {
@@ -435,8 +457,13 @@ export async function adminClientRoutes(fastify: FastifyInstance) {
   // SuperAdmin login
   fastify.post('/api/v1/super/login', {
     config: {
-      // Sprint 2.1: brute-force protection — 5 attempts per 15 min per IP
-      rateLimit: { max: 5, timeWindow: '15 minutes' },
+      // Sprint 2.1: brute-force protection — 5 attempts per 15 min.
+      // 28/12/2026: key by {email + IP} so one office IP doesn't self-lock.
+      rateLimit: {
+        max: 5,
+        timeWindow: '15 minutes',
+        keyGenerator: (req) => loginBucketKey(req, 'super'),
+      },
     },
   }, async (request, reply) => {
     const { email, password, code } = request.body as { email: string; password: string; code?: string };

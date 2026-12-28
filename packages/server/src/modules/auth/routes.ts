@@ -1,4 +1,4 @@
-import { FastifyInstance } from 'fastify';
+import { FastifyInstance, FastifyRequest } from 'fastify';
 import { getTradingSettings } from '../../shared/trading-settings';
 import { prisma } from '../../shared/database/prisma';
 import bcrypt from 'bcrypt';
@@ -85,8 +85,20 @@ export async function authRoutes(fastify: FastifyInstance) {
   fastify.post('/api/v1/auth/login', {
     preHandler: [tenantResolver],
     config: {
-      // Sprint 2.1: brute-force protection — 5 attempts per 15 min per IP
-      rateLimit: { max: 5, timeWindow: '15 minutes' },
+      // Sprint 2.1: brute-force protection — 5 attempts per 15 min.
+      // 28/12/2026: key by {email + IP} so one shared IP can't self-lock.
+      rateLimit: {
+        max: 5,
+        timeWindow: '15 minutes',
+        keyGenerator: (req: FastifyRequest) => {
+          const body = (req.body ?? {}) as { email?: unknown };
+          const email = typeof body.email === 'string' ? body.email.trim().toLowerCase().slice(0, 254) : 'anon';
+          const xff = req.headers['x-forwarded-for'];
+          const first = Array.isArray(xff) ? xff[0] : typeof xff === 'string' ? xff.split(',')[0] : '';
+          const ip = (first && first.trim()) || req.ip || 'unknown';
+          return `login:trader:${email}:${ip}`;
+        },
+      },
     },
   }, async (request, reply) => {
     const parsed = LoginSchema.safeParse(request.body);

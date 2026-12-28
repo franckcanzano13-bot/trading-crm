@@ -338,9 +338,10 @@ export const superAdminApi = {
     apiFetch(`/api/v1/super/tenants/${id}`, { method: 'PATCH', body: JSON.stringify(data), token }),
 
   // Hard-delete: pass the tenant's slug as `confirm` so a double-click on the
-  // wrong row cannot wipe a broker.
+  // wrong row cannot wipe a broker. body:'{}' because apiFetch always sends
+  // Content-Type: application/json and Fastify refuses an empty JSON body.
   deleteTenant: (token: string, id: string, confirmSlug: string) =>
-    apiFetch(`/api/v1/super/tenants/${id}?confirm=${encodeURIComponent(confirmSlug)}`, { method: 'DELETE', token }),
+    apiFetch(`/api/v1/super/tenants/${id}?confirm=${encodeURIComponent(confirmSlug)}`, { method: 'DELETE', body: '{}', token }),
 
   getMonitoring: (token: string) =>
     apiFetch('/api/v1/super/monitoring', { token }),

@@ -365,22 +365,42 @@ export async function adminClientRoutes(fastify: FastifyInstance) {
       },
     },
   }, async (request, reply) => {
-    const { email, password, code } = request.body as {
-      email: string; password: string; code?: string;
+    const { email, password, code, tenant_id: tenantIdHint } = request.body as {
+      email: string; password: string; code?: string; tenant_id?: string;
     };
 
     if (!email || !password) {
       return reply.status(400).send({ error: 'Missing fields', code: 'VALIDATION_ERROR' });
     }
 
-    // Resolve broker from host (admin_domain). Nothing we do here leaks
+    // Resolve broker from host (admin_domain) first. Nothing we do here leaks
     // whether the host is known: a bad host, a bad email and a bad password
     // all return the same 401 after the IP allowlist check, so an attacker
-    // can't fingerprint valid admin domains.
+    // can't fingerprint valid admin domains. Fallback: an explicit brand id
+    // in the body resolves to its parent broker (keeps local dev and the
+    // legacy /admin login form working while admin_domain is not DNS-wired).
     const { resolveBrokerByAdminHost } = await import('../../shared/middleware/tenant-resolver');
     const forwarded = request.headers['x-forwarded-host'];
     const host = (Array.isArray(forwarded) ? forwarded[0] : forwarded) || request.headers.host || '';
-    const hit = await resolveBrokerByAdminHost(host);
+    let hit = await resolveBrokerByAdminHost(host);
+    if (!hit && tenantIdHint) {
+      const brand = await prisma.tenant.findUnique({
+        where: { id: tenantIdHint },
+        select: { broker_id: true },
+      });
+      if (brand?.broker_id) {
+        const brandIds = await prisma.tenant.findMany({
+          where: { broker_id: brand.broker_id, is_active: true },
+          select: { id: true },
+          orderBy: { created_at: 'asc' },
+        });
+        const broker = await prisma.broker.findUnique({
+          where: { id: brand.broker_id },
+          select: { id: true, admin_domain: true },
+        });
+        if (broker) hit = { broker, brandIds: brandIds.map(b => b.id) };
+      }
+    }
     if (!hit) {
       await audit.log({ actorId: 'unknown', actorType: 'admin', action: 'LOGIN_FAILED', details: { email, reason: 'broker_not_found_for_host', host }, ip: request.ip });
       return reply.status(401).send({ error: 'Invalid credentials', code: 'INVALID_CREDENTIALS' });

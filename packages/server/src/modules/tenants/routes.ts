@@ -156,8 +156,6 @@ export async function tenantRoutes(fastify: FastifyInstance) {
     const domainClash = await prisma.broker.findFirst({ where: { admin_domain: effectiveAdminDomain }, select: { id: true } });
     if (domainClash) return reply.status(409).send({ error: 'admin_domain already attached to a broker', code: 'ADMIN_DOMAIN_EXISTS' });
 
-    const bcrypt = await import('bcrypt');
-    const { BCRYPT_SALT_ROUNDS } = await import('@tradexlabel/shared');
     const passwordHash = await bcrypt.hash(admin_password, BCRYPT_SALT_ROUNDS);
 
     const result = await prisma.$transaction(async (tx) => {

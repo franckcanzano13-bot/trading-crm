@@ -146,11 +146,23 @@ export async function passwordResetRoutes(fastify: FastifyInstance) {
   }, async (request, reply) => {
     const parsed = AdminForgotSchema.safeParse(request.body);
     if (!parsed.success) return reply.status(400).send({ error: 'Validation failed', code: 'VALIDATION_ERROR', details: parsed.error.flatten() });
-    const { email } = parsed.data;
+    const { email, tenant_id: tenantIdHint } = parsed.data;
     const { resolveBrokerByAdminHost } = await import('../../shared/middleware/tenant-resolver');
     const forwarded = request.headers['x-forwarded-host'];
     const host = (Array.isArray(forwarded) ? forwarded[0] : forwarded) || request.headers.host || '';
-    const hit = await resolveBrokerByAdminHost(host);
+    let hit = await resolveBrokerByAdminHost(host);
+    if (!hit && tenantIdHint) {
+      // Fallback: legacy admin forgot form still posts tenant_id; look up its
+      // parent broker so local dev and the old UI keep working.
+      const brand = await prisma.tenant.findUnique({ where: { id: tenantIdHint }, select: { broker_id: true } });
+      if (brand?.broker_id) {
+        const [broker, brandIds] = await Promise.all([
+          prisma.broker.findUnique({ where: { id: brand.broker_id }, select: { id: true, admin_domain: true } }),
+          prisma.tenant.findMany({ where: { broker_id: brand.broker_id, is_active: true }, select: { id: true }, orderBy: { created_at: 'asc' } }),
+        ]);
+        if (broker) hit = { broker, brandIds: brandIds.map(b => b.id) };
+      }
+    }
     if (hit) {
       const admin = await prisma.brokerAdmin.findFirst({ where: { broker_id: hit.broker.id, email, is_active: true } });
       if (admin) {

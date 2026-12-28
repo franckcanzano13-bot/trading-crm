@@ -13,6 +13,7 @@ import { prisma } from '../src/shared/database/prisma';
 describe('Broker team and page permissions', () => {
   let app: FastifyInstance;
   let tenantId: string;
+  let brokerId: string;
   let adminId: string;
   let adminToken: string;
   const stamp = Date.now();
@@ -27,7 +28,7 @@ describe('Broker team and page permissions', () => {
       payload: opts.payload as object | undefined,
     });
   const tokenFor = (id: string, role: 'admin' | 'seller' | 'retention') =>
-    app.jwt.sign({ sub: id, email: `${id}@x.test`, role, tenantId });
+    app.jwt.sign({ sub: id, email: `${id}@x.test`, role, brokerId, tenantId });
 
   beforeAll(async () => {
     process.env.NODE_ENV = 'test';
@@ -37,17 +38,20 @@ describe('Broker team and page permissions', () => {
     await app.register((await import('../src/modules/team/routes')).teamRoutes);
     await app.register((await import('../src/modules/users/routes')).adminClientRoutes);
     await app.register((await import('../src/modules/crm/routes')).crmRoutes);
-    const t = await prisma.tenant.create({ data: { name: 'Team', domain: `team-${stamp}.test`, slug: `team-${stamp}` } });
+    const b = await prisma.broker.create({ data: { name: 'Team Broker', slug: `team-broker-${stamp}`, admin_domain: `admin-team-${stamp}.test` } });
+    brokerId = b.id;
+    const t = await prisma.tenant.create({ data: { name: 'Team', domain: `team-${stamp}.test`, slug: `team-${stamp}`, broker_id: brokerId } });
     tenantId = t.id;
-    const a = await prisma.tenantAdmin.create({ data: { tenant_id: tenantId, email: `boss-${stamp}@x.test`, name: 'Boss', role: 'admin', password_hash: await bcrypt.hash('boss-password', 4) } });
+    const a = await prisma.brokerAdmin.create({ data: { broker_id: brokerId, email: `boss-${stamp}@x.test`, name: 'Boss', role: 'admin', password_hash: await bcrypt.hash('boss-password', 4) } });
     adminId = a.id;
     adminToken = tokenFor(adminId, 'admin');
   });
 
   afterAll(async () => {
     await prisma.auditLog.deleteMany({ where: { tenant_id: tenantId } }).catch(() => {});
-    await prisma.tenantAdmin.deleteMany({ where: { tenant_id: tenantId } }).catch(() => {});
+    await prisma.brokerAdmin.deleteMany({ where: { broker_id: brokerId } }).catch(() => {});
     await prisma.tenant.delete({ where: { id: tenantId } }).catch(() => {});
+    await prisma.broker.delete({ where: { id: brokerId } }).catch(() => {});
     await app.close();
   });
 
@@ -64,7 +68,7 @@ describe('Broker team and page permissions', () => {
     expect(body.permissions).toEqual(['crm.dashboard', 'crm.pipeline', 'crm.leads', 'crm.tasks']);
     expect(sellerPassword).toMatch(/^[A-Za-z0-9]{16}$/);
     expect(body.password_hash).toBeUndefined();
-    const stored = await prisma.tenantAdmin.findUnique({ where: { id: sellerId } });
+    const stored = await prisma.brokerAdmin.findUnique({ where: { id: sellerId } });
     expect(await bcrypt.compare(sellerPassword, stored!.password_hash)).toBe(true);
     expect(await prisma.auditLog.count({ where: { tenant_id: tenantId, action: 'STAFF_CREATED' } })).toBe(1);
   });
@@ -121,10 +125,10 @@ describe('Broker team and page permissions', () => {
   });
 
   it('reset password: new temporary password, sessions revoked', async () => {
-    const before = await prisma.tenantAdmin.findUnique({ where: { id: sellerId } });
+    const before = await prisma.brokerAdmin.findUnique({ where: { id: sellerId } });
     const res = await call(`/api/v1/admin/team/${sellerId}/reset-password`, { method: 'POST', token: adminToken });
     expect(res.statusCode).toBe(200);
-    const after = await prisma.tenantAdmin.findUnique({ where: { id: sellerId } });
+    const after = await prisma.brokerAdmin.findUnique({ where: { id: sellerId } });
     expect(await bcrypt.compare(res.json().data.temporary_password, after!.password_hash)).toBe(true);
     expect(after!.token_version).toBe(before!.token_version + 1);
   });

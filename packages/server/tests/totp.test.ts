@@ -77,6 +77,7 @@ describe('TOTP 2FA (Sprint 2.8)', () => {
   describe('routes + login integration', () => {
     let app: FastifyInstance;
     let tenantId: string;
+    let brokerId: string;
     let adminId: string;
     let adminToken: string;
     const password = 'TotpTestPass!1';
@@ -92,20 +93,30 @@ describe('TOTP 2FA (Sprint 2.8)', () => {
       await app.register(adminClientRoutes);
       await app.register(totpRoutes);
 
-      // Seed tenant + admin
+      // Seed broker + tenant + broker_admin (broker admin plane).
+      const broker = await prisma.broker.create({
+        data: {
+          name: 'TOTP Test Broker',
+          slug: `totp-broker-${Date.now()}`,
+          admin_domain: `admin-totp-${Date.now()}.test`,
+        },
+      });
+      brokerId = broker.id;
+
       const tenant = await prisma.tenant.create({
         data: {
           name: 'TOTP Test Tenant',
           domain: `totp-${Date.now()}.test`,
           slug: `totp-${Date.now()}`,
+          broker_id: brokerId,
           execution_mode: 'B_BOOK',
         },
       });
       tenantId = tenant.id;
 
-      const admin = await prisma.tenantAdmin.create({
+      const admin = await prisma.brokerAdmin.create({
         data: {
-          tenant_id: tenantId,
+          broker_id: brokerId,
           email,
           name: 'TOTP Tester',
           password_hash: await bcrypt.hash(password, 10),
@@ -118,14 +129,16 @@ describe('TOTP 2FA (Sprint 2.8)', () => {
         sub: admin.id,
         email: admin.email,
         role: 'admin',
+        brokerId,
         tenantId,
       });
     });
 
     afterAll(async () => {
       await prisma.auditLog.deleteMany({ where: { tenant_id: tenantId } }).catch(() => {});
-      await prisma.tenantAdmin.deleteMany({ where: { tenant_id: tenantId } }).catch(() => {});
+      await prisma.brokerAdmin.deleteMany({ where: { broker_id: brokerId } }).catch(() => {});
       await prisma.tenant.delete({ where: { id: tenantId } }).catch(() => {});
+      await prisma.broker.delete({ where: { id: brokerId } }).catch(() => {});
       await app.close();
     });
 
@@ -152,13 +165,13 @@ describe('TOTP 2FA (Sprint 2.8)', () => {
       expect(body.qr_code_url.startsWith('data:image/png;base64,')).toBe(true);
 
       // Secret persisted as ciphertext, totp_enabled still false.
-      const row = await prisma.tenantAdmin.findUnique({ where: { id: adminId } });
+      const row = await prisma.brokerAdmin.findUnique({ where: { id: adminId } });
       expect(row?.totp_enabled).toBe(false);
       expect(row?.totp_secret.startsWith('v1:')).toBe(true);
     });
 
     it('POST /2fa/verify with a valid code flips totp_enabled to true', async () => {
-      const row = await prisma.tenantAdmin.findUnique({ where: { id: adminId } });
+      const row = await prisma.brokerAdmin.findUnique({ where: { id: adminId } });
       const secret = cryptoMod.decrypt(row!.totp_secret);
       const code = authenticator.generate(secret);
 
@@ -171,7 +184,7 @@ describe('TOTP 2FA (Sprint 2.8)', () => {
       expect(res.statusCode).toBe(200);
       expect(res.json().data.enabled).toBe(true);
 
-      const after = await prisma.tenantAdmin.findUnique({ where: { id: adminId } });
+      const after = await prisma.brokerAdmin.findUnique({ where: { id: adminId } });
       expect(after?.totp_enabled).toBe(true);
     });
 
@@ -222,7 +235,7 @@ describe('TOTP 2FA (Sprint 2.8)', () => {
     });
 
     it('admin/login with valid code issues a JWT', async () => {
-      const row = await prisma.tenantAdmin.findUnique({ where: { id: adminId } });
+      const row = await prisma.brokerAdmin.findUnique({ where: { id: adminId } });
       const secret = cryptoMod.decrypt(row!.totp_secret);
       const code = authenticator.generate(secret);
 
@@ -239,7 +252,7 @@ describe('TOTP 2FA (Sprint 2.8)', () => {
     });
 
     it('POST /2fa/disable with a valid code clears the secret', async () => {
-      const row = await prisma.tenantAdmin.findUnique({ where: { id: adminId } });
+      const row = await prisma.brokerAdmin.findUnique({ where: { id: adminId } });
       const secret = cryptoMod.decrypt(row!.totp_secret);
       const code = authenticator.generate(secret);
 
@@ -252,7 +265,7 @@ describe('TOTP 2FA (Sprint 2.8)', () => {
       expect(res.statusCode).toBe(200);
       expect(res.json().data.enabled).toBe(false);
 
-      const after = await prisma.tenantAdmin.findUnique({ where: { id: adminId } });
+      const after = await prisma.brokerAdmin.findUnique({ where: { id: adminId } });
       expect(after?.totp_enabled).toBe(false);
       expect(after?.totp_secret).toBe('');
     });

@@ -15,9 +15,10 @@ describe('White-label branding', () => {
   let app: FastifyInstance;
   let tenantId: string;
   let otherTenantId: string;
+  let brokerId: string;
   const stamp = Date.now();
 
-  const staff = (role: 'admin' | 'seller') => app.jwt.sign({ sub: `${role}-${stamp}`, email: `${role}@x.test`, role, tenantId });
+  const staff = (role: 'admin' | 'seller') => app.jwt.sign({ sub: `${role}-${stamp}`, email: `${role}@x.test`, role, brokerId, tenantId });
   const patch = (role: 'admin' | 'seller', payload: unknown) =>
     app.inject({ method: 'PATCH', url: '/api/v1/crm/broker-config', headers: { 'x-tenant-id': tenantId, authorization: `Bearer ${staff(role)}` }, payload: payload as object });
 
@@ -28,17 +29,20 @@ describe('White-label branding', () => {
     await app.register(rateLimit, { max: 1000, timeWindow: '1 minute' });
     await app.register((await import('../src/modules/tenants/routes')).tenantRoutes);
     await app.register((await import('../src/modules/crm/email-routes')).emailRoutes);
-    const t = await prisma.tenant.create({ data: { name: 'Acme FX', domain: `wl-${stamp}.test`, slug: `wl-${stamp}`, execution_mode: 'B_BOOK' } });
+    const b = await prisma.broker.create({ data: { name: 'Acme Parent', slug: `wl-broker-${stamp}`, admin_domain: `admin-wl-${stamp}.test` } });
+    brokerId = b.id;
+    const t = await prisma.tenant.create({ data: { name: 'Acme FX', domain: `wl-${stamp}.test`, slug: `wl-${stamp}`, broker_id: brokerId, execution_mode: 'B_BOOK' } });
     tenantId = t.id;
-    const o = await prisma.tenant.create({ data: { name: 'Other', domain: `wl2-${stamp}.test`, slug: `wl2-${stamp}`, execution_mode: 'B_BOOK' } });
+    const o = await prisma.tenant.create({ data: { name: 'Other', domain: `wl2-${stamp}.test`, slug: `wl2-${stamp}`, broker_id: brokerId, execution_mode: 'B_BOOK' } });
     otherTenantId = o.id;
     await prisma.brokerConfig.create({ data: { tenant_id: tenantId, company_name: 'Acme FX', smtp_host: 'smtp.acme.test', smtp_pass: 'secret-cipher' } });
   });
 
   afterAll(async () => {
     await prisma.brokerConfig.deleteMany({ where: { tenant_id: { in: [tenantId, otherTenantId] } } }).catch(() => {});
-    await prisma.tenantAdmin.deleteMany({ where: { tenant_id: { in: [tenantId, otherTenantId] } } }).catch(() => {});
+    await prisma.brokerAdmin.deleteMany({ where: { broker_id: brokerId } }).catch(() => {});
     await prisma.tenant.deleteMany({ where: { id: { in: [tenantId, otherTenantId] } } }).catch(() => {});
+    await prisma.broker.delete({ where: { id: brokerId } }).catch(() => {});
     await app.close();
   });
 
@@ -72,10 +76,10 @@ describe('White-label branding', () => {
   });
 
   it('a seller without the Broker configuration page cannot change it; granting crm.config lets them', async () => {
-    const seller = await prisma.tenantAdmin.create({
-      data: { tenant_id: tenantId, email: `seller-${stamp}@x.test`, name: 'Seller', role: 'seller', password_hash: 'x', permissions: [] },
+    const seller = await prisma.brokerAdmin.create({
+      data: { broker_id: brokerId, email: `seller-${stamp}@x.test`, name: 'Seller', role: 'seller', password_hash: 'x', permissions: [] },
     });
-    const token = app.jwt.sign({ sub: seller.id, email: seller.email, role: 'seller', tenantId });
+    const token = app.jwt.sign({ sub: seller.id, email: seller.email, role: 'seller', brokerId, tenantId });
     const sellerPatch = (payload: unknown) =>
       app.inject({ method: 'PATCH', url: '/api/v1/crm/broker-config', headers: { 'x-tenant-id': tenantId, authorization: `Bearer ${token}` }, payload: payload as object });
 
@@ -84,7 +88,7 @@ describe('White-label branding', () => {
     expect(denied.json().code).toBe('PERMISSION_REQUIRED');
 
     // 21 Dec 2026: Broker configuration is a grantable page.
-    await prisma.tenantAdmin.update({ where: { id: seller.id }, data: { permissions: { set: ['crm.config'] } } });
+    await prisma.brokerAdmin.update({ where: { id: seller.id }, data: { permissions: { set: ['crm.config'] } } });
     const allowed = await sellerPatch({ company_name: 'Acme Markets' });
     expect(allowed.statusCode).toBe(200);
   });

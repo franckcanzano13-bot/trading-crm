@@ -1,4 +1,4 @@
-import { FastifyInstance } from 'fastify';
+import { FastifyInstance, FastifyRequest } from 'fastify';
 import { getTradingSettings } from '../../shared/trading-settings';
 import { prisma } from '../../shared/database/prisma';
 import bcrypt from 'bcrypt';
@@ -90,7 +90,7 @@ export async function authRoutes(fastify: FastifyInstance) {
       rateLimit: {
         max: 5,
         timeWindow: '15 minutes',
-        keyGenerator: (req: any) => {
+        keyGenerator: (req: FastifyRequest) => {
           const body = (req.body ?? {}) as { email?: unknown };
           const email = typeof body.email === 'string' ? body.email.trim().toLowerCase().slice(0, 254) : 'anon';
           const xff = req.headers['x-forwarded-for'];

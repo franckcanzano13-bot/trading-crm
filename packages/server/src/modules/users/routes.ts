@@ -1,4 +1,4 @@
-import { FastifyInstance } from 'fastify';
+import { FastifyInstance, FastifyRequest } from 'fastify';
 import { requirePermission, requireActiveStaff } from '../../shared/permissions';
 import { z } from 'zod';
 import { tenantResolver } from '../../shared/middleware/tenant-resolver';
@@ -16,7 +16,7 @@ import { recordDeposit, recordWithdrawal } from '../../shared/segregation';
  * while still bounding brute-force per target account. `scope` separates
  * admin / super / trader buckets so hitting one does not throttle the others.
  */
-function loginBucketKey(req: any, scope: 'admin' | 'super' | 'trader'): string {
+function loginBucketKey(req: FastifyRequest, scope: 'admin' | 'super' | 'trader'): string {
   const body = (req.body ?? {}) as { email?: unknown };
   const email = typeof body.email === 'string' ? body.email.trim().toLowerCase().slice(0, 254) : 'anon';
   const xff = req.headers['x-forwarded-for'];

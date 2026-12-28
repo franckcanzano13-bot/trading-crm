@@ -147,6 +147,25 @@ async function buildServer() {
   await fastify.register(rateLimit, {
     max: 2000,
     timeWindow: '1 minute',
+    // Behind Traefik / nginx every request's `request.ip` is the edge-proxy
+    // container's IP (same for everyone), so the limit becomes a single shared
+    // bucket for the whole platform — one noisy client locks out the rest.
+    // Trust the first value of `X-Forwarded-For` (Fastify's trustProxy is off
+    // in the base config, so we can't use `request.ip` here) and fall back to
+    // the raw remote address. For JWT-authenticated requests we prefer the
+    // user id so spamming a single account from several IPs still throttles.
+    keyGenerator: (req) => {
+      const auth = typeof req.headers['authorization'] === 'string' ? req.headers['authorization'] : '';
+      if (auth.startsWith('Bearer ')) {
+        try {
+          const payload = JSON.parse(Buffer.from(auth.slice(7).split('.')[1] || '', 'base64').toString('utf8'));
+          if (payload?.sub) return `u:${payload.sub}`;
+        } catch {}
+      }
+      const xff = req.headers['x-forwarded-for'];
+      const first = Array.isArray(xff) ? xff[0] : typeof xff === 'string' ? xff.split(',')[0] : '';
+      return (first && first.trim()) || req.ip;
+    },
     ...(redisForRateLimit ? { redis: redisForRateLimit, nameSpace: 'txl-rl:' } : {}),
   });
   if (redisForRateLimit) {

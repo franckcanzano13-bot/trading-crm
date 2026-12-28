@@ -343,6 +343,16 @@ export const superAdminApi = {
   deleteTenant: (token: string, id: string, confirmSlug: string) =>
     apiFetch(`/api/v1/super/tenants/${id}?confirm=${encodeURIComponent(confirmSlug)}`, { method: 'DELETE', body: '{}', token }),
 
+  // Phase 2a white-label — custom domains per broker.
+  listTenantDomains: (token: string, tenantId: string) =>
+    apiFetch<{ id: string; domain: string; is_primary: boolean; status: string; created_at: string }[]>(
+      `/api/v1/super/tenants/${tenantId}/domains`, { token },
+    ),
+  addTenantDomain: (token: string, tenantId: string, domain: string) =>
+    apiFetch(`/api/v1/super/tenants/${tenantId}/domains`, { method: 'POST', body: JSON.stringify({ domain }), token }),
+  removeTenantDomain: (token: string, tenantId: string, domainId: string) =>
+    apiFetch(`/api/v1/super/tenants/${tenantId}/domains/${domainId}`, { method: 'DELETE', body: '{}', token }),
+
   getMonitoring: (token: string) =>
     apiFetch('/api/v1/super/monitoring', { token }),
 

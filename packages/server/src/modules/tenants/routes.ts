@@ -6,6 +6,7 @@ import { requireSuperAdmin } from '../../shared/middleware/auth';
 import { resolveTenantByHost } from '../../shared/middleware/tenant-resolver';
 import { BCRYPT_SALT_ROUNDS, ALL_INSTRUMENTS } from '@tradexlabel/shared';
 import { logger, isValidLei } from '../../shared/utils/index';
+import { refreshTenantOriginCache } from '../../shared/middleware/cors-tenant-origins';
 
 /**
  * "https://www.AlphaFX.com/" -> "www.alphafx.com": the domain is matched
@@ -149,6 +150,11 @@ export async function tenantRoutes(fastify: FastifyInstance) {
     // Before, a failure half-way left a tenant without admin or instruments.
     const result = await prisma.$transaction(async (tx) => {
       const tenant = await tx.tenant.create({ data: { name, domain, slug, execution_mode, config: tenantConfig } });
+      // Phase 2a white-label: seed the primary domain in tenant_domains so
+      // the host resolver and dynamic CORS match it without a second step.
+      await tx.tenantDomain.create({
+        data: { tenant_id: tenant.id, domain, is_primary: true, status: 'active', dns_verified_at: new Date() },
+      });
       const admin = await tx.tenantAdmin.create({
         data: { tenant_id: tenant.id, email: admin_email, password_hash: passwordHash, name: admin_name },
       });
@@ -222,6 +228,75 @@ export async function tenantRoutes(fastify: FastifyInstance) {
     return reply.send({ data: tenant });
   });
 
+  // ─── Phase 2a white-label: broker custom domains ─────────────────────
+  // Each broker can serve its platform on any number of its own domains.
+  // The list here drives the host→tenant resolver and the dynamic CORS
+  // allowlist; Traefik cert provisioning per-domain is Phase 2b.
+
+  fastify.get<{ Params: { id: string } }>('/api/v1/super/tenants/:id/domains', {
+    preHandler: [requireSuperAdmin],
+  }, async (request, reply) => {
+    const { id } = request.params;
+    const tenant = await prisma.tenant.findUnique({ where: { id }, select: { id: true } });
+    if (!tenant) return reply.status(404).send({ error: 'Broker not found', code: 'TENANT_NOT_FOUND' });
+    const domains = await prisma.tenantDomain.findMany({
+      where: { tenant_id: id },
+      orderBy: [{ is_primary: 'desc' }, { created_at: 'asc' }],
+    });
+    return reply.send({ data: domains });
+  });
+
+  const AddDomainSchema = z.object({
+    domain: z.string().transform(normalizeDomain)
+      .pipe(z.string().regex(/^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/,
+        'Domain must be a host name such as brokerxyz.com (no https://, no path)')),
+  });
+
+  fastify.post<{ Params: { id: string } }>('/api/v1/super/tenants/:id/domains', {
+    preHandler: [requireSuperAdmin],
+  }, async (request, reply) => {
+    const { id } = request.params;
+    const parsed = AddDomainSchema.safeParse(request.body);
+    if (!parsed.success) {
+      return reply.status(400).send({ error: parsed.error.issues.map(i => i.message).join(' · '), code: 'VALIDATION_ERROR' });
+    }
+    const { domain } = parsed.data;
+    const tenant = await prisma.tenant.findUnique({ where: { id }, select: { id: true } });
+    if (!tenant) return reply.status(404).send({ error: 'Broker not found', code: 'TENANT_NOT_FOUND' });
+    // A domain belongs to a single broker. 409 on any clash (same or other
+    // tenant) so an operator never silently steals someone else's hostname.
+    const existing = await prisma.tenantDomain.findUnique({ where: { domain } });
+    if (existing) {
+      return reply.status(409).send({ error: 'Domain already attached to a broker', code: 'DOMAIN_EXISTS' });
+    }
+    const row = await prisma.tenantDomain.create({
+      data: { tenant_id: id, domain, is_primary: false, status: 'pending' },
+    });
+    await auditLog(request, 'ADD_TENANT_DOMAIN', `tenant:${id}`, { domain });
+    // 2b will set status=active once Let's Encrypt issues the cert; until then
+    // the entry sits as pending and is NOT returned by the resolver, so an
+    // unverified domain cannot steal traffic by being added here.
+    return reply.status(201).send({ data: row });
+  });
+
+  fastify.delete<{ Params: { id: string; domainId: string } }>('/api/v1/super/tenants/:id/domains/:domainId', {
+    preHandler: [requireSuperAdmin],
+  }, async (request, reply) => {
+    const { id, domainId } = request.params;
+    const row = await prisma.tenantDomain.findFirst({ where: { id: domainId, tenant_id: id } });
+    if (!row) return reply.status(404).send({ error: 'Domain not found on this broker', code: 'DOMAIN_NOT_FOUND' });
+    if (row.is_primary) {
+      return reply.status(400).send({
+        error: 'Cannot remove the primary domain; set another one as primary first',
+        code: 'PRIMARY_DOMAIN_LOCKED',
+      });
+    }
+    await prisma.tenantDomain.delete({ where: { id: domainId } });
+    await auditLog(request, 'REMOVE_TENANT_DOMAIN', `tenant:${id}`, { domain: row.domain });
+    await refreshTenantOriginCache();
+    return reply.send({ data: { id: domainId, removed: true } });
+  });
+
   // 28/12/2026 — Hard-delete a broker. Wipes every tenant-scoped row then the
   // tenant row itself, in one transaction. Irreversible — confirmation is the
   // tenant's slug in a query param, so a double-click on the wrong row cannot
@@ -289,6 +364,7 @@ export async function tenantRoutes(fastify: FastifyInstance) {
       await tx.$executeRaw`DELETE FROM subscriptions WHERE tenant_id = ${id}`;
       await tx.$executeRaw`DELETE FROM dealer_settings WHERE tenant_id = ${id}`;
       await tx.$executeRaw`DELETE FROM broker_configs WHERE tenant_id = ${id}`;
+      await tx.$executeRaw`DELETE FROM tenant_domains WHERE tenant_id = ${id}`;
       await tx.$executeRaw`DELETE FROM tenant_admins WHERE tenant_id = ${id}`;
       await tx.$executeRaw`DELETE FROM audit_logs WHERE tenant_id = ${id}`;
       await tx.$executeRaw`DELETE FROM tenants WHERE id = ${id}`;

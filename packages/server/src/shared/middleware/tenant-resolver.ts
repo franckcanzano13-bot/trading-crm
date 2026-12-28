@@ -40,6 +40,19 @@ export async function resolveTenantByHost(rawHost: string | undefined | null): P
   for (const prefix of ['api.', 'www.', 'app.']) {
     if (host.startsWith(prefix)) candidates.add(host.slice(prefix.length));
   }
+  // Phase 2a white-label (28/12/2026) — the authoritative list of a broker's
+  // domains is tenant_domains. We still fall back to tenant.domain for the
+  // primary one, but a broker can add any number of extra domains that resolve
+  // here without ever touching the Tenant row.
+  const byTenantDomain = await prisma.tenantDomain.findFirst({
+    where: { domain: { in: [...candidates], mode: 'insensitive' }, status: 'active' },
+    select: { tenant: { select: TENANT_SELECT } },
+  });
+  if (byTenantDomain?.tenant && byTenantDomain.tenant) {
+    // Only active tenants: the join above does not filter by is_active.
+    const t = await prisma.tenant.findFirst({ where: { id: byTenantDomain.tenant.id, is_active: true }, select: TENANT_SELECT });
+    if (t) return t;
+  }
   const byDomain = await prisma.tenant.findFirst({
     where: { domain: { in: [...candidates], mode: 'insensitive' }, is_active: true },
     select: TENANT_SELECT,

@@ -222,6 +222,82 @@ export async function tenantRoutes(fastify: FastifyInstance) {
     return reply.send({ data: tenant });
   });
 
+  // 28/12/2026 — Hard-delete a broker. Wipes every tenant-scoped row then the
+  // tenant row itself, in one transaction. Irreversible — confirmation is the
+  // tenant's slug in a query param, so a double-click on the wrong row cannot
+  // trigger it. Audited BEFORE the delete runs, so the trail survives even if
+  // the transaction fails midway.
+  fastify.delete<{ Params: { id: string }; Querystring: { confirm?: string } }>('/api/v1/super/tenants/:id', {
+    preHandler: [requireSuperAdmin],
+  }, async (request, reply) => {
+    const { id } = request.params;
+    const confirm = request.query.confirm?.trim() ?? '';
+
+    const tenant = await prisma.tenant.findUnique({ where: { id } });
+    if (!tenant) {
+      return reply.status(404).send({ error: 'Broker not found', code: 'TENANT_NOT_FOUND' });
+    }
+    if (confirm !== tenant.slug) {
+      return reply.status(400).send({
+        error: `Confirmation required: pass ?confirm=${tenant.slug}`,
+        code: 'CONFIRMATION_REQUIRED',
+      });
+    }
+
+    // Snapshot counts for the audit log before anything disappears.
+    const [userCount, tradeCount, accountCount, leadCount] = await Promise.all([
+      prisma.user.count({ where: { tenant_id: id } }),
+      prisma.trade.count({ where: { tenant_id: id } }),
+      prisma.account.count({ where: { tenant_id: id } }),
+      prisma.lead.count({ where: { tenant_id: id } }),
+    ]);
+
+    await auditLog(request, 'DELETE_TENANT', `tenant:${id}`, {
+      name: tenant.name, slug: tenant.slug, domain: tenant.domain,
+      counts: { users: userCount, trades: tradeCount, accounts: accountCount, leads: leadCount },
+    });
+
+    // Child-first order: anything with a FK into another tenant-scoped row
+    // goes before the row it points to. One transaction so a mid-delete
+    // failure leaves the broker intact rather than partially wiped.
+    await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`DELETE FROM dealer_interventions WHERE tenant_id = ${id}`;
+      await tx.$executeRaw`DELETE FROM client_funds_ledger WHERE tenant_id = ${id}`;
+      await tx.$executeRaw`DELETE FROM transactions WHERE tenant_id = ${id}`;
+      await tx.$executeRaw`DELETE FROM trades WHERE tenant_id = ${id}`;
+      await tx.$executeRaw`DELETE FROM orders WHERE tenant_id = ${id}`;
+      await tx.$executeRaw`DELETE FROM price_history WHERE tenant_id = ${id}`;
+      await tx.$executeRaw`DELETE FROM accounts WHERE tenant_id = ${id}`;
+      await tx.$executeRaw`DELETE FROM users WHERE tenant_id = ${id}`;
+      await tx.$executeRaw`DELETE FROM instruments WHERE tenant_id = ${id}`;
+      await tx.$executeRaw`DELETE FROM calls WHERE tenant_id = ${id}`;
+      await tx.$executeRaw`DELETE FROM notes WHERE tenant_id = ${id}`;
+      await tx.$executeRaw`DELETE FROM email_logs WHERE tenant_id = ${id}`;
+      await tx.$executeRaw`DELETE FROM email_templates WHERE tenant_id = ${id}`;
+      await tx.$executeRaw`DELETE FROM commissions WHERE tenant_id = ${id}`;
+      await tx.$executeRaw`DELETE FROM affiliates WHERE tenant_id = ${id}`;
+      await tx.$executeRaw`DELETE FROM campaigns WHERE tenant_id = ${id}`;
+      await tx.$executeRaw`DELETE FROM leads WHERE tenant_id = ${id}`;
+      await tx.$executeRaw`DELETE FROM trade_programs WHERE tenant_id = ${id}`;
+      await tx.$executeRaw`DELETE FROM crm_notifications WHERE tenant_id = ${id}`;
+      await tx.$executeRaw`DELETE FROM crm_tasks WHERE tenant_id = ${id}`;
+      await tx.$executeRaw`DELETE FROM withdrawal_requests WHERE tenant_id = ${id}`;
+      await tx.$executeRaw`DELETE FROM deposit_requests WHERE tenant_id = ${id}`;
+      await tx.$executeRaw`DELETE FROM savings_accounts WHERE tenant_id = ${id}`;
+      await tx.$executeRaw`DELETE FROM auth_tokens WHERE tenant_id = ${id}`;
+      await tx.$executeRaw`DELETE FROM invoices WHERE tenant_id = ${id}`;
+      await tx.$executeRaw`DELETE FROM subscriptions WHERE tenant_id = ${id}`;
+      await tx.$executeRaw`DELETE FROM dealer_settings WHERE tenant_id = ${id}`;
+      await tx.$executeRaw`DELETE FROM broker_configs WHERE tenant_id = ${id}`;
+      await tx.$executeRaw`DELETE FROM tenant_admins WHERE tenant_id = ${id}`;
+      await tx.$executeRaw`DELETE FROM audit_logs WHERE tenant_id = ${id}`;
+      await tx.$executeRaw`DELETE FROM tenants WHERE id = ${id}`;
+    }, { timeout: 60_000 });
+
+    logger.warn({ tenantId: id, slug: tenant.slug, by: request.userData?.sub }, '[super] Tenant hard-deleted');
+    return reply.send({ data: { id, slug: tenant.slug, deleted: true } });
+  });
+
   // Sprint 9.3 — Lost-device 2FA recovery (closes the ADR-005 follow-up).
   // A superadmin clears an admin's TOTP secret + backup codes so they can
   // enrol again from a new device. Scoped by tenant id in the URL so a typo

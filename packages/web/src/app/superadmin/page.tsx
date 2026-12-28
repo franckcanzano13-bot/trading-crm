@@ -31,6 +31,12 @@ export default function SuperAdminPage() {
   const [monitoring, setMonitoring] = useState<any>(null);
   const [tab, setTab] = useState<'tenants' | 'monitoring' | 'create' | 'settings' | 'analytics' | 'billing' | 'audit'>('tenants');
   const [togglingTenant, setTogglingTenant] = useState('');
+  // Hard-delete modal state — deleteTarget is the tenant row being wiped,
+  // deleteConfirm is what the user typed; the Delete button stays disabled
+  // until deleteConfirm matches deleteTarget.slug exactly.
+  const [deleteTarget, setDeleteTarget] = useState<any>(null);
+  const [deleteConfirm, setDeleteConfirm] = useState('');
+  const [deletingTenant, setDeletingTenant] = useState(false);
   const [analytics, setAnalytics] = useState<any[]>([]);
   const [plans, setPlans] = useState<any[]>([]);
   const [invoices, setInvoices] = useState<any[]>([]);
@@ -108,6 +114,25 @@ export default function SuperAdminPage() {
       setError(err.message);
     } finally {
       setTogglingTenant('');
+    }
+  };
+
+  const handleDeleteTenant = async () => {
+    if (!deleteTarget || deleteConfirm !== deleteTarget.slug) return;
+    setDeletingTenant(true);
+    setError('');
+    try {
+      await superAdminApi.deleteTenant(token, deleteTarget.id, deleteTarget.slug);
+      const data = await superAdminApi.getTenants(token);
+      setTenants(data);
+      setSuccess(tr('Broker "{name}" deleted permanently', { name: deleteTarget.name }));
+      setTimeout(() => setSuccess(''), 4000);
+      setDeleteTarget(null);
+      setDeleteConfirm('');
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setDeletingTenant(false);
     }
   };
 
@@ -397,6 +422,16 @@ export default function SuperAdminPage() {
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={copiedId === t.id ? 'M5 13l4 4L19 7' : 'M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z'} />
                               </svg>
                               {copiedId === t.id ? tr('Copied') : tr('Copy ID')}
+                            </button>
+                            <button
+                              onClick={() => { setDeleteTarget(t); setDeleteConfirm(''); }}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-red-600/15 text-red-500 hover:bg-red-600/25 transition-all"
+                              title={tr('Delete broker permanently')}
+                            >
+                              <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6M1 7h22M9 7V3h6v4" />
+                              </svg>
+                              {tr('Delete')}
                             </button>
                           </div>
                         </td>
@@ -1014,6 +1049,77 @@ export default function SuperAdminPage() {
           )}
         </div>
       </main>
+
+      {/* ============== HARD DELETE CONFIRMATION MODAL ============== */}
+      {deleteTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+          onClick={() => !deletingTenant && setDeleteTarget(null)}
+        >
+          <div
+            className="bg-card border border-border rounded-xl shadow-2xl max-w-md w-full p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start gap-3 mb-4">
+              <div className="w-10 h-10 rounded-full bg-red-500/15 flex items-center justify-center shrink-0">
+                <svg className="w-5 h-5 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+              </div>
+              <div>
+                <h3 className="text-lg font-semibold text-foreground">{tr('Delete broker permanently?')}</h3>
+                <p className="text-sm text-muted-foreground mt-1">
+                  {tr('This wipes every trader, account, trade, instrument, lead and config for ')}
+                  <strong className="text-foreground">{deleteTarget.name}</strong>
+                  {tr('. Irreversible.')}
+                </p>
+              </div>
+            </div>
+
+            <div className="bg-secondary/40 rounded-lg px-3 py-2 text-xs text-muted-foreground mb-4 space-y-0.5">
+              <div>{tr('Users')}: <span className="text-foreground font-medium">{deleteTarget.user_count ?? 0}</span></div>
+              <div>{tr('Domain')}: <span className="text-foreground font-mono">{deleteTarget.domain}</span></div>
+              <div>{tr('Slug')}: <span className="text-foreground font-mono">{deleteTarget.slug}</span></div>
+            </div>
+
+            <label className="block text-sm text-foreground mb-2">
+              {tr('Type the slug to confirm')}: <code className="bg-secondary/60 px-1.5 py-0.5 rounded text-xs">{deleteTarget.slug}</code>
+            </label>
+            <input
+              type="text"
+              value={deleteConfirm}
+              onChange={(e) => setDeleteConfirm(e.target.value)}
+              disabled={deletingTenant}
+              autoFocus
+              placeholder={deleteTarget.slug}
+              className="w-full bg-background border border-border rounded-lg px-3 py-2 text-sm font-mono text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:border-red-500 disabled:opacity-50"
+            />
+
+            <div className="flex gap-2 mt-5">
+              <button
+                onClick={() => setDeleteTarget(null)}
+                disabled={deletingTenant}
+                className="flex-1 px-4 py-2 rounded-lg border border-border text-sm text-foreground hover:bg-secondary/50 transition disabled:opacity-50"
+              >
+                {tr('Cancel')}
+              </button>
+              <button
+                onClick={handleDeleteTenant}
+                disabled={deleteConfirm !== deleteTarget.slug || deletingTenant}
+                className="flex-1 px-4 py-2 rounded-lg bg-red-600 text-white text-sm font-medium hover:bg-red-700 transition disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2"
+              >
+                {deletingTenant && (
+                  <svg className="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                  </svg>
+                )}
+                {deletingTenant ? tr('Deleting...') : tr('Delete permanently')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

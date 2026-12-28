@@ -163,6 +163,13 @@ export async function tradingRoutes(fastify: FastifyInstance) {
           throw new Error('TRADE_ALREADY_CLOSED');
         }
 
+        // Lost-update protection: serialize concurrent closes on the same
+        // account so parallel requests don't drop P&Ls on last-commit-wins.
+        await tx.$queryRawUnsafe(
+          'SELECT 1 FROM accounts WHERE id = $1 AND tenant_id = $2 FOR UPDATE',
+          trade.account_id,
+          tenantId,
+        );
         const account = await tx.account.findFirst({
           where: { id: trade.account_id, tenant_id: tenantId },
         });

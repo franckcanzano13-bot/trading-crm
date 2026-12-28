@@ -118,6 +118,14 @@ export async function checkAndLiquidate(
         return false;
       }
 
+      // Lost-update protection: liquidations can fire on multiple positions of
+      // the same account in parallel. Lock the account row before the balance
+      // read so each P&L is applied atomically.
+      await tx.$queryRawUnsafe(
+        'SELECT 1 FROM accounts WHERE id = $1 AND tenant_id = $2 FOR UPDATE',
+        accountId,
+        tenantId,
+      );
       const account = await tx.account.findFirst({
         where: { id: accountId, tenant_id: tenantId },
       });

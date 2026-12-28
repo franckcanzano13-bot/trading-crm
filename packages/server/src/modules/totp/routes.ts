@@ -23,7 +23,7 @@ import { z } from 'zod';
 import { authenticator } from 'otplib';
 import QRCode from 'qrcode';
 import crypto from 'crypto';
-import { requireAdmin, requireSuperAdmin } from '../../shared/middleware/auth';
+import { requireAdmin, requireSuperAdminOrEnroll } from '../../shared/middleware/auth';
 import { prisma } from '../../shared/database/prisma';
 import { encrypt, decrypt, sha256 } from '../../shared/crypto';
 import { audit, AuditActorType } from '../../shared/audit';
@@ -109,7 +109,9 @@ const staffStore: TotpStore = {
 // had no second factor. Same flow, same storage format, own table.
 const superadminStore: TotpStore = {
   prefix: '/api/v1/super/2fa',
-  guard: requireSuperAdmin,
+  // Accepts enrollment-scoped tokens so a fresh superadmin can enroll TOTP
+  // on their first login when SUPERADMIN_REQUIRE_2FA is on.
+  guard: requireSuperAdminOrEnroll,
   load: async (id) => {
     const s = await prisma.superAdmin.findUnique({ where: { id } });
     return s ? {

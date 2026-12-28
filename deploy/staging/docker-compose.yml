@@ -159,10 +159,24 @@ services:
       - api
     labels:
       - traefik.enable=true
-      - traefik.http.routers.web.rule=Host(`${STAGING_DOMAIN}`)
+      # Public trader site — everything except /superadmin*
+      - traefik.http.routers.web.rule=Host(`${STAGING_DOMAIN}`) && !PathPrefix(`/superadmin`)
       - traefik.http.routers.web.entrypoints=websecure
       - traefik.http.routers.web.tls.certresolver=le
       - traefik.http.services.web.loadbalancer.server.port=3000
+      # Security hardening (28/12/2026): the SuperAdmin console used to live at
+      # the same hostname, with no IP gate — a leaked password + guessable path
+      # was enough. The console now only answers on PathPrefix(/superadmin) with
+      # a Traefik IPAllowList middleware. SUPERADMIN_IP_ALLOWLIST is a
+      # comma-separated list of CIDRs in .env; leaving it empty disables the
+      # gate (not recommended) but still routes through the dedicated router,
+      # so moving the console to admin.${STAGING_DOMAIN} later is one edit.
+      - traefik.http.routers.superadmin.rule=Host(`${STAGING_DOMAIN}`) && PathPrefix(`/superadmin`)
+      - traefik.http.routers.superadmin.entrypoints=websecure
+      - traefik.http.routers.superadmin.tls.certresolver=le
+      - traefik.http.routers.superadmin.service=web
+      - traefik.http.routers.superadmin.middlewares=superadmin-allowlist@docker
+      - traefik.http.middlewares.superadmin-allowlist.ipallowlist.sourcerange=${SUPERADMIN_IP_ALLOWLIST:-0.0.0.0/0}
 
   # ── Phase 1.7 — Monitoring ──────────────────────────────────────────────
   prometheus:

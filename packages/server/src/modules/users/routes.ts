@@ -490,6 +490,28 @@ export async function adminClientRoutes(fastify: FastifyInstance) {
       return reply.status(401).send({ error: 'Invalid credentials', code: 'INVALID_CREDENTIALS' });
     }
 
+    // Security hardening (28/12/2026): when SUPERADMIN_REQUIRE_2FA is on
+    // (default), a superadmin without TOTP enrolled gets a short-lived
+    // enrollment-scoped token that only passes the /super/2fa/* guards. Every
+    // other endpoint rejects it with TOTP_ENROLLMENT_REQUIRED, so an account
+    // with a leaked password cannot reach a single business endpoint without
+    // first enrolling a second factor.
+    const requireTotp = process.env.SUPERADMIN_REQUIRE_2FA !== 'false';
+    if (requireTotp && !superadmin.totp_enabled) {
+      const enrollmentToken = fastify.jwt.sign(
+        { sub: superadmin.id, email: superadmin.email, role: 'superadmin', scope: 'totp_enroll' },
+        { expiresIn: '15m' },
+      );
+      await audit.log({ actorId: superadmin.id, actorType: 'superadmin', action: 'TOTP_ENROLLMENT_REQUIRED', details: { email }, ip: request.ip });
+      return reply.status(200).send({
+        data: {
+          requires_totp_enrollment: true,
+          enrollment_token: enrollmentToken,
+          superadmin: { id: superadmin.id, email: superadmin.email, name: superadmin.name, totp_enabled: false },
+        },
+      });
+    }
+
     // Security hardening (16 Dec 2026): TOTP 2FA gate for the superadmin,
     // same contract as broker staff (requires_2fa, then code or backup code).
     if (superadmin.totp_enabled && superadmin.totp_secret) {

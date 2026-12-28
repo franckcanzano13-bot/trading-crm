@@ -5,6 +5,13 @@ export interface JwtUserPayload {
   email: string;
   role: 'trader' | 'admin' | 'seller' | 'retention' | 'superadmin';
   tenantId?: string;
+  /**
+   * Scope limits what this token can do. Absent = full access.
+   * 'totp_enroll' = short-lived, only passes TOTP setup/verify guards; everything
+   * else must 403. Issued when SUPERADMIN_REQUIRE_2FA is on and the account
+   * has no TOTP enrolled yet.
+   */
+  scope?: 'totp_enroll';
 }
 
 declare module 'fastify' {
@@ -75,6 +82,26 @@ export const requireAdmin = requireStaffRole('admin', 'seller', 'retention');
 export const requireBrokerAdmin = requireStaffRole('admin');
 
 export async function requireSuperAdmin(request: FastifyRequest, reply: FastifyReply) {
+  try {
+    const decoded = await request.jwtVerify() as JwtUserPayload;
+    if (decoded.role !== 'superadmin') {
+      return reply.status(403).send({ error: 'Forbidden', code: 'SUPERADMIN_REQUIRED' });
+    }
+    if (decoded.scope === 'totp_enroll') {
+      return reply.status(403).send({ error: 'Enroll TOTP first', code: 'TOTP_ENROLLMENT_REQUIRED' });
+    }
+    request.userData = decoded;
+  } catch {
+    return reply.status(401).send({ error: 'Unauthorized', code: 'AUTH_REQUIRED' });
+  }
+}
+
+/**
+ * Like requireSuperAdmin but also accepts an enrollment-scoped token. Only the
+ * TOTP setup/verify/status routes mount this guard — everything else keeps the
+ * stricter requireSuperAdmin.
+ */
+export async function requireSuperAdminOrEnroll(request: FastifyRequest, reply: FastifyReply) {
   try {
     const decoded = await request.jwtVerify() as JwtUserPayload;
     if (decoded.role !== 'superadmin') {

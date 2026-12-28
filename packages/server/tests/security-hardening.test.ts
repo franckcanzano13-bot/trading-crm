@@ -56,6 +56,7 @@ describe('Security hardening — 16 Dec 2026', () => {
     await app.register((await import('../src/modules/accounts/withdrawals')).withdrawalRoutes);
     await app.register((await import('../src/modules/crm/routes')).crmRoutes);
     await app.register((await import('../src/modules/dealer/routes')).dealerRoutes);
+    await app.register((await import('../src/modules/tenants/routes')).tenantRoutes);
 
     const t = await prisma.tenant.create({ data: { name: 'Sec', domain: `sec-${stamp}.test`, slug: `sec-${stamp}`, execution_mode: 'B_BOOK' } });
     tenantId = t.id;
@@ -198,11 +199,22 @@ describe('Security hardening — 16 Dec 2026', () => {
     let backupCodes: string[];
     const login = (payload: Record<string, string>) => call('/api/v1/super/login', { method: 'POST', tenant: false, payload: { email: superEmail, password: pass, ...payload } });
 
-    it('without 2FA the login works and reports totp_enabled: false', async () => {
+    it('without TOTP the login refuses a full token and returns an enrollment-scoped one', async () => {
       const r = await login({});
       expect(r.statusCode).toBe(200);
-      expect(r.json().data.superadmin.totp_enabled).toBe(false);
-      superToken = r.json().data.token;
+      const d = r.json().data;
+      expect(d.requires_totp_enrollment).toBe(true);
+      expect(d.enrollment_token).toBeTruthy();
+      expect(d.token).toBeUndefined();
+      superToken = d.enrollment_token;
+    });
+
+    it('the enrollment token cannot reach any non-2FA endpoint', async () => {
+      // 28/12/2026: scope='totp_enroll' is only trusted by /super/2fa/*.
+      // Every other superadmin guard must answer TOTP_ENROLLMENT_REQUIRED.
+      const r = await call('/api/v1/super/tenants', { token: superToken, tenant: false });
+      expect(r.statusCode).toBe(403);
+      expect(r.json().code).toBe('TOTP_ENROLLMENT_REQUIRED');
     });
 
     it('enrols through /api/v1/super/2fa (setup → verify), backup codes shown once', async () => {
@@ -230,6 +242,7 @@ describe('Security hardening — 16 Dec 2026', () => {
       const ok = await login({ code: authenticator.generate(secret) });
       expect(ok.statusCode).toBe(200);
       expect(ok.json().data.token).toBeTruthy();
+      superToken = ok.json().data.token; // full-scope token for later checks
     });
 
     it('a backup code works exactly once', async () => {

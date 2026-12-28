@@ -7,6 +7,7 @@ import { resolveTenantByHost } from '../../shared/middleware/tenant-resolver';
 import { BCRYPT_SALT_ROUNDS, ALL_INSTRUMENTS } from '@tradexlabel/shared';
 import { logger, isValidLei } from '../../shared/utils/index';
 import { refreshTenantOriginCache } from '../../shared/middleware/cors-tenant-origins';
+import { isValidAllowlist } from '../../shared/middleware/admin-ip-allowlist';
 
 /**
  * "https://www.AlphaFX.com/" -> "www.alphafx.com": the domain is matched
@@ -40,6 +41,11 @@ const CreateTenantSchema = z.object({
   // on create, so the brokerConfig row lands with the right colour/logo.
   primary_color: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'primary_color must be a hex colour like #FF640A').optional(),
   logo_url: z.string().url('logo_url must be a valid URL').optional().or(z.literal('')),
+  // CSV CIDRs allowed to reach the broker's back office; empty = any IP.
+  admin_ip_allowlist: z.string().optional().default('').refine(
+    (v) => isValidAllowlist(v),
+    { message: 'admin_ip_allowlist must be a comma-separated list of IPv4 CIDRs (e.g. 203.0.113.0/24,198.51.100.42)' },
+  ),
 });
 
 /** The branding fields a client may see. */
@@ -118,7 +124,7 @@ export async function tenantRoutes(fastify: FastifyInstance) {
       return reply.status(400).send({ error: `Validation failed: ${reasons}`, code: 'VALIDATION_ERROR', details: parsed.error.flatten() });
     }
 
-    const { slug, name, domain, execution_mode, admin_email, admin_password, admin_name, config, plan_id, trial, primary_color, logo_url } = parsed.data;
+    const { slug, name, domain, execution_mode, admin_email, admin_password, admin_name, config, plan_id, trial, primary_color, logo_url, admin_ip_allowlist } = parsed.data;
 
     // Check unique
     const existing = await prisma.tenant.findFirst({ where: { OR: [{ slug }, { domain }] } });
@@ -149,7 +155,7 @@ export async function tenantRoutes(fastify: FastifyInstance) {
     // first admin, branding row, instrument catalogue, plan) or not at all.
     // Before, a failure half-way left a tenant without admin or instruments.
     const result = await prisma.$transaction(async (tx) => {
-      const tenant = await tx.tenant.create({ data: { name, domain, slug, execution_mode, config: tenantConfig } });
+      const tenant = await tx.tenant.create({ data: { name, domain, slug, execution_mode, config: tenantConfig, admin_ip_allowlist: admin_ip_allowlist || '' } });
       // Phase 2a white-label: seed the primary domain in tenant_domains so
       // the host resolver and dynamic CORS match it without a second step.
       await tx.tenantDomain.create({
@@ -203,6 +209,7 @@ export async function tenantRoutes(fastify: FastifyInstance) {
       config?: string;
       is_active?: boolean;
       lei?: string;
+      admin_ip_allowlist?: string;
     };
 
     // Sprint 6.6: LEI must be ISO 17442-valid (or empty to clear).
@@ -210,6 +217,13 @@ export async function tenantRoutes(fastify: FastifyInstance) {
       return reply.status(400).send({
         error: 'LEI must be 20-char ISO 17442 with valid mod-97 checksum, or empty',
         code: 'INVALID_LEI',
+      });
+    }
+
+    if (body.admin_ip_allowlist !== undefined && !isValidAllowlist(body.admin_ip_allowlist)) {
+      return reply.status(400).send({
+        error: 'admin_ip_allowlist must be a comma-separated list of IPv4 CIDRs (e.g. 203.0.113.0/24,198.51.100.42)',
+        code: 'INVALID_IP_ALLOWLIST',
       });
     }
 
@@ -221,6 +235,7 @@ export async function tenantRoutes(fastify: FastifyInstance) {
         config: body.config,
         is_active: body.is_active,
         ...(body.lei !== undefined && { lei: body.lei }),
+        ...(body.admin_ip_allowlist !== undefined && { admin_ip_allowlist: body.admin_ip_allowlist }),
       },
     });
 

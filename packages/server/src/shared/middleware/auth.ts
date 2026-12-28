@@ -68,6 +68,15 @@ export function requireStaffRole(...roles: StaffRole[]) {
       }
       const mismatch = checkTenantMatch(decoded, request);
       if (mismatch) return reply.status(403).send({ error: mismatch, code: 'TENANT_MISMATCH' });
+      // White-label security (28/12/2026) — a leaked admin/seller password is
+      // useless when the holder cannot reach the back office from the broker's
+      // own network. Checked here so every post-auth admin + CRM route picks
+      // it up without having to opt in route by route. Loaded inline from
+      // Prisma; the admin surface sees nowhere near enough traffic for this
+      // to need a cache.
+      const { ipBlocked } = await import('./admin-ip-allowlist-check');
+      const blocked = await ipBlocked(request, decoded.tenantId);
+      if (blocked) return reply.status(403).send(blocked);
       request.userData = decoded;
     } catch {
       return reply.status(401).send({ error: 'Unauthorized', code: 'AUTH_REQUIRED' });

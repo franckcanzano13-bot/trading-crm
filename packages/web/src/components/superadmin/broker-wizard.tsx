@@ -60,7 +60,7 @@ export function BrokerWizard({ token, plans, onDone }: {
   onDone: () => void;
 }) {
   const [step, setStep] = useState<Step>(1);
-  const [broker, setBroker] = useState({ name: '', execution_mode: 'B_BOOK', plan_id: '', trial: true });
+  const [broker, setBroker] = useState({ name: '', execution_mode: 'B_BOOK', plan_id: '', trial: true, admin_ip_allowlist: '' });
   const [admin, setAdmin] = useState({ name: '', email: '', password: '' });
   const [brands, setBrands] = useState<Brand[]>([newBrand()]);
   const [creating, setCreating] = useState(false);
@@ -96,6 +96,7 @@ export function BrokerWizard({ token, plans, onDone }: {
           logo_url: brand.logo_url || undefined,
           plan_id: broker.plan_id || undefined,
           trial: broker.plan_id ? broker.trial : false,
+          admin_ip_allowlist: broker.admin_ip_allowlist.trim() || undefined,
         });
         const t = res?.data ?? res;
         created.push({ name: brand.name, domain: brand.domain, slug: brand.slug, tenant_id: t.id });
@@ -179,6 +180,19 @@ export function BrokerWizard({ token, plans, onDone }: {
                 )}
               </Field>
             )}
+
+            <Field label={tr('Admin/CRM IP allowlist (optional)')}>
+              <textarea
+                value={broker.admin_ip_allowlist}
+                onChange={e => setBroker({ ...broker, admin_ip_allowlist: e.target.value })}
+                rows={2}
+                placeholder="203.0.113.0/24, 198.51.100.42"
+                className={`${inputCls} font-mono text-xs`}
+              />
+              <p className="mt-1.5 text-[11px] leading-snug text-muted-foreground">
+                {tr('Comma-separated IPv4 addresses or CIDR ranges. Only these IPs can sign in as admin or commercial. Empty = no restriction. Traders are never affected.')}
+              </p>
+            </Field>
 
             <StepNav canNext={step1Valid} onNext={() => setStep(2)} />
           </div>

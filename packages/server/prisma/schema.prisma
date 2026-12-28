@@ -22,6 +22,10 @@ model Tenant {
   lei            String   @default("")
   config         String   @default("{}")
   is_active      Boolean  @default(true)
+  // White-label security (28/12/2026) — CIDRs allowed to reach the admin /
+  // CRM surface for this broker. Comma-separated; empty means no restriction
+  // (back-office accessible from any IP). Traders are never affected.
+  admin_ip_allowlist String @default("")
   created_at     DateTime @default(now())
   updated_at     DateTime @updatedAt
 

@@ -22,6 +22,7 @@ let inFlight: Promise<void> | null = null;
 
 async function reload(): Promise<void> {
   try {
+    // tenant-scope: loads every tenant's active domains to build the global CORS allowlist
     const rows = await prisma.tenantDomain.findMany({
       where: { status: 'active' },
       select: { domain: true },

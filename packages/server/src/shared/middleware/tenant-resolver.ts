@@ -44,6 +44,7 @@ export async function resolveTenantByHost(rawHost: string | undefined | null): P
   // domains is tenant_domains. We still fall back to tenant.domain for the
   // primary one, but a broker can add any number of extra domains that resolve
   // here without ever touching the Tenant row.
+  // tenant-scope: resolver maps an incoming host to its broker; globally unique domain lookup
   const byTenantDomain = await prisma.tenantDomain.findFirst({
     where: { domain: { in: [...candidates], mode: 'insensitive' }, status: 'active' },
     select: { tenant: { select: TENANT_SELECT } },

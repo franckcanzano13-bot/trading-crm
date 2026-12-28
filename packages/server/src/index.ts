@@ -18,6 +18,7 @@ import { teamRoutes } from './modules/team/routes';
 import { startNotificationBus } from './modules/notifications/bus';
 import Fastify from 'fastify';
 import cors from '@fastify/cors';
+import { isTenantOrigin } from './shared/middleware/cors-tenant-origins';
 import helmet from '@fastify/helmet';
 import jwt from '@fastify/jwt';
 import rateLimit from '@fastify/rate-limit';
@@ -106,6 +107,10 @@ async function buildServer() {
       : (origin, cb) => {
           if (!origin) return cb(null, true); // server-to-server
           if (corsOrigins.includes(origin)) return cb(null, true);
+          // Phase 2a white-label: a broker's custom domain is also allowed,
+          // without an env-var round-trip. isTenantOrigin uses a 60s in-memory
+          // cache, so this is still effectively synchronous.
+          if (isTenantOrigin(origin)) return cb(null, true);
           return cb(new Error(`CORS: origin '${origin}' not allowed`), false);
         },
     credentials: true,

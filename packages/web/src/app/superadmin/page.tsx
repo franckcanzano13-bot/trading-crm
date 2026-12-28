@@ -7,6 +7,7 @@ import { useConsoleSession } from '@/hooks/use-console-session';
 import { tr } from '@/lib/tr';
 import { useClientLanguage, LanguageSwitch } from '@/stores/language-store';
 import { BrokerWizard } from '@/components/superadmin/broker-wizard';
+import { TenantDomainsModal } from '@/components/superadmin/tenant-domains-modal';
 
 export default function SuperAdminPage() {
   useClientLanguage(); // EN / FR toggle, applied to tr() for this render
@@ -37,6 +38,8 @@ export default function SuperAdminPage() {
   const [deleteTarget, setDeleteTarget] = useState<any>(null);
   const [deleteConfirm, setDeleteConfirm] = useState('');
   const [deletingTenant, setDeletingTenant] = useState(false);
+  // Phase 2a — which broker has its Domains modal open.
+  const [domainsTarget, setDomainsTarget] = useState<any>(null);
   const [analytics, setAnalytics] = useState<any[]>([]);
   const [plans, setPlans] = useState<any[]>([]);
   const [invoices, setInvoices] = useState<any[]>([]);
@@ -425,6 +428,16 @@ export default function SuperAdminPage() {
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={copiedId === t.id ? 'M5 13l4 4L19 7' : 'M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z'} />
                               </svg>
                               {copiedId === t.id ? tr('Copied') : tr('Copy ID')}
+                            </button>
+                            <button
+                              onClick={() => setDomainsTarget(t)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-secondary/50 text-muted-foreground hover:bg-secondary hover:text-foreground transition-all"
+                              title={tr('Manage domains')}
+                            >
+                              <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 11-18 0 9 9 0 0118 0zM3.6 9h16.8M3.6 15h16.8M11.5 3a17 17 0 000 18M12.5 3a17 17 0 010 18" />
+                              </svg>
+                              {tr('Domains')}
                             </button>
                             <button
                               onClick={() => { setDeleteTarget(t); setDeleteConfirm(''); }}
@@ -1052,6 +1065,13 @@ export default function SuperAdminPage() {
           )}
         </div>
       </main>
+
+      {/* ============== TENANT DOMAINS MODAL (phase 2a) ============== */}
+      <TenantDomainsModal
+        token={token}
+        tenant={domainsTarget}
+        onClose={() => setDomainsTarget(null)}
+      />
 
       {/* ============== HARD DELETE CONFIRMATION MODAL ============== */}
       {deleteTarget && (

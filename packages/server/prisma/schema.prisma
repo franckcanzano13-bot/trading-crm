@@ -25,9 +25,33 @@ model Tenant {
   created_at     DateTime @default(now())
   updated_at     DateTime @updatedAt
 
-  admins TenantAdmin[]
+  admins  TenantAdmin[]
+  domains TenantDomain[]
 
   @@map("tenants")
+}
+
+// Phase 2a white-label (28/12/2026) — a broker can serve its platform on any
+// number of its own domains. `Tenant.domain` stays as the primary domain for
+// backward compatibility; TenantDomain is the authoritative list used by the
+// host→tenant resolver and the dynamic CORS allowlist. Lower-cased at write.
+model TenantDomain {
+  id               String   @id @default(uuid())
+  tenant_id        String
+  // "brokerxyz.com" / "www.brokerxyz.com", lower-cased, no scheme, no path.
+  domain           String   @unique
+  is_primary       Boolean  @default(false)
+  // pending: awaiting DNS; verifying: DNS OK, Traefik provisioning cert;
+  // active: cert issued and routing live; disabled: operator turned it off.
+  status           String   @default("pending")
+  dns_verified_at  DateTime?
+  created_at       DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenant_id], references: [id], onDelete: Cascade)
+
+  @@index([tenant_id])
+  @@index([status])
+  @@map("tenant_domains")
 }
 
 model TenantAdmin {

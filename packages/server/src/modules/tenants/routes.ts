@@ -194,6 +194,51 @@ export async function tenantRoutes(fastify: FastifyInstance) {
     return reply.send({ data: brokers });
   });
 
+  // Edit broker-level fields: name, admin_domain, admin_ip_allowlist.
+  // Changing admin_domain re-routes every admin-login hit; the server will
+  // resolve the new host on the next call.
+  const UpdateBrokerSchema = z.object({
+    name: z.string().trim().min(1, 'Broker name is required').optional(),
+    admin_domain: z.string().transform(normalizeDomain)
+      .pipe(z.string().regex(/^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/, 'admin_domain must be a host name such as crm.alphafx.com (no https://, no path)'))
+      .optional(),
+    admin_ip_allowlist: z.string().optional().refine(
+      (v) => v === undefined || isValidAllowlist(v),
+      { message: 'admin_ip_allowlist must be a comma-separated list of IPv4 CIDRs' },
+    ),
+  });
+
+  fastify.patch<{ Params: { id: string } }>('/api/v1/super/brokers/:id', {
+    preHandler: [requireSuperAdmin],
+  }, async (request, reply) => {
+    const { id } = request.params;
+    const parsed = UpdateBrokerSchema.safeParse(request.body);
+    if (!parsed.success) {
+      return reply.status(400).send({ error: parsed.error.issues.map(i => i.message).join(' · '), code: 'VALIDATION_ERROR' });
+    }
+    const existing = await prisma.broker.findUnique({ where: { id }, select: { id: true } });
+    if (!existing) return reply.status(404).send({ error: 'Broker not found', code: 'BROKER_NOT_FOUND' });
+
+    if (parsed.data.admin_domain) {
+      const clash = await prisma.broker.findFirst({
+        where: { admin_domain: parsed.data.admin_domain, NOT: { id } },
+        select: { id: true },
+      });
+      if (clash) return reply.status(409).send({ error: 'admin_domain already attached to another broker', code: 'ADMIN_DOMAIN_EXISTS' });
+    }
+
+    const broker = await prisma.broker.update({
+      where: { id },
+      data: {
+        ...(parsed.data.name !== undefined && { name: parsed.data.name }),
+        ...(parsed.data.admin_domain !== undefined && { admin_domain: parsed.data.admin_domain }),
+        ...(parsed.data.admin_ip_allowlist !== undefined && { admin_ip_allowlist: parsed.data.admin_ip_allowlist }),
+      },
+    });
+    await auditLog(request, 'UPDATE_BROKER', `broker:${id}`, { changes: parsed.data });
+    return reply.send({ data: broker });
+  });
+
   // List tenants (superadmin)
   fastify.get('/api/v1/super/tenants', {
     preHandler: [requireSuperAdmin],
@@ -201,7 +246,7 @@ export async function tenantRoutes(fastify: FastifyInstance) {
     const tenants = await prisma.tenant.findMany({
       include: {
         admins: { select: { id: true, email: true, name: true, role: true } },
-        broker: { select: { id: true, name: true, slug: true } },
+        broker: { select: { id: true, name: true, slug: true, admin_domain: true, admin_ip_allowlist: true } },
       },
       orderBy: { created_at: 'desc' },
     });
@@ -318,6 +363,10 @@ export async function tenantRoutes(fastify: FastifyInstance) {
       is_active?: boolean;
       lei?: string;
       admin_ip_allowlist?: string;
+      // Brand-level branding lives in brokerConfig, not the tenant row itself.
+      // Accepting them here means the UI can edit a brand in one call.
+      primary_color?: string;
+      logo_url?: string;
     };
 
     // Sprint 6.6: LEI must be ISO 17442-valid (or empty to clear).
@@ -335,16 +384,44 @@ export async function tenantRoutes(fastify: FastifyInstance) {
       });
     }
 
-    const tenant = await prisma.tenant.update({
-      where: { id },
-      data: {
-        name: body.name,
-        execution_mode: body.execution_mode,
-        config: body.config,
-        is_active: body.is_active,
-        ...(body.lei !== undefined && { lei: body.lei }),
-        ...(body.admin_ip_allowlist !== undefined && { admin_ip_allowlist: body.admin_ip_allowlist }),
-      },
+    if (body.primary_color !== undefined && body.primary_color !== '' && !/^#[0-9a-fA-F]{6}$/.test(body.primary_color)) {
+      return reply.status(400).send({ error: 'primary_color must be a hex colour like #FF640A', code: 'INVALID_PRIMARY_COLOR' });
+    }
+    if (body.logo_url !== undefined && body.logo_url !== '') {
+      try { new URL(body.logo_url); } catch { return reply.status(400).send({ error: 'logo_url must be a valid URL', code: 'INVALID_LOGO_URL' }); }
+    }
+
+    const tenant = await prisma.$transaction(async (tx) => {
+      const t = await tx.tenant.update({
+        where: { id },
+        data: {
+          name: body.name,
+          execution_mode: body.execution_mode,
+          config: body.config,
+          is_active: body.is_active,
+          ...(body.lei !== undefined && { lei: body.lei }),
+          ...(body.admin_ip_allowlist !== undefined && { admin_ip_allowlist: body.admin_ip_allowlist }),
+        },
+      });
+      if (body.primary_color !== undefined || body.logo_url !== undefined || body.name !== undefined) {
+        const brandingData: { primary_color?: string; logo_url?: string; company_name?: string } = {};
+        if (body.primary_color !== undefined) brandingData.primary_color = body.primary_color;
+        if (body.logo_url !== undefined) brandingData.logo_url = body.logo_url;
+        if (body.name !== undefined) brandingData.company_name = body.name;
+        if (Object.keys(brandingData).length > 0) {
+          await tx.brokerConfig.upsert({
+            where: { tenant_id: id },
+            update: brandingData,
+            create: {
+              tenant_id: id,
+              company_name: brandingData.company_name ?? t.name,
+              primary_color: brandingData.primary_color ?? '#FF640A',
+              logo_url: brandingData.logo_url ?? '',
+            },
+          });
+        }
+      }
+      return t;
     });
 
     await auditLog(request, 'UPDATE_TENANT', `tenant:${id}`, { changes: body });

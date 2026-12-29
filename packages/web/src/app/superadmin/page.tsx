@@ -183,7 +183,12 @@ export default function SuperAdminPage() {
           decoding="async"
             className="absolute inset-0 h-full w-full object-cover"
           />
-          <div className="absolute inset-0 bg-gradient-to-br from-stone-950/92 via-stone-950/82 to-stone-900/70" />
+          {/* Two-layer overlay so the hero photo stays visible up top while
+              the text block below sits on a near-opaque base. 29/12/2026 —
+              the single diagonal gradient left the headline white-on-bright
+              and hard to read. */}
+          <div className="absolute inset-0 bg-stone-950/55" />
+          <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-stone-950 via-stone-950/95 to-transparent" />
           <div className="relative z-10 flex w-full flex-col justify-between p-10 text-stone-50">
             <div>
               <div className="flex items-center gap-3">
@@ -199,13 +204,13 @@ export default function SuperAdminPage() {
                 </div>
               </div>
             </div>
-            <div className="space-y-5">
-              <h2 className="font-serif text-4xl leading-[1.05] tracking-tight xl:text-5xl">
+            <div className="space-y-5 drop-shadow-[0_2px_8px_rgba(0,0,0,0.6)]">
+              <h2 className="font-serif text-4xl leading-[1.05] tracking-tight text-white xl:text-5xl">
                 {tr('Platform')}
                 <br />
                 <span className="italic text-orange-400">{tr('Control Center')}</span>.
               </h2>
-              <p className="max-w-sm text-sm leading-relaxed text-stone-300">
+              <p className="max-w-sm text-sm leading-relaxed text-stone-200">
                 {tr('Manage brokers, monitor system health, and configure the entire platform from a single dashboard.')}
               </p>
             </div>

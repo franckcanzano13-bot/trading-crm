@@ -300,6 +300,21 @@ function CRMPageInner() {
 
   const handleLogin = (t: string, tid: string, a: any) => { setToken(t); setTenantId(tid); setAdmin(a); };
   const handleLogout = () => { localStorage.removeItem('crm_session'); setToken(''); };
+  // Brand switcher (#155 follow-up): persist the new brand id in the saved
+  // session and reload so every loader starts from a clean slate — brand A's
+  // leads must not briefly bleed into brand B's console.
+  const handleBrandSwitch = (brandId: string) => {
+    if (brandId === tenantIdRef.current) return;
+    try {
+      const raw = localStorage.getItem('crm_session');
+      if (raw) {
+        const s = JSON.parse(raw);
+        s.tenantId = brandId;
+        localStorage.setItem('crm_session', JSON.stringify(s));
+      }
+    } catch { /* corrupted session will be cleared on next login */ }
+    window.location.reload();
+  };
 
   if (!token) return <LoginPanel onLogin={handleLogin} />;
 
@@ -421,6 +436,7 @@ function CRMPageInner() {
             setShowNotifications={setShowNotifications}
             setSelectedLead={setSelectedLead}
             T={T}
+            onBrandSwitch={handleBrandSwitch}
           />
 
           {/* Content */}

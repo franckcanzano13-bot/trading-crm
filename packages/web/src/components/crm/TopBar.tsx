@@ -3,6 +3,7 @@ import { tr } from '@/lib/tr';
 import { crmApi } from '@/lib/api';
 import type { Lead } from './types';
 import { ago } from './helpers';
+import { BrandSwitcher } from './BrandSwitcher';
 
 /** Page titles, translated with tr() (lib/crm-fr.ts). */
 const TAB_TITLES: Record<string, string> = {
@@ -14,6 +15,7 @@ export function TopBar({
   tab, department, setMobileMenu, token, tenantId,
   notifications, unreadCount, setUnreadCount,
   showNotifications, setShowNotifications, setSelectedLead, T,
+  onBrandSwitch,
 }: {
   tab: string;
   department: 'ALL' | 'SELLER' | 'RETENTION';
@@ -27,6 +29,7 @@ export function TopBar({
   setShowNotifications: (b: boolean) => void;
   setSelectedLead: (l: Lead | null) => void;
   T: (key: string) => string;
+  onBrandSwitch?: (brandId: string) => void;
 }) {
   return (
     <div className="sticky top-0 z-20 bg-background/80 backdrop-blur-lg border-b border-border px-4 lg:px-6 py-3 flex items-center justify-between">
@@ -37,6 +40,10 @@ export function TopBar({
         <h2 className="font-serif text-xl tracking-tight">{tr(TAB_TITLES[tab] ?? tab)}</h2>
       </div>
       <div className="flex items-center gap-3">
+        {/* Brand switcher — only rendered for multi-brand brokers (#155 follow-up) */}
+        {onBrandSwitch && token && tenantId && (
+          <BrandSwitcher token={token} tenantId={tenantId} onSelect={onBrandSwitch} />
+        )}
         {/* Notification bell */}
         <div className="relative">
           <button onClick={() => { setShowNotifications(!showNotifications); if (!showNotifications && unreadCount > 0) crmApi.markNotificationsRead(token, tenantId).then(() => setUnreadCount(0)).catch(() => {}); }}

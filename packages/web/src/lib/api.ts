@@ -351,6 +351,15 @@ export const superAdminApi = {
   }) =>
     apiFetch<{ id: string; name: string; slug: string; admin_domain: string }>('/api/v1/super/brokers', { method: 'POST', body: JSON.stringify(data), token }),
 
+  updateBroker: (token: string, id: string, data: {
+    name?: string;
+    admin_domain?: string;
+    admin_ip_allowlist?: string;
+  }) =>
+    apiFetch<{ id: string; name: string; slug: string; admin_domain: string; admin_ip_allowlist: string }>(
+      `/api/v1/super/brokers/${id}`, { method: 'PATCH', body: JSON.stringify(data), token },
+    ),
+
   updateTenant: (token: string, id: string, data: any) =>
     apiFetch(`/api/v1/super/tenants/${id}`, { method: 'PATCH', body: JSON.stringify(data), token }),
 

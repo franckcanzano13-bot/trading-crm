@@ -8,6 +8,7 @@ import { tr } from '@/lib/tr';
 import { useClientLanguage, LanguageSwitch } from '@/stores/language-store';
 import { BrokerWizard } from '@/components/superadmin/broker-wizard';
 import { TenantDomainsModal } from '@/components/superadmin/tenant-domains-modal';
+import { EditBrokerModal, AddBrandModal, EditBrandModal, type BrokerForEdit, type BrandForEdit } from '@/components/superadmin/broker-brand-editor';
 
 export default function SuperAdminPage() {
   useClientLanguage(); // EN / FR toggle, applied to tr() for this render
@@ -40,6 +41,10 @@ export default function SuperAdminPage() {
   const [deletingTenant, setDeletingTenant] = useState(false);
   // Phase 2a — which broker has its Domains modal open.
   const [domainsTarget, setDomainsTarget] = useState<any>(null);
+  // 29/12/2026 — post-creation editors.
+  const [editBrokerTarget, setEditBrokerTarget] = useState<BrokerForEdit | null>(null);
+  const [addBrandTarget, setAddBrandTarget] = useState<{ id: string; name: string } | null>(null);
+  const [editBrandTarget, setEditBrandTarget] = useState<BrandForEdit | null>(null);
   const [analytics, setAnalytics] = useState<any[]>([]);
   const [plans, setPlans] = useState<any[]>([]);
   const [invoices, setInvoices] = useState<any[]>([]);
@@ -178,7 +183,12 @@ export default function SuperAdminPage() {
           decoding="async"
             className="absolute inset-0 h-full w-full object-cover"
           />
-          <div className="absolute inset-0 bg-gradient-to-br from-stone-950/92 via-stone-950/82 to-stone-900/70" />
+          {/* Two-layer overlay so the hero photo stays visible up top while
+              the text block below sits on a near-opaque base. 29/12/2026 —
+              the single diagonal gradient left the headline white-on-bright
+              and hard to read. */}
+          <div className="absolute inset-0 bg-stone-950/55" />
+          <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-stone-950 via-stone-950/95 to-transparent" />
           <div className="relative z-10 flex w-full flex-col justify-between p-10 text-stone-50">
             <div>
               <div className="flex items-center gap-3">
@@ -194,13 +204,13 @@ export default function SuperAdminPage() {
                 </div>
               </div>
             </div>
-            <div className="space-y-5">
-              <h2 className="font-serif text-4xl leading-[1.05] tracking-tight xl:text-5xl">
+            <div className="space-y-5 drop-shadow-[0_2px_8px_rgba(0,0,0,0.6)]">
+              <h2 className="font-serif text-4xl leading-[1.05] tracking-tight text-white xl:text-5xl">
                 {tr('Platform')}
                 <br />
                 <span className="italic text-orange-400">{tr('Control Center')}</span>.
               </h2>
-              <p className="max-w-sm text-sm leading-relaxed text-stone-300">
+              <p className="max-w-sm text-sm leading-relaxed text-stone-200">
                 {tr('Manage brokers, monitor system health, and configure the entire platform from a single dashboard.')}
               </p>
             </div>
@@ -393,10 +403,39 @@ export default function SuperAdminPage() {
                       const out: React.ReactNode[] = [];
                       for (const [key, g] of Array.from(groups.entries())) {
                         if (g.rows.length > 1 || g.rows[0]?.broker) {
+                          const brokerInfo = g.rows[0]?.broker;
                           out.push(
                             <tr key={`hdr_${key}`} className="bg-orange-500/5">
-                              <td colSpan={7} className="px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-orange-600">
-                                {g.label} <span className="ml-2 text-muted-foreground/80 tracking-normal normal-case">· {g.rows.length} {tr(g.rows.length === 1 ? 'brand' : 'brands')}</span>
+                              <td colSpan={7} className="px-4 py-2">
+                                <div className="flex items-center justify-between gap-3">
+                                  <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-orange-600">
+                                    {g.label} <span className="ml-2 text-muted-foreground/80 tracking-normal normal-case">· {g.rows.length} {tr(g.rows.length === 1 ? 'brand' : 'brands')}</span>
+                                  </div>
+                                  {brokerInfo && (
+                                    <div className="flex items-center gap-1.5">
+                                      <button
+                                        onClick={() => setEditBrokerTarget(brokerInfo)}
+                                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-secondary/50 text-muted-foreground hover:bg-secondary hover:text-foreground transition-all"
+                                        title={tr('Edit broker')}
+                                      >
+                                        <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                                        </svg>
+                                        {tr('Edit broker')}
+                                      </button>
+                                      <button
+                                        onClick={() => setAddBrandTarget(brokerInfo)}
+                                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-orange-500/15 text-orange-600 hover:bg-orange-500/25 transition-all"
+                                        title={tr('Add brand')}
+                                      >
+                                        <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                                        </svg>
+                                        {tr('Add brand')}
+                                      </button>
+                                    </div>
+                                  )}
+                                </div>
                               </td>
                             </tr>,
                           );
@@ -462,6 +501,16 @@ export default function SuperAdminPage() {
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 11-18 0 9 9 0 0118 0zM3.6 9h16.8M3.6 15h16.8M11.5 3a17 17 0 000 18M12.5 3a17 17 0 010 18" />
                               </svg>
                               {tr('Domains')}
+                            </button>
+                            <button
+                              onClick={() => setEditBrandTarget(t)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-secondary/50 text-muted-foreground hover:bg-secondary hover:text-foreground transition-all"
+                              title={tr('Edit brand')}
+                            >
+                              <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                              </svg>
+                              {tr('Edit')}
                             </button>
                             <button
                               onClick={() => { setDeleteTarget(t); setDeleteConfirm(''); }}
@@ -1098,6 +1147,38 @@ export default function SuperAdminPage() {
         token={token}
         tenant={domainsTarget}
         onClose={() => setDomainsTarget(null)}
+      />
+
+      {/* ============== POST-CREATION EDITORS (29/12/2026) ============== */}
+      <EditBrokerModal
+        token={token}
+        broker={editBrokerTarget}
+        onClose={() => setEditBrokerTarget(null)}
+        onSaved={() => {
+          refreshData();
+          setSuccess(tr('Broker updated'));
+          setTimeout(() => setSuccess(''), 3000);
+        }}
+      />
+      <AddBrandModal
+        token={token}
+        broker={addBrandTarget}
+        onClose={() => setAddBrandTarget(null)}
+        onCreated={(b) => {
+          refreshData();
+          setSuccess(tr('Brand "{name}" created', { name: b.name }));
+          setTimeout(() => setSuccess(''), 3000);
+        }}
+      />
+      <EditBrandModal
+        token={token}
+        brand={editBrandTarget}
+        onClose={() => setEditBrandTarget(null)}
+        onSaved={() => {
+          refreshData();
+          setSuccess(tr('Brand updated'));
+          setTimeout(() => setSuccess(''), 3000);
+        }}
       />
 
       {/* ============== HARD DELETE CONFIRMATION MODAL ============== */}

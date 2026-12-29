@@ -15,7 +15,7 @@
  * keys it on target.id, so the inner useState initialisers run on every
  * open — no useEffect prefill, no setState-in-effect warnings.
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { tr } from '@/lib/tr';
 import { superAdminApi } from '@/lib/api';
 
@@ -381,6 +381,198 @@ function EditBrandForm({
           <button onClick={onClose} disabled={saving} className="flex-1 px-4 py-2 rounded-lg border border-border text-sm text-foreground hover:bg-secondary/50 transition disabled:opacity-50">{tr('Cancel')}</button>
           <button onClick={handleSave} disabled={saving} className="flex-1 px-4 py-2 rounded-lg bg-orange-600 text-white text-sm font-medium hover:bg-orange-700 transition disabled:opacity-40">
             {saving ? tr('Saving\u2026') : tr('Save')}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// Manage broker admins (emergency recovery) — follow-up to #155
+// ─────────────────────────────────────────────────────────────────────────
+//
+// Lists the broker's admins and lets a superadmin seat a replacement admin
+// when the broker's own admins are locked out. The broker's own team UI
+// (admin console) stays the primary path for staff management: only role
+// 'admin' is created here, no seller/retention provisioning.
+
+type BrokerAdminRow = {
+  id: string; email: string; name: string; role: string;
+  is_active: boolean; totp_enabled: boolean; created_at: string;
+};
+
+export function ManageBrokerAdminsModal({
+  token, broker, onClose,
+}: {
+  token: string;
+  broker: { id: string; name: string } | null;
+  onClose: () => void;
+}) {
+  if (!broker) return null;
+  return <ManageBrokerAdminsPanel key={broker.id} token={token} broker={broker} onClose={onClose} />;
+}
+
+function ManageBrokerAdminsPanel({
+  token, broker, onClose,
+}: {
+  token: string;
+  broker: { id: string; name: string };
+  onClose: () => void;
+}) {
+  const [admins, setAdmins] = useState<BrokerAdminRow[] | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [showAdd, setShowAdd] = useState(false);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [name, setName] = useState('');
+  const [adding, setAdding] = useState(false);
+  const [addError, setAddError] = useState('');
+
+  // Load on mount and after every successful add. Guarded with a cancelled
+  // flag so a quick close + reopen does not race its own setStates.
+  const [reloadKey, setReloadKey] = useState(0);
+  useEffect(() => {
+    let cancelled = false;
+    superAdminApi.listBrokerAdmins(token, broker.id).then(
+      (rows) => {
+        if (cancelled) return;
+        setAdmins(rows);
+        setLoadError('');
+        setLoading(false);
+      },
+      (e: unknown) => {
+        if (cancelled) return;
+        setLoadError(errMsg(e, tr('Failed to load admins')));
+        setLoading(false);
+      },
+    );
+    return () => { cancelled = true; };
+  }, [token, broker.id, reloadKey]);
+
+  const handleAdd = async () => {
+    if (!email.trim() || !password.trim() || !name.trim()) {
+      setAddError(tr('Name, email and password are required'));
+      return;
+    }
+    if (password.length < 8) {
+      setAddError(tr('Password must be at least 8 characters'));
+      return;
+    }
+    setAdding(true);
+    setAddError('');
+    try {
+      await superAdminApi.createBrokerAdmin(token, broker.id, {
+        email: email.trim(), password, name: name.trim(),
+      });
+      setEmail('');
+      setPassword('');
+      setName('');
+      setShowAdd(false);
+      setReloadKey((k) => k + 1);
+    } catch (e: unknown) {
+      setAddError(errMsg(e, tr('Failed to add admin')));
+    } finally {
+      setAdding(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4" onClick={() => !adding && onClose()}>
+      <div className="bg-card border border-border rounded-xl shadow-2xl max-w-2xl w-full p-6" onClick={(e) => e.stopPropagation()}>
+        <h3 className="text-lg font-semibold text-foreground mb-1">{tr('Broker admins')}</h3>
+        <p className="text-xs text-muted-foreground mb-4">
+          {broker.name} · {tr('Use this only for emergency recovery when the broker\u2019s own admins are locked out. The broker manages their own team from their admin console.')}
+        </p>
+
+        {loadError && <div className="mb-3 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-500">{loadError}</div>}
+
+        {loading && (
+          <div className="py-8 text-center text-sm text-muted-foreground">{tr('Loading\u2026')}</div>
+        )}
+
+        {!loading && admins !== null && (
+          <div className="border border-border rounded-lg overflow-hidden mb-4">
+            <table className="w-full text-sm">
+              <thead className="bg-secondary/40 text-[11px] text-muted-foreground uppercase tracking-wide">
+                <tr>
+                  <th className="px-3 py-2 text-left font-medium">{tr('Name')}</th>
+                  <th className="px-3 py-2 text-left font-medium">{tr('Email')}</th>
+                  <th className="px-3 py-2 text-left font-medium">{tr('Role')}</th>
+                  <th className="px-3 py-2 text-center font-medium">{tr('Active')}</th>
+                  <th className="px-3 py-2 text-center font-medium">{tr('2FA')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {admins.length === 0 ? (
+                  <tr><td colSpan={5} className="px-3 py-6 text-center text-muted-foreground text-xs">{tr('No admins on this broker')}</td></tr>
+                ) : admins.map((a) => (
+                  <tr key={a.id} className="border-t border-border">
+                    <td className="px-3 py-2 text-foreground">{a.name}</td>
+                    <td className="px-3 py-2 font-mono text-xs text-foreground">{a.email}</td>
+                    <td className="px-3 py-2 text-foreground"><code className="bg-secondary/60 px-1.5 py-0.5 rounded text-[11px]">{a.role}</code></td>
+                    <td className="px-3 py-2 text-center">
+                      <span className={`inline-block w-2 h-2 rounded-full ${a.is_active ? 'bg-green-500' : 'bg-red-500'}`} />
+                    </td>
+                    <td className="px-3 py-2 text-center">
+                      <span className={`inline-block w-2 h-2 rounded-full ${a.totp_enabled ? 'bg-green-500' : 'bg-muted-foreground/40'}`} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {!showAdd ? (
+          <button onClick={() => setShowAdd(true)} className="w-full px-4 py-2 rounded-lg border border-dashed border-orange-500/60 text-sm text-orange-600 hover:bg-orange-500/5 transition">
+            + {tr('Add emergency admin')}
+          </button>
+        ) : (
+          <div className="border border-border rounded-lg p-4 bg-secondary/20 space-y-3">
+            <h4 className="text-sm font-semibold text-foreground">{tr('New admin')}</h4>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-muted-foreground mb-1">{tr('Name')}</label>
+                <input type="text" value={name} onChange={(e) => setName(e.target.value)} disabled={adding}
+                  className="w-full bg-background border border-border rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:border-orange-500 disabled:opacity-50" />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-muted-foreground mb-1">{tr('Email')}</label>
+                <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} disabled={adding}
+                  autoComplete="off"
+                  className="w-full bg-background border border-border rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:border-orange-500 disabled:opacity-50 font-mono" />
+              </div>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-muted-foreground mb-1">{tr('Temporary password')}</label>
+              <input type="text" value={password} onChange={(e) => setPassword(e.target.value)} disabled={adding}
+                autoComplete="new-password"
+                placeholder={tr('At least 8 characters')}
+                className="w-full bg-background border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:border-orange-500 disabled:opacity-50 font-mono" />
+              <p className="text-[10px] text-muted-foreground mt-1">{tr('Shown as plain text so you can hand it to the broker; the admin should rotate it on first login.')}</p>
+            </div>
+
+            {addError && <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-500">{addError}</div>}
+
+            <div className="flex gap-2">
+              <button onClick={() => { setShowAdd(false); setAddError(''); }} disabled={adding}
+                className="flex-1 px-4 py-2 rounded-lg border border-border text-sm text-foreground hover:bg-secondary/50 transition disabled:opacity-50">
+                {tr('Cancel')}
+              </button>
+              <button onClick={handleAdd} disabled={adding}
+                className="flex-1 px-4 py-2 rounded-lg bg-orange-600 text-white text-sm font-medium hover:bg-orange-700 transition disabled:opacity-40">
+                {adding ? tr('Adding\u2026') : tr('Add admin')}
+              </button>
+            </div>
+          </div>
+        )}
+
+        <div className="mt-4 flex justify-end">
+          <button onClick={onClose} disabled={adding}
+            className="px-4 py-2 rounded-lg border border-border text-sm text-foreground hover:bg-secondary/50 transition disabled:opacity-50">
+            {tr('Close')}
           </button>
         </div>
       </div>

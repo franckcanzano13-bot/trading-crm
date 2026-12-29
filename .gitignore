@@ -22,3 +22,8 @@ FIXES_NOTES.md
 # Playwright HTML report (CI uploads it as an artifact)
 playwright-report/
 .gstack/
+
+# Simulation suite scratch state (scripts/simulations/) — holds real prod tenant
+# UUIDs and freshly minted brand admin / trader passwords for the current run.
+# Never commit; regenerate by re-running scenario 00.
+scripts/simulations/state.json

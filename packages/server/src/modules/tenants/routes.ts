@@ -607,6 +607,61 @@ export async function tenantRoutes(fastify: FastifyInstance) {
     return reply.send({ data: { admin_id: admin.id, email: admin.email, totp_enabled: false, was_enabled: wasEnabled } });
   });
 
+  // Follow-up to #155 (29/12/2026) — emergency admin recovery path.
+  // The broker's own team UI (POST /admin/team) is the primary way to add
+  // staff; this endpoint exists so support can seat a replacement admin on a
+  // broker whose own admins are locked out (forgot password, 2FA lost, role
+  // demoted by mistake). Scoped to role=admin: superadmin does not provision
+  // seller or retention accounts, that is the broker's own operation.
+  fastify.get<{ Params: { brokerId: string } }>('/api/v1/super/brokers/:brokerId/admins', {
+    preHandler: [requireSuperAdmin],
+  }, async (request, reply) => {
+    const { brokerId } = request.params;
+    const broker = await prisma.broker.findUnique({ where: { id: brokerId }, select: { id: true } });
+    if (!broker) return reply.status(404).send({ error: 'Broker not found', code: 'BROKER_NOT_FOUND' });
+    const admins = await prisma.brokerAdmin.findMany({
+      where: { broker_id: brokerId },
+      select: {
+        id: true, email: true, name: true, role: true, is_active: true,
+        totp_enabled: true, created_at: true,
+      },
+      orderBy: [{ is_active: 'desc' }, { created_at: 'asc' }],
+    });
+    return reply.send({ data: admins });
+  });
+
+  const CreateBrokerAdminSchema = z.object({
+    email: z.string().trim().toLowerCase().email('Admin email is not a valid email address'),
+    password: z.string().min(8, 'Admin password must be at least 8 characters'),
+    name: z.string().trim().min(1, 'Admin name is required').max(100),
+  });
+
+  fastify.post<{ Params: { brokerId: string } }>('/api/v1/super/brokers/:brokerId/admins', {
+    preHandler: [requireSuperAdmin],
+  }, async (request, reply) => {
+    const { brokerId } = request.params;
+    const parsed = CreateBrokerAdminSchema.safeParse(request.body);
+    if (!parsed.success) {
+      return reply.status(400).send({ error: parsed.error.issues.map(i => i.message).join(' · '), code: 'VALIDATION_ERROR' });
+    }
+    const { email, password, name } = parsed.data;
+
+    const broker = await prisma.broker.findUnique({ where: { id: brokerId }, select: { id: true } });
+    if (!broker) return reply.status(404).send({ error: 'Broker not found', code: 'BROKER_NOT_FOUND' });
+
+    const clash = await prisma.brokerAdmin.findFirst({ where: { broker_id: brokerId, email }, select: { id: true } });
+    if (clash) return reply.status(409).send({ error: 'This email is already used by an admin of this broker', code: 'ADMIN_EXISTS' });
+
+    const passwordHash = await bcrypt.hash(password, BCRYPT_SALT_ROUNDS);
+    const admin = await prisma.brokerAdmin.create({
+      data: { broker_id: brokerId, email, password_hash: passwordHash, name, role: 'admin' },
+      select: { id: true, email: true, name: true, role: true, is_active: true, totp_enabled: true, created_at: true },
+    });
+    await auditLog(request, 'CREATE_BROKER_ADMIN', `broker_admin:${admin.id}`, { broker_id: brokerId, email, name });
+    logger.warn({ brokerId, adminId: admin.id, by: request.userData?.sub }, '[super] emergency broker admin created');
+    return reply.status(201).send({ data: admin });
+  });
+
   // Monitoring (superadmin)
   fastify.get('/api/v1/super/monitoring', {
     preHandler: [requireSuperAdmin],

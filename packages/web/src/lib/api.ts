@@ -360,6 +360,25 @@ export const superAdminApi = {
       `/api/v1/super/brokers/${id}`, { method: 'PATCH', body: JSON.stringify(data), token },
     ),
 
+  // Follow-up to #155 — emergency admin recovery. List + add admins of a
+  // broker from the superadmin console, so support can seat a replacement
+  // admin when the broker's own admins are locked out.
+  listBrokerAdmins: (token: string, brokerId: string) =>
+    apiFetch<Array<{
+      id: string; email: string; name: string; role: string;
+      is_active: boolean; totp_enabled: boolean; created_at: string;
+    }>>(`/api/v1/super/brokers/${brokerId}/admins`, { token }),
+
+  createBrokerAdmin: (token: string, brokerId: string, data: {
+    email: string; password: string; name: string;
+  }) =>
+    apiFetch<{
+      id: string; email: string; name: string; role: string;
+      is_active: boolean; totp_enabled: boolean; created_at: string;
+    }>(`/api/v1/super/brokers/${brokerId}/admins`, {
+      method: 'POST', body: JSON.stringify(data), token,
+    }),
+
   updateTenant: (token: string, id: string, data: any) =>
     apiFetch(`/api/v1/super/tenants/${id}`, { method: 'PATCH', body: JSON.stringify(data), token }),
 

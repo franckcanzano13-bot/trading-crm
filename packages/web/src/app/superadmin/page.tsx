@@ -8,7 +8,7 @@ import { tr } from '@/lib/tr';
 import { useClientLanguage, LanguageSwitch } from '@/stores/language-store';
 import { BrokerWizard } from '@/components/superadmin/broker-wizard';
 import { TenantDomainsModal } from '@/components/superadmin/tenant-domains-modal';
-import { EditBrokerModal, AddBrandModal, EditBrandModal, type BrokerForEdit, type BrandForEdit } from '@/components/superadmin/broker-brand-editor';
+import { EditBrokerModal, AddBrandModal, EditBrandModal, ManageBrokerAdminsModal, type BrokerForEdit, type BrandForEdit } from '@/components/superadmin/broker-brand-editor';
 
 export default function SuperAdminPage() {
   useClientLanguage(); // EN / FR toggle, applied to tr() for this render
@@ -45,6 +45,8 @@ export default function SuperAdminPage() {
   const [editBrokerTarget, setEditBrokerTarget] = useState<BrokerForEdit | null>(null);
   const [addBrandTarget, setAddBrandTarget] = useState<{ id: string; name: string } | null>(null);
   const [editBrandTarget, setEditBrandTarget] = useState<BrandForEdit | null>(null);
+  // Follow-up to #155 — emergency admin recovery, surfaced per broker.
+  const [manageAdminsTarget, setManageAdminsTarget] = useState<{ id: string; name: string } | null>(null);
   const [analytics, setAnalytics] = useState<any[]>([]);
   const [plans, setPlans] = useState<any[]>([]);
   const [invoices, setInvoices] = useState<any[]>([]);
@@ -424,7 +426,17 @@ export default function SuperAdminPage() {
                                         <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
                                         </svg>
-                                        {tr('Edit broker')}
+                                        <span className="hidden xl:inline">{tr('Edit broker')}</span>
+                                      </button>
+                                      <button
+                                        onClick={() => setManageAdminsTarget({ id: brokerInfo.id, name: brokerInfo.name })}
+                                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-secondary/50 text-muted-foreground hover:bg-secondary hover:text-foreground transition-all"
+                                        title={tr('Manage broker admins (emergency recovery)')}
+                                      >
+                                        <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                                        </svg>
+                                        <span className="hidden xl:inline">{tr('Admins')}</span>
                                       </button>
                                       <button
                                         onClick={() => setAddBrandTarget(brokerInfo)}
@@ -434,7 +446,7 @@ export default function SuperAdminPage() {
                                         <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
                                         </svg>
-                                        {tr('Add brand')}
+                                        <span className="hidden xl:inline">{tr('Add brand')}</span>
                                       </button>
                                     </div>
                                   )}
@@ -1186,6 +1198,11 @@ export default function SuperAdminPage() {
           setSuccess(tr('Brand updated'));
           setTimeout(() => setSuccess(''), 3000);
         }}
+      />
+      <ManageBrokerAdminsModal
+        token={token}
+        broker={manageAdminsTarget}
+        onClose={() => setManageAdminsTarget(null)}
       />
 
       {/* ============== HARD DELETE CONFIRMATION MODAL ============== */}

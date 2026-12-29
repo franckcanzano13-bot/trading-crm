@@ -7,11 +7,22 @@ anything fails the script rolls back before exiting non-zero.
 
 ## Scripts
 
+### Write smokes (login + mutate + rollback)
+
 | Script | What it does |
 |--------|--------------|
 | `prod-verify-brand-edit.mjs`  | PATCH a brand name, read back, restore. |
 | `prod-verify-brand-add.mjs`   | POST a brand under an existing broker, read back, hard-delete. |
 | `prod-verify-broker-edit.mjs` | PATCH a broker's name + `admin_ip_allowlist`, read back, restore. Does NOT touch `admin_domain` (would re-route every admin login). |
+
+### Read-only smokes (login or UI only, no mutation)
+
+| Script | What it does | Env vars |
+|--------|--------------|----------|
+| `prod-verify-super-login.mjs`     | Password step of the superadmin login — asserts the HTTP status, captures a screenshot. Does NOT handle TOTP. | `SUPER_EMAIL`, `SUPER_PASSWORD` |
+| `prod-verify-crm-login.mjs`       | CRM admin login flow — fills the tenant hint, email, password and logs the HTTP status. | `CRM_BROKER_ID`, `CRM_EMAIL`, `CRM_PASSWORD` |
+| `prod-verify-friendly-errors.mjs` | Login with a deliberately wrong password — asserts the user-facing error message is one of the whitelisted strings (not a raw 500). | `LOGIN_BROKER_ID`, optional `LOGIN_EMAIL` |
+| `prod-verify-141-142.mjs`         | Seeds a trader JWT into localStorage and walks the trading terminal (history, multi-screen, indicators, 1-Click). Needs a valid trader token in `TXL_TOKEN`. | `TXL_TOKEN`, `TXL_BROKER_ID`, `TXL_USER_ID`, optional `TXL_REFRESH`, `TXL_USER_EMAIL`, `TXL_USER_NAME` |
 
 ## Running one
 

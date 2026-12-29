@@ -71,6 +71,29 @@ export async function teamRoutes(fastify: FastifyInstance) {
     return reply.send({ data: { ...me, permissions: access.permissions } });
   });
 
+  // Follow-up to #155 (29/12/2026) — the broker admin plane serves one CRM
+  // for all of a broker's brands. The console needs this list so the operator
+  // can switch between brands from the top bar; the switch sets the active
+  // brand via X-Tenant-ID (or X-Brand-Id on admin_domain hosts) on every call.
+  fastify.get('/api/v1/admin/brands', { preHandler: [tenantResolver, requireActiveStaff] }, async (request, reply) => {
+    const brokerId = request.userData!.brokerId;
+    if (!brokerId) {
+      // Tenant with no broker_id (pre-migration data) — only the current
+      // tenant is visible. Keeps the switcher inert for legacy accounts.
+      const t = await prisma.tenant.findFirst({
+        where: { id: request.tenantId!, is_active: true },
+        select: { id: true, name: true, slug: true, domain: true, execution_mode: true, is_active: true },
+      });
+      return reply.send({ data: t ? [t] : [] });
+    }
+    const brands = await prisma.tenant.findMany({
+      where: { broker_id: brokerId, is_active: true },
+      select: { id: true, name: true, slug: true, domain: true, execution_mode: true, is_active: true },
+      orderBy: [{ created_at: 'asc' }],
+    });
+    return reply.send({ data: brands });
+  });
+
   fastify.get('/api/v1/admin/team/permissions', { preHandler: teamGuard }, async (_request, reply) => {
     return reply.send({ data: { permissions: PERMISSIONS, defaults: DEFAULT_PERMISSIONS } });
   });

@@ -251,6 +251,14 @@ export const adminApi = {
   // 17 Dec 2026 — broker team and page permissions
   getMe: (token: string, tenantId: string) =>
     apiFetch('/api/v1/admin/me', { token, tenantId }),
+  // Follow-up to #155 — list every brand of the authenticated broker so the
+  // CRM top bar can offer a brand switcher. Returns the current tenant alone
+  // for legacy accounts whose JWT has no brokerId.
+  listBrands: (token: string, tenantId: string) =>
+    apiFetch<Array<{
+      id: string; name: string; slug: string; domain: string;
+      execution_mode: string; is_active: boolean;
+    }>>('/api/v1/admin/brands', { token, tenantId }),
   getTeam: (token: string, tenantId: string) =>
     apiFetch('/api/v1/admin/team', { token, tenantId }),
   getPermissionCatalogue: (token: string, tenantId: string) =>

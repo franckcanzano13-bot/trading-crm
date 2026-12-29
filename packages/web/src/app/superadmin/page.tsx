@@ -373,8 +373,11 @@ export default function SuperAdminPage() {
               </div>
 
               {/* Brokers table */}
-              <div className="bg-card rounded-xl border border-border overflow-hidden">
-                <table className="w-full text-sm">
+              {/* overflow-x-auto so the actions column stays reachable
+                  after the Modifier / Add brand buttons widened the row
+                  past the available width on 1440px viewports. */}
+              <div className="bg-card rounded-xl border border-border overflow-x-auto">
+                <table className="w-full text-sm min-w-[980px]">
                   <thead>
                     <tr className="border-b border-border bg-secondary/30">
                       <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{tr('Name')}</th>
@@ -462,10 +465,13 @@ export default function SuperAdminPage() {
                         </td>
                         <td className="px-4 py-3 text-center">
                           <div className="flex items-center justify-center gap-1.5">
+                            {/* Compact action row: icon + label on ≥xl, icon-only
+                                below so 5 buttons fit on a 1440px viewport. */}
                             <button
                               onClick={() => handleToggleTenant(t)}
                               disabled={togglingTenant === t.id}
-                              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-medium transition-all ${
+                              title={t.is_active ? tr('Disable') : tr('Enable')}
+                              className={`inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-[11px] font-medium transition-all ${
                                 t.is_active
                                   ? 'bg-red-500/10 text-red-400 hover:bg-red-500/20'
                                   : 'bg-green-500/10 text-green-400 hover:bg-green-500/20'
@@ -481,46 +487,47 @@ export default function SuperAdminPage() {
                                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={t.is_active ? 'M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636' : 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z'} />
                                 </svg>
                               )}
-                              {t.is_active ? tr('Disable') : tr('Enable')}
+                              <span className="hidden xl:inline">{t.is_active ? tr('Disable') : tr('Enable')}</span>
                             </button>
                             <button
                               onClick={() => handleCopyId(t.id)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-secondary/50 text-muted-foreground hover:bg-secondary hover:text-foreground transition-all"
+                              title={copiedId === t.id ? tr('Copied') : tr('Copy ID')}
+                              className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-[11px] font-medium bg-secondary/50 text-muted-foreground hover:bg-secondary hover:text-foreground transition-all"
                             >
                               <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={copiedId === t.id ? 'M5 13l4 4L19 7' : 'M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z'} />
                               </svg>
-                              {copiedId === t.id ? tr('Copied') : tr('Copy ID')}
+                              <span className="hidden xl:inline">{copiedId === t.id ? tr('Copied') : tr('Copy ID')}</span>
                             </button>
                             <button
                               onClick={() => setDomainsTarget(t)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-secondary/50 text-muted-foreground hover:bg-secondary hover:text-foreground transition-all"
                               title={tr('Manage domains')}
+                              className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-[11px] font-medium bg-secondary/50 text-muted-foreground hover:bg-secondary hover:text-foreground transition-all"
                             >
                               <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 11-18 0 9 9 0 0118 0zM3.6 9h16.8M3.6 15h16.8M11.5 3a17 17 0 000 18M12.5 3a17 17 0 010 18" />
                               </svg>
-                              {tr('Domains')}
+                              <span className="hidden xl:inline">{tr('Domains')}</span>
                             </button>
                             <button
                               onClick={() => setEditBrandTarget(t)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-secondary/50 text-muted-foreground hover:bg-secondary hover:text-foreground transition-all"
                               title={tr('Edit brand')}
+                              className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-[11px] font-medium bg-secondary/50 text-muted-foreground hover:bg-secondary hover:text-foreground transition-all"
                             >
                               <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
                               </svg>
-                              {tr('Edit')}
+                              <span className="hidden xl:inline">{tr('Edit')}</span>
                             </button>
                             <button
                               onClick={() => { setDeleteTarget(t); setDeleteConfirm(''); }}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-red-600/15 text-red-500 hover:bg-red-600/25 transition-all"
                               title={tr('Delete broker permanently')}
+                              className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-[11px] font-medium bg-red-600/15 text-red-500 hover:bg-red-600/25 transition-all"
                             >
                               <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6M1 7h22M9 7V3h6v4" />
                               </svg>
-                              {tr('Delete')}
+                              <span className="hidden xl:inline">{tr('Delete')}</span>
                             </button>
                           </div>
                         </td>

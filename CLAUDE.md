@@ -152,24 +152,49 @@ Sources de prix (`modules/pricing/price-engine.ts`) :
 
 ## Modèle de données principal
 
-### Tables globales
-- `tenants` : id, name, domain, slug, execution_mode, config, broker_id, admin_ip_allowlist, created_at
-- `brokers` : id, name, slug, admin_domain, admin_ip_allowlist (parent de `tenants`)
-- `broker_admins` : id, broker_id, email, password_hash, name, role, permissions, totp_* (admin plane #155, remplace `tenant_admins` retiré le 29/12/2026)
-- `superadmins` : id, email, password_hash
+> Vue synthétique au 29/12/2026. Le schéma faisant foi est
+> `packages/server/prisma/schema.prisma` ; toute colonne n'est listée ici
+> que si elle structure la logique métier (clefs, colonnes de scope,
+> colonnes utilisées par les routes). Les champs d'audit (created_at,
+> updated_at) sont implicites.
 
-### Tables tenant (colonne `tenant_id`)
-- `users` : id, email, name, password_hash, status, kyc_status
-- `accounts` : id, user_id, currency, balance, margin_used, equity
-- `instruments` : id, symbol, type, pip_size, lot_size, spread_markup
-- `trades` : id, user_id, account_id, instrument_id, side, volume, open_price, close_price, open_time, close_time, pnl, status
-- `orders` : id, user_id, instrument_id, type, side, volume, price, status
-- `price_history` : id, instrument_id, timeframe, open, high, low, close, volume, timestamp
-- `transactions` : id, account_id, type, amount, description, created_at
+### Tables globales (pas de `tenant_id`)
+- `brokers` : parent contractuel. id, name, slug, admin_domain (host du CRM privé), admin_ip_allowlist (CIDRs autorisés sur le back office).
+- `broker_admins` : admin / seller / retention d'un broker, un set par broker (admin plane #155, remplace `tenant_admins` retiré le 29/12/2026). id, broker_id, email, password_hash, name, role, permissions, totp_* (+ backup codes), token_version.
+- `tenants` : une **brand** d'un broker. id, broker_id, name, slug, domain (public trader), execution_mode, admin_ip_allowlist (legacy), config (JSON branding + trading).
+- `tenant_domains` : liste autorisée de hosts par brand pour le white-label (phase 2a). id, tenant_id, domain, is_primary, status, dns_verified_at.
+- `superadmins` : id, email, password_hash, totp_*. Plateforme TradeXLabel.
+- `plans`, `subscriptions`, `invoices` : facturation par broker (price_cents, status, periods).
+- `audit_logs` : append-only. actor_type, actor_id, action, target, details JSON, tenant_id nullable (actions superadmin).
 
-### Tables dealer (UNIQUEMENT si B_BOOK_DEALER)
-- `dealer_interventions` : id, trade_id, dealer_id, action, original_price, modified_price, reason, created_at
-- `dealer_settings` : id, max_slippage, requote_enabled, spread_multiplier
+### Tables tenant (colonne `tenant_id`, enforced par `shared/database/tenant-queries.ts` et `tests/tenant-scope.test.ts`)
+- `users` : traders de la brand. id, tenant_id, email, password_hash, status, kyc_status.
+- `accounts` : id, tenant_id, user_id, currency, balance / equity / margin_used (en cents, BigInt).
+- `instruments` : id, tenant_id, symbol, type (forex / crypto / metal), pip_size, lot_size, spread_markup.
+- `trades` : id, tenant_id, user_id, account_id, instrument_id, side, volume, open_price, close_price, open_time, close_time, pnl (cents), commission, status.
+- `orders` : id, tenant_id, user_id, instrument_id, type, side, volume, price, status (ordres pending limit / stop).
+- `price_history` : id, tenant_id, instrument_id, timeframe, OHLCV, timestamp.
+- `transactions` : id, tenant_id, account_id, type, amount (cents), description.
+- `client_funds_ledger` : grand livre des mouvements client pour audit comptable.
+- `withdrawal_requests`, `deposit_requests` : workflows de retrait / dépôt avec statut.
+- `savings_accounts` : comptes d'épargne annexes.
+- `trade_programs` : offres personnalisées (bonus, leverage override).
+- `broker_configs` : identité visuelle et paramètres trading par brand (company_name, primary_color, logo_url, leverage, margin call / stop out).
+
+### CRM (toutes tenant-scoped)
+- `leads` : prospects pré-conversion, assigned_to (broker_admin id).
+- `calls`, `notes`, `crm_tasks` : activité commerciale rattachée à un lead ou à un user.
+- `affiliates`, `commissions` : partenaires et leurs commissions calculées.
+- `campaigns`, `email_templates`, `email_logs` : emailing sortant.
+- `crm_notifications` : notifications in-app pour l'équipe commerciale.
+
+### Dealer (UNIQUEMENT si `execution_mode = B_BOOK_DEALER`)
+Le module `dealer/` n'est chargé qu'à cette condition, les tables ne sont jamais écrites pour un broker A-Book / B-Book sans dealing desk.
+- `dealer_interventions` : id, tenant_id, trade_id, dealer_id, action, original_price, modified_price, reason.
+- `dealer_settings` : id, tenant_id, max_slippage, requote_enabled, spread_multiplier.
+
+### Auth
+- `auth_tokens` : refresh tokens hashés, révocables par bump de `token_version` sur le principal (user, broker_admin ou superadmin).
 
 ## Phases de développement
 

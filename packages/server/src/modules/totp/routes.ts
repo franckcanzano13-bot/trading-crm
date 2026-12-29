@@ -71,7 +71,7 @@ const VerifySchema = z.object({
 
 const ISSUER = 'TradeXLabel';
 
-/** A principal that can enrol TOTP: broker staff (tenant_admins) or superadmin. */
+/** A principal that can enrol TOTP: broker staff (broker_admins) or superadmin. */
 interface TotpPrincipal {
   id: string;
   email: string;

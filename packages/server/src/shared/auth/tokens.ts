@@ -71,8 +71,8 @@ export async function loadPrincipal(role: TokenRole, sub: string): Promise<Princ
     return s ? { active: true, version: s.token_version, email: s.email } : null;
   }
   // Broker admin plane (28/12/2026) — admin/seller/retention live in
-  // broker_admins. tenant_admins is drained by the migration; the lookup
-  // kept here for parity with revokeSessions ("admin" refresh = broker_admin).
+  // broker_admins. tenant_admins was drained by #155's migration and dropped
+  // by its follow-up; "admin" refresh still resolves to a broker_admin row.
   const a = await prisma.brokerAdmin.findUnique({ where: { id: sub }, select: { is_active: true, token_version: true, email: true, broker_id: true, role: true } });
   if (!a) return null;
   const roleStillValid = a.role === role || (role === 'admin' && !['seller', 'retention'].includes(a.role));

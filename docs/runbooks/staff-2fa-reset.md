@@ -26,5 +26,5 @@ When no backup code is left:
 
 ## What not to do
 
-- Do not `UPDATE tenant_admins SET totp_enabled=false` by hand: it bypasses the audit trail.
+- Do not `UPDATE broker_admins SET totp_enabled=false` by hand: it bypasses the audit trail.
 - Do not reset for a request that arrived only by email, even from the correct address.

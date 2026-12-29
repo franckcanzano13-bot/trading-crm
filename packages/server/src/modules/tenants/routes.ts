@@ -245,8 +245,18 @@ export async function tenantRoutes(fastify: FastifyInstance) {
   }, async (request, reply) => {
     const tenants = await prisma.tenant.findMany({
       include: {
-        admins: { select: { id: true, email: true, name: true, role: true } },
-        broker: { select: { id: true, name: true, slug: true, admin_domain: true, admin_ip_allowlist: true } },
+        broker: {
+          select: {
+            id: true, name: true, slug: true,
+            admin_domain: true, admin_ip_allowlist: true,
+            // Broker admin plane (#155) — surfaced on each brand so the
+            // superadmin UI can still show the people who sign in for it.
+            admins: {
+              select: { id: true, email: true, name: true, role: true },
+              orderBy: { created_at: 'asc' },
+            },
+          },
+        },
       },
       orderBy: { created_at: 'desc' },
     });
@@ -681,7 +691,12 @@ export async function tenantRoutes(fastify: FastifyInstance) {
   fastify.get('/api/v1/super/analytics', {
     preHandler: [requireSuperAdmin],
   }, async (request, reply) => {
-    const tenants = await prisma.tenant.findMany({ include: { admins: { select: { email: true } } } });
+    // Broker admin plane: the admin email lives on broker_admins now, exposed
+    // via the brand's parent broker. tenant_admins was drained by #155 and
+    // dropped by its follow-up migration.
+    const tenants = await prisma.tenant.findMany({
+      include: { broker: { select: { admins: { select: { email: true }, orderBy: { created_at: 'asc' }, take: 1 } } } },
+    });
     const analytics = [];
 
     for (const tenant of tenants) {
@@ -705,7 +720,7 @@ export async function tenantRoutes(fastify: FastifyInstance) {
         slug: tenant.slug,
         execution_mode: tenant.execution_mode,
         is_active: tenant.is_active,
-        admin_email: tenant.admins[0]?.email || '',
+        admin_email: tenant.broker?.admins[0]?.email || '',
         users: userCount,
         accounts: accountStats._count,
         total_balance_cents: (accountStats._sum.balance ?? BigInt(0)).toString(),

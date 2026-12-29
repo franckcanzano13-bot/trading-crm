@@ -119,7 +119,7 @@ Une seule base, des tables partagées : chaque table tenant porte une colonne
 
 ```
 Database: tradexlabel (schema public)
-├── tenants, tenant_admins, superadmins, plans, subscriptions, invoices   → globales
+├── tenants, brokers, broker_admins, superadmins, plans, subscriptions, invoices   → globales
 └── users, accounts, trades, instruments, transactions, leads, ...       → tenant_id sur chaque ligne
 ```
 
@@ -153,8 +153,9 @@ Sources de prix (`modules/pricing/price-engine.ts`) :
 ## Modèle de données principal
 
 ### Tables globales
-- `tenants` : id, name, domain, execution_mode, config, created_at
-- `tenant_admins` : id, tenant_id, email, password_hash, role
+- `tenants` : id, name, domain, slug, execution_mode, config, broker_id, admin_ip_allowlist, created_at
+- `brokers` : id, name, slug, admin_domain, admin_ip_allowlist (parent de `tenants`)
+- `broker_admins` : id, broker_id, email, password_hash, name, role, permissions, totp_* (admin plane #155, remplace `tenant_admins` retiré le 29/12/2026)
 - `superadmins` : id, email, password_hash
 
 ### Tables tenant (colonne `tenant_id`)

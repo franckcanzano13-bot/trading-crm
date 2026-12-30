@@ -96,13 +96,15 @@ export function ClientSidebar() {
   return (
     <>
       {/* ─────────── Desktop sidebar (≥ md) ─────────── */}
-      <aside className="hidden md:flex w-[240px] surface-sidebar flex-col shrink-0 no-select border-r sidebar-border">
-        {/* Logo */}
-        <div className="h-16 flex items-center gap-3 px-5">
+      <aside className="hidden md:flex w-[240px] surface-sidebar flex-col shrink-0 no-select border-r sidebar-border relative">
+        {/* Design refresh pass 4 (30/12/2026): orange masthead rule matching
+            the presentation page + editorial crumb above the brand name. */}
+        <div className="absolute top-0 left-0 right-0 h-[2px] bg-orange-600" />
+        <div className="h-20 flex items-center gap-3 px-5 pt-1">
           <BrandMark size="md" />
           <div className="min-w-0">
-            <BrandName className="text-sm font-bold leading-tight block truncate" />
-            <div className="text-[10px] sidebar-muted leading-tight">{tr('Trading Platform')}</div>
+            <BrandName className="font-serif text-[17px] leading-none tracking-tight block truncate" />
+            <div className="mt-1.5 text-[9px] uppercase tracking-[0.22em] text-orange-600">{tr('Trading Platform')}</div>
           </div>
         </div>
 
@@ -138,8 +140,8 @@ export function ClientSidebar() {
                   }}
                   className="w-full flex items-center gap-2.5 px-3 py-2.5 text-xs rounded-lg hover:bg-secondary/50 transition-colors text-left"
                 >
-                  <span className={`text-[9px] px-2 py-0.5 rounded-full font-semibold ${
-                    item.type === 'instrument' ? 'bg-primary/10 text-primary' : 'bg-secondary text-muted-foreground'
+                  <span className={`text-[9px] px-2 py-0.5 rounded border uppercase tracking-[0.14em] font-medium ${
+                    item.type === 'instrument' ? 'border-orange-600/40 text-orange-700 dark:text-orange-400' : 'border-border text-muted-foreground'
                   }`}>
                     {item.type === 'instrument' ? 'INSTR' : 'PAGE'}
                   </span>
@@ -187,21 +189,21 @@ export function ClientSidebar() {
           </button>
 
           <div className="flex items-center gap-3 px-3 py-2.5 rounded-lg" style={{ backgroundColor: 'hsl(var(--surface-sidebar-hover))' }}>
-            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-orange-400/30 to-orange-600/30 flex items-center justify-center ring-1 ring-white/10 shrink-0">
-              <span className="text-[11px] font-bold text-orange-400">{user?.name?.charAt(0) || 'U'}</span>
+            <div className="w-9 h-9 rounded-lg bg-stone-950 dark:bg-white flex items-center justify-center shrink-0">
+              <span className="font-serif text-sm text-stone-50 dark:text-stone-950">{user?.name?.charAt(0)?.toUpperCase() || 'U'}</span>
             </div>
             <div className="flex-1 min-w-0">
-              <div className="text-xs font-semibold truncate">{user?.name || 'Trader'}</div>
-              <div className="text-[10px] sidebar-muted truncate">{user?.email}</div>
+              <div className="font-serif text-sm tracking-tight truncate">{user?.name || 'Trader'}</div>
+              <div className="text-[10px] uppercase tracking-[0.14em] sidebar-muted truncate">{user?.email}</div>
             </div>
-            <div className="w-2 h-2 rounded-full bg-green-500 shadow-sm shadow-green-500/50" />
+            <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 shadow-sm shadow-emerald-500/50" />
           </div>
 
           <button
             onClick={logout}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs text-red-400/70 hover:text-red-400 hover:bg-red-500/10 transition-all"
+            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-full border border-border text-[10px] uppercase tracking-[0.14em] sidebar-muted hover:text-rose-600 hover:border-rose-600/40 transition-all"
           >
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
+            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
             {tr('Sign Out')}
           </button>
         </div>

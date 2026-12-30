@@ -367,4 +367,11 @@ export const CLIENT_FR: Record<string, string> = {
   'No live price for {1}: trading is suspended until the market data feed recovers': 'Pas de prix en direct pour {1} : le trading est suspendu jusqu\'au retour du flux de prix',
   'Maximum {1} lots per order': '{1} lots maximum par ordre',
   'Maximum {1} open positions and pending orders': '{1} positions ouvertes et ordres en attente maximum',
+
+  // Design refresh pass 4 (30/12/2026). Editorial micro-labels used on
+  // the trader shell: dashboard crumbs, deposit header, login hero.
+  'Live': 'En direct',
+  'Ledger': 'Grand livre',
+  'Register': 'Inscription',
+  'Account': 'Compte',
 };

@@ -137,30 +137,31 @@ export function ClientDeposit() {
   return (
     <div className="p-6 md:p-8 max-w-2xl mx-auto space-y-6">
       {/* Header */}
-      <div>
-        <h1 className="font-serif text-3xl tracking-tight text-foreground">{tr('Manage Funds')}</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
+      <div className="border-t-[2px] border-orange-600 pt-5">
+        <div className="text-[10px] uppercase tracking-[0.22em] text-orange-600 mb-2">{tr('Account')} · {brand.name || 'Broker'}</div>
+        <h1 className="font-serif italic text-4xl md:text-5xl tracking-tight leading-[1] text-foreground">{tr('Manage Funds')}</h1>
+        <p className="mt-4 text-sm text-muted-foreground leading-relaxed max-w-md">
           {tr('Deposit or withdraw from your trading account securely.')}
         </p>
       </div>
 
       {/* Balance Overview Card */}
       {account && (
-        <div className="relative overflow-hidden rounded-2xl card-modern">
-          <div className={`absolute inset-0 ${tab === 'deposit' ? 'gradient-buy' : 'gradient-sell'} opacity-[0.07] dark:hidden`} />
-          <div className="relative border border-border rounded-2xl p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+        <div className="relative overflow-hidden rounded-xl card-modern">
+          <div className="absolute top-0 left-0 right-0 h-[2px] bg-orange-600/80" />
+          <div className="relative border border-border rounded-xl p-6 pt-7">
+            <div className="flex items-start justify-between gap-6">
+              <div className="min-w-0">
+                <p className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
                   {tr('Available Balance')}
                 </p>
-                <p className="mt-1.5 font-serif text-4xl tracking-tight text-foreground tabular">
+                <p className="mt-2 font-serif text-5xl tracking-tight text-foreground tabular-nums truncate">
                   {formatCurrency(account.balance)}
                 </p>
               </div>
-              <div className="text-right">
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">{tr('Equity')}</p>
-                <p className="text-xl font-semibold price-value mt-1.5">{formatCurrency(account.equity)}</p>
+              <div className="text-right shrink-0">
+                <p className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">{tr('Equity')}</p>
+                <p className="font-serif text-2xl tracking-tight tabular-nums mt-2 price-value">{formatCurrency(account.equity)}</p>
               </div>
             </div>
             {/* Mini bar showing balance vs margin */}
@@ -184,37 +185,25 @@ export function ClientDeposit() {
         </div>
       )}
 
-      {/* Deposit / Withdraw Tabs */}
-      <div className="flex bg-secondary/40 backdrop-blur-sm rounded-2xl p-1.5 gap-1 no-select">
+      {/* Deposit / Withdraw Tabs — editorial underline */}
+      <div className="flex gap-6 border-b border-border no-select">
         <button
           onClick={() => setTab('deposit')}
-          className={`flex-1 py-2.5 text-sm font-semibold rounded-xl transition-all duration-200 ${
-            tab === 'deposit'
-              ? 'bg-buy text-white shadow-md shadow-buy/25'
-              : 'text-muted-foreground hover:text-foreground'
+          className={`relative pb-3 text-[11px] uppercase tracking-[0.18em] font-medium transition-colors ${
+            tab === 'deposit' ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
           }`}
         >
-          <span className="flex items-center justify-center gap-2">
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m0 0l-6-6m6 6l6-6" />
-            </svg>
-            {tr('Deposit')}
-          </span>
+          {tr('Deposit')}
+          {tab === 'deposit' && <span className="absolute -bottom-px left-0 right-0 h-[2px] bg-orange-600" />}
         </button>
         <button
           onClick={() => setTab('withdraw')}
-          className={`flex-1 py-2.5 text-sm font-semibold rounded-xl transition-all duration-200 ${
-            tab === 'withdraw'
-              ? 'bg-sell text-white shadow-md shadow-sell/25'
-              : 'text-muted-foreground hover:text-foreground'
+          className={`relative pb-3 text-[11px] uppercase tracking-[0.18em] font-medium transition-colors ${
+            tab === 'withdraw' ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
           }`}
         >
-          <span className="flex items-center justify-center gap-2">
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 20V4m0 0l-6 6m6-6l6 6" />
-            </svg>
-            {tr('Withdraw')}
-          </span>
+          {tr('Withdraw')}
+          {tab === 'withdraw' && <span className="absolute -bottom-px left-0 right-0 h-[2px] bg-orange-600" />}
         </button>
       </div>
 
@@ -359,42 +348,25 @@ export function ClientDeposit() {
           </div>
         )}
 
-        {/* Submit Button */}
+        {/* Submit Button — dark-stone + orange arrow, brand pattern */}
         <button
           type="submit"
           disabled={!isValid || loading}
-          className={`w-full py-4 rounded-2xl text-white font-bold text-base transition-all duration-200 btn-soft shadow-lg disabled:opacity-40 disabled:cursor-not-allowed ${
-            tab === 'deposit'
-              ? 'bg-buy hover:bg-buy/90 shadow-buy/20 hover:shadow-buy/30 hover:shadow-xl'
-              : 'bg-sell hover:bg-sell/90 shadow-sell/20 hover:shadow-sell/30 hover:shadow-xl'
-          }`}
+          className="w-full inline-flex items-center justify-center gap-2 py-4 rounded-full bg-stone-950 dark:bg-white text-stone-50 dark:text-stone-950 text-[11px] uppercase tracking-[0.18em] font-medium transition-all hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {loading ? (
-            <span className="flex items-center justify-center gap-2">
-              <svg className="w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24">
+            <>
+              <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
               </svg>
               {tr('Processing...')}
-            </span>
+            </>
           ) : (
-            <span className="flex items-center justify-center gap-2">
-              {tab === 'deposit' ? (
-                <>
-                  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m0 0l-6-6m6 6l6-6" />
-                  </svg>
-                  {tr('Deposit')} {numericAmount > 0 ? `${currencySymbol}${numericAmount.toLocaleString()}` : ''}
-                </>
-              ) : (
-                <>
-                  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 20V4m0 0l-6 6m6-6l6 6" />
-                  </svg>
-                  {tr('Withdraw')} {numericAmount > 0 ? `${currencySymbol}${numericAmount.toLocaleString()}` : ''}
-                </>
-              )}
-            </span>
+            <>
+              {tab === 'deposit' ? tr('Deposit') : tr('Withdraw')} {numericAmount > 0 ? `${currencySymbol}${numericAmount.toLocaleString()}` : ''}
+              <span className="text-orange-500">→</span>
+            </>
           )}
         </button>
 
@@ -414,8 +386,12 @@ export function ClientDeposit() {
 
       {/* Phase 2.5a: deposit declarations and their status */}
       {deposits.length > 0 && (
-        <div className="bg-card border border-border rounded-2xl card-modern overflow-hidden">
-          <div className="px-5 py-3 border-b border-border text-xs font-semibold text-muted-foreground uppercase tracking-wider">{tr('Deposit declarations')}</div>
+        <div className="relative bg-card border border-border rounded-xl card-modern overflow-hidden">
+          <div className="absolute top-0 left-0 right-0 h-[2px] bg-orange-600/70" />
+          <div className="px-5 pt-5 pb-3 border-b border-border">
+            <div className="text-[10px] uppercase tracking-[0.18em] text-orange-600">{tr('Ledger')}</div>
+            <h3 className="font-serif text-lg tracking-tight mt-0.5">{tr('Deposit declarations')}</h3>
+          </div>
           <table className="w-full text-sm">
             <tbody>
               {deposits.map((d: any) => (
@@ -447,8 +423,12 @@ export function ClientDeposit() {
 
       {/* Phase 1.5: withdrawal requests and their status */}
       {requests.length > 0 && (
-        <div className="bg-card border border-border rounded-2xl card-modern overflow-hidden">
-          <div className="px-5 py-3 border-b border-border text-xs font-semibold text-muted-foreground uppercase tracking-wider">{tr('Withdrawal requests')}</div>
+        <div className="relative bg-card border border-border rounded-xl card-modern overflow-hidden">
+          <div className="absolute top-0 left-0 right-0 h-[2px] bg-orange-600/70" />
+          <div className="px-5 pt-5 pb-3 border-b border-border">
+            <div className="text-[10px] uppercase tracking-[0.18em] text-orange-600">{tr('Ledger')}</div>
+            <h3 className="font-serif text-lg tracking-tight mt-0.5">{tr('Withdrawal requests')}</h3>
+          </div>
           <table className="w-full text-sm">
             <tbody>
               {requests.map((r: any) => (

@@ -76,27 +76,28 @@ export function ClientDashboard() {
   return (
     <div className="px-3 py-4 md:px-8 md:py-8 max-w-6xl mx-auto space-y-4 md:space-y-6">
       {/* Greeting + main actions */}
-      <div className="flex flex-col md:flex-row md:flex-wrap md:items-end md:justify-between gap-3 md:gap-4">
+      <div className="border-t-[2px] border-orange-600 pt-5 flex flex-col md:flex-row md:flex-wrap md:items-end md:justify-between gap-3 md:gap-4">
         <div className="min-w-0">
-          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-foreground/70">{greeting()}</p>
-          <h1 className="mt-1 font-serif text-2xl md:text-3xl tracking-tight text-foreground truncate">{user?.name || tr('Trader')}</h1>
+          <p className="text-[10px] uppercase tracking-[0.22em] text-orange-600">{greeting()}</p>
+          <h1 className="mt-2 font-serif italic text-3xl md:text-5xl tracking-tight leading-[1] text-foreground truncate">{user?.name || tr('Trader')}</h1>
         </div>
         <div className="flex flex-col gap-2 md:flex-row md:gap-2">
           <button onClick={() => setPage('deposit')}
-            className="w-full md:w-auto rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90">
-            {tr('Deposit Funds')}
+            className="w-full md:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-stone-950 dark:bg-white px-5 py-2.5 text-[11px] uppercase tracking-[0.14em] font-medium text-stone-50 dark:text-stone-950 transition-all hover:opacity-90">
+            {tr('Deposit Funds')} <span className="text-orange-500">→</span>
           </button>
           <button onClick={() => setPage('trade')}
-            className="w-full md:w-auto rounded-full border border-border bg-card px-5 py-2.5 text-sm font-semibold text-foreground transition hover:bg-secondary">
-            {tr('Start Trading')}
+            className="w-full md:w-auto inline-flex items-center justify-center gap-2 rounded-full border border-border bg-card px-5 py-2.5 text-[11px] uppercase tracking-[0.14em] font-medium text-foreground transition hover:bg-secondary">
+            {tr('Start Trading')} <span className="text-orange-500">→</span>
           </button>
         </div>
       </div>
 
       {/* Balance panel */}
-      <div className="panel p-4 md:p-6">
-        <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-foreground/70">{tr('Total balance')}</div>
-        <div className="mt-1 font-serif text-3xl md:text-5xl font-medium tracking-tight tabular-nums text-foreground truncate">{formatCurrency(balance)}</div>
+      <div className="panel p-4 md:p-6 relative overflow-hidden">
+        <div className="absolute top-0 left-0 right-0 h-[2px] bg-orange-600/80" />
+        <div className="mt-1 text-[10px] uppercase tracking-[0.22em] text-orange-600">{tr('Total balance')}</div>
+        <div className="mt-2 font-serif text-4xl md:text-6xl tracking-tight tabular-nums text-foreground truncate">{formatCurrency(balance)}</div>
         <div className="mt-4 md:mt-6 pt-4 md:pt-5 border-t border-border grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-5">
           <Figure label={tr('Equity')} value={formatCurrency(equity)} />
           <Figure label={tr('Free Margin')} value={formatCurrency(freeMargin)} tone={freeMargin < 0 ? 'sell' : undefined} />
@@ -107,14 +108,18 @@ export function ClientDashboard() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6">
         {/* Open positions */}
-        <div className="panel overflow-hidden">
-          <div className="flex items-center justify-between gap-3 px-3 md:px-5 py-3 md:py-4 border-b border-border min-w-0">
-            <h3 className="text-sm font-semibold min-w-0 truncate">
-              {tr('Open positions')}
-              <span className="ml-2 text-muted-foreground font-normal">{positions.length}</span>
-            </h3>
+        <div className="panel overflow-hidden relative">
+          <div className="absolute top-0 left-0 right-0 h-[2px] bg-orange-600/70" />
+          <div className="flex items-center justify-between gap-3 px-3 md:px-5 pt-5 pb-3 md:py-4 border-b border-border min-w-0">
+            <div className="min-w-0">
+              <div className="text-[10px] uppercase tracking-[0.18em] text-orange-600">{tr('Live')}</div>
+              <h3 className="font-serif text-xl tracking-tight truncate flex items-baseline gap-2">
+                {tr('Open positions')}
+                <span className="font-sans text-xs text-muted-foreground tabular-nums tracking-normal">{positions.length}</span>
+              </h3>
+            </div>
             <button onClick={() => setPage('trade')}
-              className="shrink-0 rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-primary hover:bg-primary/10 transition-colors">
+              className="shrink-0 rounded-full border border-border px-3 py-1.5 text-[10px] uppercase tracking-[0.14em] text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors">
               {tr('Open the terminal')}
             </button>
           </div>
@@ -160,11 +165,15 @@ export function ClientDashboard() {
         </div>
 
         {/* Recent transactions */}
-        <div className="panel overflow-hidden">
-          <div className="flex items-center justify-between gap-3 px-3 md:px-5 py-3 md:py-4 border-b border-border min-w-0">
-            <h3 className="text-sm font-semibold min-w-0 truncate">{tr('Recent Transactions')}</h3>
+        <div className="panel overflow-hidden relative">
+          <div className="absolute top-0 left-0 right-0 h-[2px] bg-orange-600/70" />
+          <div className="flex items-center justify-between gap-3 px-3 md:px-5 pt-5 pb-3 md:py-4 border-b border-border min-w-0">
+            <div className="min-w-0">
+              <div className="text-[10px] uppercase tracking-[0.18em] text-orange-600">{tr('Ledger')}</div>
+              <h3 className="font-serif text-xl tracking-tight truncate">{tr('Recent Transactions')}</h3>
+            </div>
             <button onClick={() => setPage('history')}
-              className="shrink-0 rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-primary hover:bg-primary/10 transition-colors">
+              className="shrink-0 rounded-full border border-border px-3 py-1.5 text-[10px] uppercase tracking-[0.14em] text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors">
               {tr('View all')}
             </button>
           </div>

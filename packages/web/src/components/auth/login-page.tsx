@@ -126,11 +126,14 @@ export function LoginPage() {
           </div>
 
           {/* Desktop header */}
-          <div className="mb-10 hidden lg:block">
-            <h1 className="font-serif text-4xl leading-tight tracking-tight text-stone-950">
+          <div className="mb-10 hidden lg:block border-t-[2px] border-orange-600 pt-5">
+            <div className="text-[10px] uppercase tracking-[0.22em] text-orange-600 mb-2">
+              {mode === 'login' ? tr('Access') : tr('Register')}
+            </div>
+            <h1 className="font-serif italic text-5xl leading-[1] tracking-tight text-stone-950">
               {mode === 'login' ? tr('Welcome back') : tr('Get started')}
             </h1>
-            <p className="mt-2 text-sm text-stone-500">
+            <p className="mt-4 text-sm text-stone-500">
               {mode === 'login'
                 ? tr('Sign in to your trading account')
                 : tr('Create a new trading account')}
@@ -268,35 +271,21 @@ export function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full rounded-full bg-orange-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-50 active:scale-[0.98]"
+              className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-stone-950 px-6 py-3 text-[12px] uppercase tracking-[0.18em] font-medium text-stone-50 transition hover:bg-stone-800 disabled:cursor-not-allowed disabled:opacity-50 active:scale-[0.98]"
             >
               {loading ? (
-                <span className="flex items-center justify-center gap-2">
-                  <svg
-                    className="h-4 w-4 animate-spin"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                  >
-                    <circle
-                      className="opacity-25"
-                      cx="12"
-                      cy="12"
-                      r="10"
-                      stroke="currentColor"
-                      strokeWidth="4"
-                    />
-                    <path
-                      className="opacity-75"
-                      fill="currentColor"
-                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-                    />
+                <>
+                  <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                   </svg>
                   {tr('Processing...')}
-                </span>
-              ) : mode === 'login' ? (
-                tr('Sign In')
+                </>
               ) : (
-                tr('Create Account')
+                <>
+                  {mode === 'login' ? tr('Sign In') : tr('Create Account')}
+                  <span className="text-orange-500">→</span>
+                </>
               )}
             </button>
           </form>

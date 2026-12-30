@@ -30,6 +30,11 @@ services:
     # load the router labels below (without it, no routers → no ACME cert).
     environment:
       - DOCKER_API_VERSION=1.44
+      # Broker admin plane (30/12/2026) — Cloudflare DNS-01 challenge needs a
+      # token scoped Zone:DNS:Edit on the BROKER_ADMIN_ROOT zone. Empty =
+      # le-dns resolver can't issue the wildcard cert, which disables the
+      # broker-admin router (safe fail — tradexlabel.com stays unaffected).
+      - CF_DNS_API_TOKEN=${CF_DNS_API_TOKEN:-}
     command:
       - --providers.docker=true
       - --providers.docker.exposedbydefault=false
@@ -40,6 +45,12 @@ services:
       - --certificatesresolvers.le.acme.email=${ACME_EMAIL}
       - --certificatesresolvers.le.acme.storage=/letsencrypt/acme.json
       - --certificatesresolvers.le.acme.tlschallenge=true
+      # DNS-01 resolver for the broker admin wildcard cert (*.BROKER_ADMIN_ROOT).
+      # Separate storage so one resolver's state can't corrupt the other.
+      - --certificatesresolvers.le-dns.acme.email=${ACME_EMAIL}
+      - --certificatesresolvers.le-dns.acme.storage=/letsencrypt/acme-dns.json
+      - --certificatesresolvers.le-dns.acme.dnschallenge=true
+      - --certificatesresolvers.le-dns.acme.dnschallenge.provider=cloudflare
       - --log.level=INFO
       - --accesslog=true
     ports:
@@ -177,6 +188,20 @@ services:
       - traefik.http.routers.superadmin.service=web
       - traefik.http.routers.superadmin.middlewares=superadmin-allowlist@docker
       - traefik.http.middlewares.superadmin-allowlist.ipallowlist.sourcerange=${SUPERADMIN_IP_ALLOWLIST:-0.0.0.0/0}
+      # Broker admin plane (30/12/2026) — any <slug>.${BROKER_ADMIN_ROOT} host
+      # is a broker back office. The tenant-resolver on the API picks the
+      # broker by the X-Forwarded-Host header. One wildcard cert covers them
+      # all, emitted via DNS-01 when Traefik starts. If BROKER_ADMIN_ROOT is
+      # empty the regex becomes `^[a-z0-9-]+\.$` (matches nothing) — fail safe.
+      # /superadmin excluded from this router as defense-in-depth: the console
+      # is IP-gated on its own router and the API checks SUPERADMIN_IP_ALLOWLIST
+      # server-side, but leaking the page HTML on broker hosts gains nothing.
+      - traefik.http.routers.broker-admin.rule=HostRegexp(`^[a-z0-9-]+\.${BROKER_ADMIN_ROOT}$`) && !PathPrefix(`/superadmin`)
+      - traefik.http.routers.broker-admin.entrypoints=websecure
+      - traefik.http.routers.broker-admin.tls.certresolver=le-dns
+      - traefik.http.routers.broker-admin.tls.domains[0].main=${BROKER_ADMIN_ROOT}
+      - traefik.http.routers.broker-admin.tls.domains[0].sans=*.${BROKER_ADMIN_ROOT}
+      - traefik.http.routers.broker-admin.service=web
 
   # ── Phase 1.7 — Monitoring ──────────────────────────────────────────────
   prometheus:

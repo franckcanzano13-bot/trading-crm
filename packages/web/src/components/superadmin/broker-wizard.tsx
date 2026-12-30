@@ -359,7 +359,7 @@ export function BrokerWizard({ token, plans, onDone }: {
             <ReviewRow label={tr('Execution mode')} value={broker.execution_mode.replace(/_/g, ' ')} />
             <ReviewRow label={tr('Plan')} value={broker.plan_id ? (plans.find(p => p.id === broker.plan_id)?.name || broker.plan_id) + (broker.trial ? ' · 14-day trial' : '') : '—'} />
             <ReviewRow label={tr('Admin')} value={`${admin.name} · ${admin.email}`} />
-            <ReviewRow label={tr('Admin domain')} value={broker.admin_domain.trim() || tr('Default (BROKER_ADMIN_ROOT)')} />
+            <ReviewRow label={tr('Admin domain')} value={broker.admin_domain.trim() || tr('Default (<slug>.<platform admin root>)')} />
 
             <div className="space-y-2">
               <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">{tr('Brands')} ({brands.length})</span>

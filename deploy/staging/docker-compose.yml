@@ -137,6 +137,10 @@ services:
       # empty admin_domain with ADMIN_DOMAIN_REQUIRED even when the var sits in
       # the compose `.env` file (compose does not auto-forward .env to containers).
       BROKER_ADMIN_ROOT: ${BROKER_ADMIN_ROOT:-}
+      # Server-side mirror of the Traefik superadmin-allowlist middleware.
+      # Empty = no restriction (status quo). Non-empty CIDRs refuse the call
+      # inside the API even if a request somehow bypasses the edge gate.
+      SUPERADMIN_IP_ALLOWLIST: ${SUPERADMIN_IP_ALLOWLIST:-}
     labels:
       - traefik.enable=true
       - traefik.http.routers.api.rule=Host(`api.${STAGING_DOMAIN}`)

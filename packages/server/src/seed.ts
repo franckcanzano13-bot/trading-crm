@@ -5,7 +5,15 @@ import { TenantQuery } from './shared/database/tenant-queries';
 import { recordDeposit } from './shared/segregation';
 import { ALL_INSTRUMENTS, BCRYPT_SALT_ROUNDS } from '@tradexlabel/shared';
 
+import { isSeedAllowed } from './seed-guard';
+
 async function seed() {
+  const gate = isSeedAllowed();
+  if (!gate.allowed) {
+    console.error(gate.reason);
+    process.exit(1);
+  }
+
   console.log('Seeding database...');
 
   // ─── SuperAdmin ───

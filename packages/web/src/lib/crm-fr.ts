@@ -274,32 +274,26 @@ export const CRM_FR: Record<string, string> = {
   'Delete {n} selected leads? This cannot be undone.':
     'Supprimer {n} leads sélectionnés ? Action irréversible.',
 
-  // 30 Dec 2026 — Premium brand design refresh on admin + CRM.
+  // 30 Dec 2026 — Premium brand design refresh on admin + CRM. Only
+  // strings that aren't already translated above land here; the rest
+  // reuse the earlier (sometimes slightly different) Retention phrasings.
   'CRM': 'CRM',
   'Workspace': 'Espace de travail',
   'Dealing desk': 'Dealing desk',
-  'Bulk Trade Configuration': 'Configuration du trade groupé',
-  'Trade Summary': 'Récapitulatif du trade',
-  'Select Clients': 'Sélection des clients',
   'Instrument': 'Instrument',
   'Invest': 'Investissement',
   'Target': 'Objectif',
   'Clients': 'Clients',
   'of each balance': 'du solde de chaque client',
-  'Executing...': 'Exécution…',
   'Execute': 'Exécuter',
-  'clients': 'clients',
   'Trade': 'Trade',
-  'Dealer Trade': 'Trade dealer',
   'trades executed successfully': 'trades exécutés avec succès',
   'Programs': 'Programmes',
   'Audit': 'Audit',
   'Settings': 'Paramètres',
-  'Bulk Trade': 'Trade groupé',
-  'Single Trade': 'Trade unitaire',
 
-  // Design refresh pass 2 (30/12/2026).
+  // Design refresh pass 2 (30/12/2026). "Leads" / "leads" are already
+  // translated above (85/86) with the project's historic "Prospects"
+  // phrasing; we keep that and don't duplicate here.
   'Team': 'Équipe',
-  'Leads': 'Leads',
-  'leads': 'leads',
 };

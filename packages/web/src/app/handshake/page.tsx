@@ -13,6 +13,7 @@
  * ClientLayout as long as impersonatorEmail is set.
  */
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth-store';
 
@@ -66,12 +67,12 @@ export default function HandshakePage() {
               Session d’impersonation refusée
             </p>
             <p className="text-sm text-stone-600">{error}</p>
-            <a
+            <Link
               href="/"
               className="mt-6 inline-flex items-center gap-2 rounded-lg bg-stone-950 px-4 py-2 text-sm text-stone-50 hover:bg-stone-800"
             >
               Retour <span className="text-orange-500">→</span>
-            </a>
+            </Link>
           </>
         ) : (
           <>

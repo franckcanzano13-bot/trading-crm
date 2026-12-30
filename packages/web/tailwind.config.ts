@@ -44,6 +44,12 @@ const config: Config = {
         md: 'calc(var(--radius) - 2px)',
         sm: 'calc(var(--radius) - 4px)',
       },
+      fontFamily: {
+        // Design refresh (30/12/2026) — Instrument Serif (presentation page's
+        // display face) loaded via next/font in layout.tsx. Every font-serif
+        // utility in admin + CRM picks it up instead of the OS serif.
+        serif: ['var(--font-serif)', 'ui-serif', 'Georgia', 'Cambria', 'Times New Roman', 'Times', 'serif'],
+      },
     },
   },
   plugins: [require('tailwindcss-animate')],

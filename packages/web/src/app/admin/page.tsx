@@ -590,11 +590,16 @@ export default function AdminPage() {
               <div className="text-muted-foreground mt-1">{tr('Ask your admin for access.')}</div>
             </div>
           )}
-          {/* Header */}
+          {/* Header — design refresh (30/12/2026): editorial crumb in orange
+              tracked caps above a serif title, matching the TradeXLabel
+              presentation page's typographic hierarchy. */}
           {visibleTabs.some((t) => t.key === tab) && <>
-          <div className="mb-8">
-            <h1 className="font-serif text-3xl tracking-tight text-foreground">{TABS.find(t => t.key === tab)?.label}</h1>
-            <p className="text-sm text-muted-foreground mt-1">{tabDescriptions[tab as BackofficeTabKey]}</p>
+          <div className="mb-10 border-t-[2px] border-orange-600 pt-5">
+            <div className="text-[10px] font-semibold uppercase tracking-[0.22em] text-orange-600">
+              {tr('Back Office')} · <BrandName />
+            </div>
+            <h1 className="font-serif text-4xl tracking-tight text-foreground mt-1.5">{TABS.find(t => t.key === tab)?.label}</h1>
+            <p className="text-sm leading-relaxed text-muted-foreground mt-2 max-w-xl">{tabDescriptions[tab as BackofficeTabKey]}</p>
           </div>
 
           {/* ════════════════════════════════════════════ DASHBOARD ════════════════════════════════════════════ */}

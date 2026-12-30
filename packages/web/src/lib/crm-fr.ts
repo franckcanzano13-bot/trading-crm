@@ -273,4 +273,28 @@ export const CRM_FR: Record<string, string> = {
   'selected': 'sélectionné(s)',
   'Delete {n} selected leads? This cannot be undone.':
     'Supprimer {n} leads sélectionnés ? Action irréversible.',
+
+  // 30 Dec 2026 — Premium brand design refresh on admin + CRM.
+  'CRM': 'CRM',
+  'Workspace': 'Espace de travail',
+  'Dealing desk': 'Dealing desk',
+  'Bulk Trade Configuration': 'Configuration du trade groupé',
+  'Trade Summary': 'Récapitulatif du trade',
+  'Select Clients': 'Sélection des clients',
+  'Instrument': 'Instrument',
+  'Invest': 'Investissement',
+  'Target': 'Objectif',
+  'Clients': 'Clients',
+  'of each balance': 'du solde de chaque client',
+  'Executing...': 'Exécution…',
+  'Execute': 'Exécuter',
+  'clients': 'clients',
+  'Trade': 'Trade',
+  'Dealer Trade': 'Trade dealer',
+  'trades executed successfully': 'trades exécutés avec succès',
+  'Programs': 'Programmes',
+  'Audit': 'Audit',
+  'Settings': 'Paramètres',
+  'Bulk Trade': 'Trade groupé',
+  'Single Trade': 'Trade unitaire',
 };

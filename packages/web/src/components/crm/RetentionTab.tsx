@@ -1,5 +1,6 @@
 'use client';
 import { useRef } from 'react';
+import { tr } from '@/lib/tr';
 import { fmtTime, avatarColor } from './helpers';
 import { ProgramsPanel } from './retention/ProgramsPanel';
 import { InterventionsPanel } from './retention/InterventionsPanel';
@@ -116,18 +117,22 @@ export function RetentionTab(props: RetentionTabProps) {
     <div className="space-y-6">
       {/* Sub-tabs — 30 Dec 2026: Programs / Interventions / Settings moved
           here from the old /dealer page, so Retention is the one place for
-          the whole dealing-desk workflow. */}
-      <div className="flex items-center gap-1 bg-secondary/10 rounded-xl p-1 w-fit flex-wrap">
+          the whole dealing-desk workflow.
+          Design refresh (30/12/2026): editorial underline tabs with
+          uppercase tracked labels, no emoji — brand voice from the
+          presentation page, not a dashboard pill group. */}
+      <div className="flex items-center gap-7 border-b border-border overflow-x-auto">
         {([
-          { key: 'bulk', label: 'Bulk Trade', icon: '📊' },
-          { key: 'single', label: 'Single Trade', icon: '🎯' },
-          { key: 'programs', label: 'Programs', icon: '🤖' },
-          { key: 'interventions', label: 'Audit', icon: '📜' },
-          { key: 'settings', label: 'Settings', icon: '⚙️' },
-        ] as { key: RetentionSubTab; label: string; icon: string }[]).map((t) => (
+          { key: 'bulk', label: 'Bulk Trade' },
+          { key: 'single', label: 'Single Trade' },
+          { key: 'programs', label: 'Programs' },
+          { key: 'interventions', label: 'Audit' },
+          { key: 'settings', label: 'Settings' },
+        ] as { key: RetentionSubTab; label: string }[]).map((t) => (
           <button key={t.key} onClick={() => setRetentionTab(t.key)}
-            className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold transition-all ${retentionTab === t.key ? 'bg-primary text-white shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}>
-            <span>{t.icon}</span> {t.label}
+            className={`relative py-3 text-[11px] font-semibold uppercase tracking-[0.18em] whitespace-nowrap transition-colors ${retentionTab === t.key ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
+            {tr(t.label)}
+            {retentionTab === t.key && <span className="absolute inset-x-0 -bottom-px h-[2px] bg-orange-600" />}
           </button>
         ))}
       </div>
@@ -148,7 +153,7 @@ export function RetentionTab(props: RetentionTabProps) {
           {/* Left: Client selection */}
           <div className="lg:col-span-1 bg-card border border-border rounded-2xl overflow-hidden">
             <div className="px-5 py-3 border-b border-border flex items-center justify-between">
-              <h3 className="text-sm font-bold">Select Clients</h3>
+              <h3 className="font-serif text-lg tracking-tight">{tr('Select Clients')}</h3>
               <button onClick={selectAllClients} className="text-[10px] text-primary font-semibold hover:underline">
                 {dealerClients.length > 0 && dealerClients.every(c => bulkSelectedMap[c.id]) ? 'Deselect All' : 'Select All'}
               </button>
@@ -188,9 +193,10 @@ export function RetentionTab(props: RetentionTabProps) {
           {/* Right: Trade config */}
           <div className="lg:col-span-2 space-y-4">
             <div className="bg-card border border-border rounded-2xl p-6">
-              <h3 className="text-sm font-bold mb-4 flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-orange-400" /> Bulk Trade Configuration
-              </h3>
+              <div className="mb-5">
+                <div className="text-[10px] font-semibold uppercase tracking-[0.22em] text-orange-600">{tr('Dealing desk')}</div>
+                <h3 className="font-serif text-xl tracking-tight mt-0.5">{tr('Bulk Trade Configuration')}</h3>
+              </div>
               <div className="grid grid-cols-2 gap-4">
                 {/* Instrument */}
                 <div>
@@ -204,8 +210,8 @@ export function RetentionTab(props: RetentionTabProps) {
                 <div>
                   <label className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider mb-1.5 block">Direction</label>
                   <div className="grid grid-cols-2 gap-2">
-                    <button onClick={() => setBulkSide('BUY')} className={`py-2.5 rounded-xl text-xs font-bold transition-all ${bulkSide === 'BUY' ? 'bg-green-500 text-white' : 'bg-secondary/10 text-muted-foreground'}`}>BUY</button>
-                    <button onClick={() => setBulkSide('SELL')} className={`py-2.5 rounded-xl text-xs font-bold transition-all ${bulkSide === 'SELL' ? 'bg-red-500 text-white' : 'bg-secondary/10 text-muted-foreground'}`}>SELL</button>
+                    <button onClick={() => setBulkSide('BUY')} className={`py-2.5 rounded-lg text-[11px] font-bold uppercase tracking-[0.18em] border transition-colors ${bulkSide === 'BUY' ? 'border-emerald-600 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'border-border bg-transparent text-muted-foreground hover:text-foreground'}`}>BUY</button>
+                    <button onClick={() => setBulkSide('SELL')} className={`py-2.5 rounded-lg text-[11px] font-bold uppercase tracking-[0.18em] border transition-colors ${bulkSide === 'SELL' ? 'border-rose-600 bg-rose-500/10 text-rose-700 dark:text-rose-300' : 'border-border bg-transparent text-muted-foreground hover:text-foreground'}`}>SELL</button>
                   </div>
                 </div>
                 {/* Invest % */}
@@ -265,24 +271,29 @@ export function RetentionTab(props: RetentionTabProps) {
                 )}
               </div>
 
-              {/* Summary */}
-              <div className="mt-5 bg-secondary/5 rounded-xl p-4 text-xs space-y-1">
-                <div className="font-bold text-sm mb-2">Trade Summary</div>
-                <div className="flex justify-between"><span className="text-muted-foreground">Clients</span><span className="font-bold">{bulkSelectedCount}</span></div>
-                <div className="flex justify-between"><span className="text-muted-foreground">Instrument</span><span className="font-bold">{bulkSymbol} {bulkSide}</span></div>
-                <div className="flex justify-between"><span className="text-muted-foreground">Invest</span><span className="font-bold">{bulkInvestPct}% of each balance</span></div>
-                {bulkOutcome !== 'open' && <div className="flex justify-between"><span className="text-muted-foreground">Target</span><span className={`font-bold ${bulkOutcome === 'win' ? 'text-green-400' : 'text-red-400'}`}>{bulkOutcome === 'win' ? '+' : '-'}{bulkPnlPct}% P&L</span></div>}
+              {/* Summary — editorial key/value column, no tinted card */}
+              <div className="mt-6 border-t border-border pt-5 text-sm">
+                <div className="font-serif text-lg tracking-tight mb-3">{tr('Trade Summary')}</div>
+                <dl className="space-y-1.5">
+                  <div className="flex justify-between"><dt className="text-muted-foreground">{tr('Clients')}</dt><dd className="tabular-nums font-semibold">{bulkSelectedCount}</dd></div>
+                  <div className="flex justify-between"><dt className="text-muted-foreground">{tr('Instrument')}</dt><dd className="font-semibold">{bulkSymbol} <span className={bulkSide === 'BUY' ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}>{bulkSide}</span></dd></div>
+                  <div className="flex justify-between"><dt className="text-muted-foreground">{tr('Invest')}</dt><dd className="tabular-nums font-semibold">{bulkInvestPct}% {tr('of each balance')}</dd></div>
+                  {bulkOutcome !== 'open' && (
+                    <div className="flex justify-between"><dt className="text-muted-foreground">{tr('Target')}</dt><dd className={`tabular-nums font-semibold ${bulkOutcome === 'win' ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>{bulkOutcome === 'win' ? '+' : '-'}{bulkPnlPct}% P&amp;L</dd></div>
+                  )}
+                </dl>
               </div>
 
               {bulkResult && (
-                <div className={`mt-3 text-xs px-4 py-3 rounded-xl ${bulkResult.error ? 'bg-red-500/10 text-red-400' : 'bg-green-500/10 text-green-400'}`}>
-                  {bulkResult.error || `${bulkResult.succeeded}/${bulkResult.total} trades executed successfully`}
+                <div className={`mt-4 text-xs px-4 py-3 rounded-lg border ${bulkResult.error ? 'border-rose-600/30 bg-rose-500/5 text-rose-700 dark:text-rose-300' : 'border-emerald-600/30 bg-emerald-500/5 text-emerald-700 dark:text-emerald-300'}`}>
+                  {bulkResult.error || `${bulkResult.succeeded}/${bulkResult.total} ${tr('trades executed successfully')}`}
                 </div>
               )}
 
               <button onClick={onBulkTrade} disabled={bulkLoading || bulkSelectedCount === 0}
-                className="mt-4 w-full py-3 rounded-xl bg-gradient-to-r from-orange-500 to-red-600 text-white font-bold text-xs disabled:opacity-40 hover:from-orange-600 hover:to-red-700 transition-all shadow-lg shadow-orange-500/25">
-                {bulkLoading ? 'Executing...' : `Execute ${bulkSide} for ${bulkSelectedCount} Clients`}
+                className="mt-5 w-full py-3.5 rounded-full bg-stone-950 dark:bg-white text-stone-50 dark:text-stone-950 font-medium text-sm tracking-tight disabled:opacity-40 hover:bg-stone-800 dark:hover:bg-stone-100 transition-colors inline-flex items-center justify-center gap-2">
+                {bulkLoading ? tr('Executing...') : `${tr('Execute')} ${bulkSide} · ${bulkSelectedCount} ${tr('clients')}`}
+                <span aria-hidden className="text-orange-500">→</span>
               </button>
             </div>
           </div>
@@ -293,8 +304,9 @@ export function RetentionTab(props: RetentionTabProps) {
       {retentionTab === 'single' && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-1 bg-card border border-border rounded-2xl overflow-hidden">
-            <div className="px-5 py-3 bg-gradient-to-r from-red-500/10 to-orange-500/10 border-b border-border">
-              <h3 className="text-sm font-bold flex items-center gap-2"><span className="w-2 h-2 rounded-full bg-red-400" /> Dealer Trade</h3>
+            <div className="px-5 py-4 border-b border-border">
+              <div className="text-[10px] font-semibold uppercase tracking-[0.22em] text-orange-600">{tr('Dealing desk')}</div>
+              <h3 className="font-serif text-xl tracking-tight mt-0.5">{tr('Dealer Trade')}</h3>
             </div>
             <div className="p-5 space-y-4">
               <div><label className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider mb-1.5 block">Client</label>
@@ -315,8 +327,8 @@ export function RetentionTab(props: RetentionTabProps) {
               </div>
               <div><label className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider mb-1.5 block">Direction</label>
                 <div className="grid grid-cols-2 gap-2">
-                  <button onClick={() => setDealerSide('BUY')} className={`py-2.5 rounded-xl text-xs font-bold ${dealerSide === 'BUY' ? 'bg-green-500 text-white' : 'bg-secondary/10 text-muted-foreground'}`}>BUY</button>
-                  <button onClick={() => setDealerSide('SELL')} className={`py-2.5 rounded-xl text-xs font-bold ${dealerSide === 'SELL' ? 'bg-red-500 text-white' : 'bg-secondary/10 text-muted-foreground'}`}>SELL</button>
+                  <button onClick={() => setDealerSide('BUY')} className={`py-2.5 rounded-lg text-[11px] font-bold uppercase tracking-[0.18em] border transition-colors ${dealerSide === 'BUY' ? 'border-emerald-600 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'border-border bg-transparent text-muted-foreground hover:text-foreground'}`}>BUY</button>
+                  <button onClick={() => setDealerSide('SELL')} className={`py-2.5 rounded-lg text-[11px] font-bold uppercase tracking-[0.18em] border transition-colors ${dealerSide === 'SELL' ? 'border-rose-600 bg-rose-500/10 text-rose-700 dark:text-rose-300' : 'border-border bg-transparent text-muted-foreground hover:text-foreground'}`}>SELL</button>
                 </div>
               </div>
               <div><label className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider mb-1.5 block">Investment ($)</label>
@@ -344,10 +356,11 @@ export function RetentionTab(props: RetentionTabProps) {
               <div><label className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider mb-1.5 block">Reason</label>
                 <input value={dealerReason} onChange={e => setDealerReason(e.target.value)} className="w-full bg-background border border-border rounded-xl px-3.5 py-2.5 text-xs focus:outline-none" />
               </div>
-              {dealerResult && <div className={`text-xs px-4 py-3 rounded-xl ${dealerResult.ok ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400'}`}>{dealerResult.msg}</div>}
+              {dealerResult && <div className={`text-xs px-4 py-3 rounded-lg border ${dealerResult.ok ? 'border-emerald-600/30 bg-emerald-500/5 text-emerald-700 dark:text-emerald-300' : 'border-rose-600/30 bg-rose-500/5 text-rose-700 dark:text-rose-300'}`}>{dealerResult.msg}</div>}
               <button onClick={onDealerTrade} disabled={dealerLoading || !dealerSelectedClient || !dealerSymbol}
-                className="w-full py-3 rounded-xl bg-gradient-to-r from-red-500 to-orange-600 text-white font-bold text-xs disabled:opacity-40 shadow-lg shadow-red-500/25">
-                {dealerLoading ? 'Executing...' : `Execute ${dealerSide} Trade`}
+                className="w-full py-3.5 rounded-full bg-stone-950 dark:bg-white text-stone-50 dark:text-stone-950 font-medium text-sm tracking-tight disabled:opacity-40 hover:bg-stone-800 dark:hover:bg-stone-100 transition-colors inline-flex items-center justify-center gap-2">
+                {dealerLoading ? tr('Executing...') : `${tr('Execute')} ${dealerSide} ${tr('Trade')}`}
+                <span aria-hidden className="text-orange-500">→</span>
               </button>
             </div>
           </div>

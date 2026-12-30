@@ -718,11 +718,11 @@ export default function AdminPage() {
                               <button
                                 onClick={() => handleToggleBlock(c)}
                                 disabled={actionLoading === c.id}
-                                className={`text-[10px] font-semibold px-2.5 py-1.5 rounded-lg transition-all ${
+                                className={`text-[10px] font-semibold uppercase tracking-[0.14em] px-2.5 py-1.5 rounded-md border transition-colors disabled:opacity-50 ${
                                   c.status === 'ACTIVE'
-                                    ? 'bg-red-500/10 text-red-400 hover:bg-red-500/20'
-                                    : 'bg-green-500/10 text-green-400 hover:bg-green-500/20'
-                                } disabled:opacity-50`}
+                                    ? 'border-rose-600/30 text-rose-700 dark:text-rose-300 hover:bg-rose-500/5'
+                                    : 'border-emerald-600/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/5'
+                                }`}
                               >
                                 {actionLoading === c.id ? '...' : c.status === 'ACTIVE' ? tr('Block') : tr('Unblock')}
                               </button>
@@ -730,7 +730,7 @@ export default function AdminPage() {
                                 <button
                                   onClick={() => handleKycApprove(c)}
                                   disabled={actionLoading === `kyc-${c.id}`}
-                                  className="text-[10px] font-semibold px-2.5 py-1.5 rounded-lg bg-orange-500/10 text-orange-400 hover:bg-orange-500/20 transition-all disabled:opacity-50"
+                                  className="text-[10px] font-semibold uppercase tracking-[0.14em] px-2.5 py-1.5 rounded-md border border-orange-600/40 text-orange-700 dark:text-orange-300 hover:bg-orange-500/5 transition-colors disabled:opacity-50"
                                 >
                                   {actionLoading === `kyc-${c.id}` ? '...' : tr('KYC')}
                                 </button>
@@ -803,13 +803,13 @@ export default function AdminPage() {
                             <button
                               onClick={() => handleSaveSpread(i)}
                               disabled={instrumentLoading === `spread-${i.id}`}
-                              className="text-[10px] font-semibold px-2 py-1.5 rounded-md bg-green-500/10 text-green-400 hover:bg-green-500/20 transition-all disabled:opacity-50"
+                              className="text-[10px] font-semibold uppercase tracking-[0.14em] px-2.5 py-1.5 rounded-md border border-emerald-600/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/5 transition-colors disabled:opacity-50"
                             >
                               {instrumentLoading === `spread-${i.id}` ? '...' : tr('Save')}
                             </button>
                             <button
                               onClick={() => setEditingSpread(null)}
-                              className="text-[10px] font-semibold px-2 py-1.5 rounded-md bg-secondary text-muted-foreground hover:bg-secondary/80 transition-all"
+                              className="text-[10px] font-semibold px-2.5 py-1.5 rounded-md border border-border text-muted-foreground hover:text-foreground hover:border-foreground/30 transition-colors"
                             >
                               X
                             </button>
@@ -833,10 +833,10 @@ export default function AdminPage() {
                         <button
                           onClick={() => handleToggleInstrument(i)}
                           disabled={instrumentLoading === i.id}
-                          className={`text-[10px] font-semibold px-3 py-1.5 rounded-lg transition-all disabled:opacity-50 ${
+                          className={`text-[10px] font-semibold uppercase tracking-[0.14em] px-3 py-1.5 rounded-md border transition-colors disabled:opacity-50 ${
                             i.is_active
-                              ? 'bg-red-500/10 text-red-400 hover:bg-red-500/20'
-                              : 'bg-green-500/10 text-green-400 hover:bg-green-500/20'
+                              ? 'border-rose-600/30 text-rose-700 dark:text-rose-300 hover:bg-rose-500/5'
+                              : 'border-emerald-600/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/5'
                           }`}
                         >
                           {instrumentLoading === i.id ? '...' : i.is_active ? tr('Disable') : tr('Enable')}
@@ -933,11 +933,11 @@ export default function AdminPage() {
                       <td className="px-4 py-3 text-right whitespace-nowrap">
                         {d.status === 'PENDING' && (
                           <>
-                            <button className="px-3 py-1.5 rounded-lg bg-green-500/10 text-green-500 text-xs font-semibold hover:bg-green-500/20 mr-2"
+                            <button className="px-3 py-1.5 rounded-md border border-emerald-600/30 text-emerald-700 dark:text-emerald-300 text-[11px] font-semibold uppercase tracking-[0.14em] hover:bg-emerald-500/5 transition-colors mr-2"
                               onClick={() => { const v = window.prompt(tr('Amount actually received (declared {amount}). Leave as is to confirm the declared amount:', { amount: formatCurrency(Number(d.amount_cents)) }), String(Number(d.amount_cents) / 100)); if (v === null) return; const n = parseFloat(v); if (!(n > 0)) { alert(tr('Invalid amount')); return; } adminApi.confirmDeposit(token, tenantId, d.id, n).then(() => { loadDeposits(); adminApi.getClients(token, tenantId).then(setClients).catch(() => {}); }).catch((e) => alert(e.message)); }}>
                               {tr('Confirm')}
                             </button>
-                            <button className="px-3 py-1.5 rounded-lg bg-red-500/10 text-red-500 text-xs font-semibold hover:bg-red-500/20"
+                            <button className="px-3 py-1.5 rounded-md border border-rose-600/30 text-rose-700 dark:text-rose-300 text-[11px] font-semibold uppercase tracking-[0.14em] hover:bg-rose-500/5 transition-colors"
                               onClick={() => { const reason = window.prompt(tr('Reason shown to the client:')); if (reason) adminApi.rejectDeposit(token, tenantId, d.id, reason).then(loadDeposits).catch((e) => alert(e.message)); }}>
                               {tr('Reject')}
                             </button>
@@ -988,11 +988,11 @@ export default function AdminPage() {
                       <td className="px-4 py-3 text-right whitespace-nowrap">
                         {w.status === 'PENDING' && (
                           <>
-                            <button className="px-3 py-1.5 rounded-lg bg-green-500/10 text-green-500 text-xs font-semibold hover:bg-green-500/20 mr-2"
+                            <button className="px-3 py-1.5 rounded-md border border-emerald-600/30 text-emerald-700 dark:text-emerald-300 text-[11px] font-semibold uppercase tracking-[0.14em] hover:bg-emerald-500/5 transition-colors mr-2"
                               onClick={() => { if (window.confirm(tr('Approve withdrawal of {amount}? The balance is debited immediately.', { amount: formatCurrency(Number(w.amount_cents)) }))) adminApi.approveWithdrawal(token, tenantId, w.id).then(() => { loadWithdrawals(); adminApi.getClients(token, tenantId).then(setClients).catch(() => {}); }).catch((e) => alert(e.message)); }}>
                               {tr('Approve')}
                             </button>
-                            <button className="px-3 py-1.5 rounded-lg bg-red-500/10 text-red-500 text-xs font-semibold hover:bg-red-500/20"
+                            <button className="px-3 py-1.5 rounded-md border border-rose-600/30 text-rose-700 dark:text-rose-300 text-[11px] font-semibold uppercase tracking-[0.14em] hover:bg-rose-500/5 transition-colors"
                               onClick={() => { const reason = window.prompt(tr('Reason shown to the client:')); if (reason) adminApi.rejectWithdrawal(token, tenantId, w.id, reason).then(loadWithdrawals).catch((e) => alert(e.message)); }}>
                               {tr('Reject')}
                             </button>

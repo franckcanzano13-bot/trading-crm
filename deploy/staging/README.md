@@ -79,6 +79,14 @@ cd packages/server
 DATABASE_URL=postgresql://tradexlabel:<POSTGRES_PASSWORD>@localhost:5432/tradexlabel npx tsx src/seed.ts
 ```
 
+The seed refuses to run when `NODE_ENV=production` — it plants weak demo
+credentials (`admin@demo.com/admin123`, `admin@dealer.com/dealer123`,
+`trader@demo.com/trader123`) and would overwrite any rotated passwords.
+Run it from a dev machine (where `NODE_ENV` is unset or `development`), as
+above. If you ever truly need to re-seed against a production DB, pass
+`ALLOW_PRODUCTION_SEED=true` explicitly on that command and rotate every
+demo password again afterwards.
+
 Copy the two tenant ids the seed prints into `/opt/tradexlabel/.env` (`SMOKE_TENANT_ID`, `SMOKE_OTHER_TENANT_ID`) and run `bash deploy.sh` again: the smoke test runs at the end of every deploy from now on.
 
 ## 6. Day-two operations

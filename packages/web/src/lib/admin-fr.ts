@@ -178,4 +178,7 @@ export const ADMIN_FR: Record<string, string> = {
     'Cochez les pages que chaque compte vendeur ou rétention peut ouvrir. Les changements s’appliquent immédiatement, même aux personnes déjà connectées. Les administrateurs ont accès à toutes les pages. Attention : accorder « Équipe » ou « Permissions » permet à ce membre de gérer les comptes et d’attribuer des pages à son tour.',
   'No seller or retention account yet. Add them in Team.':
     'Aucun compte vendeur ou rétention pour l’instant : ajoutez-les dans Équipe.',
+  // 30 Dec 2026 — theme switch in the admin sidebar footer.
+  'Light mode': 'Mode clair',
+  'Dark mode': 'Mode sombre',
 };

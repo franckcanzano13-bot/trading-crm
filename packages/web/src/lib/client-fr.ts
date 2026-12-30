@@ -3,6 +3,15 @@
  * source text (lib/tr.ts). Texts shared with the CRM live in crm-fr.ts.
  */
 export const CLIENT_FR: Record<string, string> = {
+  // ─── Editorial section crumbs (pass 5 brand) ───
+  'Archive': 'Archive',
+  'Trading log': 'Journal de trading',
+  'Support': 'Assistance',
+  'Contact': 'Contact',
+  'Knowledge': 'Connaissance',
+  'Recovery': 'Récupération',
+  'Verification': 'Vérification',
+
   // ─── Sign-in, sign-up, password ───
   'Online trading': 'Trading en ligne',
   'Sign in to start trading': 'Connectez-vous pour commencer à trader',

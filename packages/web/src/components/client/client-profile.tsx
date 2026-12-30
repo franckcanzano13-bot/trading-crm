@@ -63,22 +63,26 @@ export function ClientProfile() {
 
   return (
     <div className="p-8 max-w-3xl mx-auto space-y-6 pb-16">
-      {/* Page Header */}
-      <div>
-        <h1 className="font-serif text-3xl tracking-tight text-foreground">{tr('Account Settings')}</h1>
-        <p className="text-sm text-muted-foreground mt-1">{tr('Manage your profile, preferences, and security settings')}</p>
-      </div>
+      {/* Editorial header */}
+      <header className="border-t-[2px] border-orange-600 pt-5">
+        <div className="flex items-center gap-3 text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
+          <span>{tr('Account')}</span>
+          <span className="text-orange-600">·</span>
+          <span>{tr('Settings')}</span>
+        </div>
+        <h1 className="mt-3 font-serif italic text-5xl leading-[1] tracking-tight text-foreground">{tr('Account Settings')}</h1>
+        <p className="mt-2 text-sm text-muted-foreground max-w-xl">{tr('Manage your profile, preferences, and security settings')}</p>
+      </header>
 
       {/* Profile Card */}
-      <div className="bg-card border border-border rounded-2xl card-modern p-6 relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-48 h-48 bg-primary/5 rounded-full -translate-y-1/2 translate-x-1/4" />
+      <div className="bg-card border border-border rounded-2xl card-modern p-6 relative overflow-hidden border-t-[2px] border-t-orange-600">
         <div className="relative flex items-center gap-5">
-          <div className="w-[72px] h-[72px] rounded-2xl gradient-primary dark:bg-none dark:bg-primary/15 dark:shadow-none flex items-center justify-center shadow-lg shadow-primary/20 shrink-0">
-            <span className="text-2xl font-bold text-white no-select">{initial}</span>
+          <div className="w-[72px] h-[72px] rounded-2xl bg-stone-950 text-stone-50 flex items-center justify-center shrink-0">
+            <span className="font-serif text-3xl no-select">{initial}</span>
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2.5 flex-wrap">
-              <h2 className="text-lg font-bold text-foreground truncate">{user?.name || tr('Trader')}</h2>
+              <h2 className="font-serif italic text-2xl leading-[1.05] text-foreground truncate">{user?.name || tr('Trader')}</h2>
               {me?.email_verified && (
                 <span className="inline-flex items-center gap-1 text-[10px] px-2.5 py-0.5 rounded-full bg-buy/10 text-buy font-semibold">
                   <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">

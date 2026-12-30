@@ -30,14 +30,18 @@ export default function VerifyEmailPage() {
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-stone-50 px-4 text-stone-950 antialiased">
-      <div className="w-full max-w-md text-center">
+      <div className="w-full max-w-md">
         <div className="mb-10">
-          <div className="text-xs font-semibold uppercase tracking-[0.25em] text-orange-600">
-            {brandName}
+          <div className="border-t-[2px] border-orange-600 pt-5">
+            <div className="flex items-center gap-3 text-[11px] uppercase tracking-[0.22em] text-stone-500">
+              <span>{brandName}</span>
+              <span className="text-orange-600">·</span>
+              <span>{tr('Verification')}</span>
+            </div>
+            <h1 className="mt-3 font-serif italic text-5xl leading-[1] tracking-tight">
+              {tr('Email confirmation')}
+            </h1>
           </div>
-          <h1 className="mt-4 font-serif text-4xl leading-tight tracking-tight">
-            {tr('Email confirmation')}
-          </h1>
         </div>
 
         <div className="rounded-2xl border border-stone-200 bg-white p-6 text-left shadow-sm">

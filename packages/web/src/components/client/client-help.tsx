@@ -39,11 +39,16 @@ export function ClientHelp() {
 
   return (
     <div className="p-8 max-w-4xl mx-auto space-y-8">
-      {/* Header */}
-      <div>
-        <h1 className="font-serif text-3xl tracking-tight text-foreground">{tr('Help Center')}</h1>
-        <p className="text-sm text-muted-foreground mt-1">{tr('Find answers to common questions or contact our support team')}</p>
-      </div>
+      {/* Editorial header */}
+      <header className="border-t-[2px] border-orange-600 pt-5">
+        <div className="flex items-center gap-3 text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
+          <span>{tr('Help')}</span>
+          <span className="text-orange-600">·</span>
+          <span>{tr('Support')}</span>
+        </div>
+        <h1 className="mt-3 font-serif italic text-5xl leading-[1] tracking-tight text-foreground">{tr('Help Center')}</h1>
+        <p className="mt-2 text-sm text-muted-foreground max-w-xl">{tr('Find answers to common questions or contact our support team')}</p>
+      </header>
 
       {/* Search */}
       <div className="relative">
@@ -61,7 +66,10 @@ export function ClientHelp() {
           contacts from its configuration. The old hard-coded TradeXLabel email,
           fake phone number, dead "Live Chat" and "Knowledge Base" are gone. */}
       <div>
-        <h2 className="text-lg font-semibold text-foreground mb-4">{tr('Contact Support')}</h2>
+        <div className="flex items-baseline justify-between mb-4">
+          <div className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">{tr('Contact')}</div>
+          <h2 className="font-serif text-2xl tracking-tight text-foreground">{tr('Contact Support')}</h2>
+        </div>
         {contacts.length === 0 ? (
           <p className="text-sm text-muted-foreground">Contact {brand.name} support through the channel they gave you when you opened your account.</p>
         ) : (
@@ -90,7 +98,10 @@ export function ClientHelp() {
 
       {/* FAQ */}
       <div>
-        <h2 className="text-lg font-semibold text-foreground mb-4">{tr('Frequently Asked Questions')}</h2>
+        <div className="flex items-baseline justify-between mb-4">
+          <div className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">{tr('Knowledge')}</div>
+          <h2 className="font-serif text-2xl tracking-tight text-foreground">{tr('Frequently Asked Questions')}</h2>
+        </div>
         <div className="space-y-3">
           {FAQ_ITEMS.map((item, i) => (
             <details

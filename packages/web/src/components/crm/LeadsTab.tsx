@@ -5,7 +5,7 @@ import { crmApi } from '@/lib/api';
 import type { Lead, Agent } from './types';
 import {
   STATUS_CONFIG, PRIORITY_CONFIG, COUNTRY_FLAGS, avatarColor, initials, ago,
-  SearchIcon, PlusIcon, PhoneIcon, MailIcon, CloseIcon,
+  SearchIcon, PhoneIcon, MailIcon, CloseIcon,
 } from './helpers';
 
 export function LeadsTab({
@@ -112,45 +112,51 @@ export function LeadsTab({
 
   return (
     <div className="space-y-4">
+      {/* Design refresh (30/12/2026) — editorial filter bar: lighter radii,
+          no primary ring, no neon CTA. The "Total" counter becomes an
+          editorial figure in serif with uppercase tracked label. */}
       <div className="flex items-center gap-3 flex-wrap">
         <div className="relative flex-1 max-w-xs">
           <div className="absolute inset-y-0 left-3 flex items-center text-muted-foreground"><SearchIcon /></div>
           <input value={search} onChange={e => setSearch(e.target.value)} placeholder={T('btn.search')}
-            className="w-full bg-background border border-border rounded-xl pl-10 pr-4 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-primary/20" />
+            className="w-full bg-background border border-border rounded-lg pl-10 pr-4 py-2.5 text-xs focus:outline-none focus:border-foreground/30 transition-colors" />
         </div>
         <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)}
-          className="bg-background border border-border rounded-xl px-3.5 py-2.5 text-xs focus:outline-none">
+          className="bg-background border border-border rounded-lg px-3 py-2.5 text-xs focus:outline-none focus:border-foreground/30 transition-colors">
           <option value="">{T('btn.allStatuses')}</option>
           {Object.entries(STATUS_CONFIG).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
         </select>
         {/* 30 Dec 2026 — filter bar: country / KYC / owner. Country list
             comes from the leads currently on screen so no empty options. */}
         <select value={countryFilter} onChange={(e) => setCountryFilter(e.target.value)}
-          className="bg-background border border-border rounded-xl px-3.5 py-2.5 text-xs focus:outline-none">
+          className="bg-background border border-border rounded-lg px-3 py-2.5 text-xs focus:outline-none focus:border-foreground/30 transition-colors">
           <option value="">{tr('All countries')}</option>
           {presentCountries.map((c) => (
             <option key={c} value={c}>{COUNTRY_FLAGS[c] ? `${COUNTRY_FLAGS[c]} ` : ''}{c}</option>
           ))}
         </select>
         <select value={kycFilter} onChange={(e) => setKycFilter(e.target.value)}
-          className="bg-background border border-border rounded-xl px-3.5 py-2.5 text-xs focus:outline-none">
+          className="bg-background border border-border rounded-lg px-3 py-2.5 text-xs focus:outline-none focus:border-foreground/30 transition-colors">
           <option value="">{tr('All KYC')}</option>
           {['NONE', 'SENT', 'IN_PROGRESS', 'COMPLETED', 'APPROVED', 'REJECTED'].map((k) => (
             <option key={k} value={k}>{k}</option>
           ))}
         </select>
         <select value={ownerFilter} onChange={(e) => setOwnerFilter(e.target.value)}
-          className="bg-background border border-border rounded-xl px-3.5 py-2.5 text-xs focus:outline-none">
+          className="bg-background border border-border rounded-lg px-3 py-2.5 text-xs focus:outline-none focus:border-foreground/30 transition-colors">
           <option value="">{tr('All owners')}</option>
           <option value="NONE">{tr('Unassigned')}</option>
           {agents.map((a) => (<option key={a.id} value={a.id}>{a.name}</option>))}
         </select>
         {(countryFilter || kycFilter || ownerFilter || statusFilter || search) && (
           <button onClick={() => { setCountryFilter(''); setKycFilter(''); setOwnerFilter(''); setStatusFilter(''); setSearch(''); }}
-            className="text-[10px] text-muted-foreground hover:text-foreground underline">{tr('Clear filters')}</button>
+            className="text-[10px] font-semibold uppercase tracking-[0.14em] text-orange-600 hover:text-orange-700">{tr('Clear filters')}</button>
         )}
-        <div className="flex items-center gap-2 ml-auto">
-          <span className="text-xs text-muted-foreground font-medium">{totalLeads} leads</span>
+        <div className="flex items-center gap-3 ml-auto">
+          <div className="flex items-baseline gap-1.5 pr-2 border-r border-border">
+            <span className="font-serif text-lg tracking-tight tabular-nums">{totalLeads}</span>
+            <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">{tr('Leads')}</span>
+          </div>
           <button onClick={async () => {
             try {
               const exportParams: Record<string, string> = {};
@@ -163,10 +169,10 @@ export function LeadsTab({
               const a = document.createElement('a'); a.href = url; a.download = 'leads_export.csv'; a.click();
               URL.revokeObjectURL(url);
             } catch {}
-          }} className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-secondary/20 text-xs font-semibold text-muted-foreground hover:text-foreground transition-all border border-border">
+          }} className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg text-xs font-medium text-foreground/80 hover:text-foreground hover:border-foreground/30 transition-colors border border-border bg-transparent">
             {T('btn.exportCsv')}
           </button>
-          <label className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-secondary/20 text-xs font-semibold text-muted-foreground hover:text-foreground transition-all border border-border cursor-pointer">
+          <label className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg text-xs font-medium text-foreground/80 hover:text-foreground hover:border-foreground/30 transition-colors border border-border bg-transparent cursor-pointer">
             {T('btn.importCsv')}
             <input type="file" accept=".csv" className="hidden" onChange={async (e) => {
               const file = e.target.files?.[0]; if (!file) return;
@@ -192,8 +198,9 @@ export function LeadsTab({
               e.target.value = '';
             }} />
           </label>
-          <button onClick={onShowNewLead} className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-orange-600 text-white text-xs font-semibold shadow-lg shadow-orange-500/20 hover:shadow-orange-500/30 transition-all">
-            <PlusIcon /> {T('btn.newLead')}
+          <button onClick={onShowNewLead} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-stone-950 dark:bg-white text-stone-50 dark:text-stone-950 text-sm font-medium hover:bg-stone-800 dark:hover:bg-stone-100 transition-colors">
+            {T('btn.newLead')}
+            <span aria-hidden className="text-orange-500">→</span>
           </button>
         </div>
       </div>
@@ -202,31 +209,36 @@ export function LeadsTab({
           "Set status", "Set priority" are inline selects; Delete is admin
           only. Resets after a successful bulk call. */}
       {selectedCount > 0 && (
-        <div className="flex flex-wrap items-center gap-2 bg-primary/5 border border-primary/20 rounded-xl px-3 py-2">
-          <span className="text-xs font-semibold text-primary">{selectedCount} {tr('selected')}</span>
-          <div className="h-4 w-px bg-border mx-1" />
+        <div className="flex flex-wrap items-center gap-2 bg-card border border-border rounded-lg pl-0 pr-3 py-2 relative overflow-hidden">
+          {/* Left orange accent bar — editorial callout, not a tint */}
+          <span aria-hidden className="absolute left-0 top-0 bottom-0 w-[3px] bg-orange-600" />
+          <div className="pl-4 flex items-baseline gap-1.5">
+            <span className="font-serif text-lg tracking-tight tabular-nums">{selectedCount}</span>
+            <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">{tr('selected')}</span>
+          </div>
+          <div className="h-4 w-px bg-border mx-2" />
           <select defaultValue="" onChange={(e) => { const v = e.target.value; e.target.value = ''; if (v) bulkReassign(v); }}
-            className="bg-background border border-border rounded-lg px-2.5 py-1.5 text-[11px] focus:outline-none">
+            className="bg-background border border-border rounded-md px-2.5 py-1.5 text-[11px] focus:outline-none focus:border-foreground/30 transition-colors">
             <option value="">{tr('Change owner...')}</option>
             <option value="NONE">— {tr('Unassigned')} —</option>
             {agents.map((a) => (<option key={a.id} value={a.id}>{a.name}</option>))}
           </select>
           <select defaultValue="" onChange={(e) => { const v = e.target.value; e.target.value = ''; if (v) bulkStatus(v); }}
-            className="bg-background border border-border rounded-lg px-2.5 py-1.5 text-[11px] focus:outline-none">
+            className="bg-background border border-border rounded-md px-2.5 py-1.5 text-[11px] focus:outline-none focus:border-foreground/30 transition-colors">
             <option value="">{tr('Set status...')}</option>
             {Object.entries(STATUS_CONFIG).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
           </select>
           <select defaultValue="" onChange={(e) => { const v = e.target.value; e.target.value = ''; if (v) bulkPriority(v); }}
-            className="bg-background border border-border rounded-lg px-2.5 py-1.5 text-[11px] focus:outline-none">
+            className="bg-background border border-border rounded-md px-2.5 py-1.5 text-[11px] focus:outline-none focus:border-foreground/30 transition-colors">
             <option value="">{tr('Set priority...')}</option>
             {Object.entries(PRIORITY_CONFIG).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
           </select>
           {userRole === 'admin' && (
-            <button onClick={bulkDelete} className="px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-red-500/10 text-red-400 hover:bg-red-500/20 border border-red-500/20">
+            <button onClick={bulkDelete} className="px-3 py-1.5 rounded-md text-[11px] font-semibold uppercase tracking-[0.14em] border border-rose-600/30 text-rose-700 dark:text-rose-300 hover:bg-rose-500/5 transition-colors">
               {tr('Delete')}
             </button>
           )}
-          <button onClick={clearSelection} className="ml-auto text-[10px] text-muted-foreground hover:text-foreground underline">{tr('Clear selection')}</button>
+          <button onClick={clearSelection} className="ml-auto text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground hover:text-foreground">{tr('Clear selection')}</button>
         </div>
       )}
 

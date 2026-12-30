@@ -94,52 +94,62 @@ export function LeadDetail({ lead, agents, token, tenantId, onClose, onRefresh, 
   return (
     <div className="fixed inset-0 z-50 flex" onClick={onClose}>
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
-      <div className="relative ml-auto w-full sm:w-[560px] bg-card h-full overflow-hidden flex flex-col border-l border-border shadow-2xl" onClick={e => e.stopPropagation()}>
-        {/* Header */}
-        <div className="shrink-0 bg-card border-b border-border px-6 py-5">
-          <div className="flex items-start justify-between">
-            <div className="flex items-center gap-3">
-              <div className={`w-12 h-12 rounded-xl ${avatarColor(d.id)} flex items-center justify-center text-white font-bold text-sm shadow-lg`}>
-                {initials(d.first_name, d.last_name)}
+      <div className="relative ml-auto w-full sm:w-[600px] bg-card h-full overflow-hidden flex flex-col border-l border-border shadow-2xl" onClick={e => e.stopPropagation()}>
+        {/* Design refresh (30/12/2026) — editorial header with orange
+            masthead rule, serif name, uppercase tracked meta row, ghost
+            action pills. Matches the public presentation's hero card
+            treatment. */}
+        <div className="shrink-0 bg-card border-b border-border">
+          <div className="h-[2px] w-full bg-orange-600" />
+          <div className="px-6 py-5">
+            <div className="flex items-start justify-between">
+              <div className="flex items-start gap-4 min-w-0">
+                <div className={`w-14 h-14 rounded-full ${avatarColor(d.id)} flex items-center justify-center text-white font-serif text-base shrink-0`}>
+                  {initials(d.first_name, d.last_name)}
+                </div>
+                <div className="min-w-0">
+                  <div className="text-[10px] font-semibold uppercase tracking-[0.22em] text-orange-600">
+                    {tr('Lead')} · #{d.lead_number || '—'}
+                  </div>
+                  <h2 className="font-serif text-2xl tracking-tight text-foreground leading-tight mt-0.5 truncate flex items-center gap-2">
+                    {d.first_name} {d.last_name}
+                    {d.country && COUNTRY_FLAGS[d.country] && <span className="text-base">{COUNTRY_FLAGS[d.country]}</span>}
+                  </h2>
+                  <p className="text-xs text-muted-foreground truncate">{d.email}</p>
+                  {d.phone && <p className="text-xs text-muted-foreground font-mono truncate">{d.phone}</p>}
+                </div>
               </div>
-              <div>
-                <h2 className="text-lg font-bold flex items-center gap-2">
-                  <span className="text-xs text-muted-foreground font-mono">#{d.lead_number || '—'}</span>
-                  {d.first_name} {d.last_name}
-                  {d.country && COUNTRY_FLAGS[d.country] && <span className="text-base">{COUNTRY_FLAGS[d.country]}</span>}
-                </h2>
-                <p className="text-xs text-muted-foreground">{d.email}</p>
-                {d.phone && <p className="text-xs text-muted-foreground font-mono">{d.phone}</p>}
-              </div>
+              <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-secondary/50 text-muted-foreground shrink-0"><CloseIcon /></button>
             </div>
-            <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-secondary/50 text-muted-foreground"><CloseIcon /></button>
-          </div>
 
-          {/* Action bar */}
-          <div className="flex items-center gap-2 mt-4">
-            <button onClick={handleCall}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-green-500/15 text-green-400 hover:bg-green-500/25 text-xs font-semibold transition-all border border-green-500/20">
-              <PhoneIcon /> {tr('Call')}
-            </button>
-            <button onClick={async () => {
-                const tpls = await crmApi.getEmailTemplates(token, tenantId).catch(() => []);
-                setEmailTemplatesList(tpls || []);
-                setShowSendEmail(true);
-              }}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-orange-500/15 text-orange-400 hover:bg-orange-500/25 text-xs font-semibold transition-all border border-orange-500/20">
-              <MailIcon /> {tr('Send Email')}
-            </button>
-            {d.status === 'CONVERTED' || d.converted_user_id ? (
-              <span className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500/10 text-emerald-400 text-xs font-semibold border border-emerald-500/20">{tr('✓ Client account')}</span>
-            ) : (
-              <button onClick={handleConvert} disabled={converting}
-                className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25 text-xs font-semibold transition-all border border-emerald-500/20 disabled:opacity-50">
-                {converting ? tr('Creating…') : tr('+ Create client account')}
+            {/* Action bar — outlined restrained buttons, dark-stone primary
+                for the one high-intent CTA (Create client account). */}
+            <div className="flex items-center gap-2 mt-5 flex-wrap">
+              <button onClick={handleCall}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-border text-foreground/80 hover:text-foreground hover:border-foreground/30 text-[11px] font-medium transition-colors">
+                <PhoneIcon /> {tr('Call')}
               </button>
-            )}
-            <div className="ml-auto flex items-center gap-2">
-              <span className={`text-[10px] px-2.5 py-1 rounded-lg font-bold border ${statusConf.bg} ${statusConf.color}`}>{statusConf.label}</span>
-              <span className={`text-[10px] px-2.5 py-1 rounded-lg font-bold ${priorityConf.bg} ${priorityConf.color}`}>{priorityConf.label}</span>
+              <button onClick={async () => {
+                  const tpls = await crmApi.getEmailTemplates(token, tenantId).catch(() => []);
+                  setEmailTemplatesList(tpls || []);
+                  setShowSendEmail(true);
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-border text-foreground/80 hover:text-foreground hover:border-foreground/30 text-[11px] font-medium transition-colors">
+                <MailIcon /> {tr('Send Email')}
+              </button>
+              {d.status === 'CONVERTED' || d.converted_user_id ? (
+                <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-emerald-600/30 text-emerald-700 dark:text-emerald-300 text-[11px] font-medium">{tr('Client account')}</span>
+              ) : (
+                <button onClick={handleConvert} disabled={converting}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-stone-950 dark:bg-white text-stone-50 dark:text-stone-950 hover:bg-stone-800 dark:hover:bg-stone-100 text-[11px] font-medium transition-colors disabled:opacity-50">
+                  {converting ? tr('Creating…') : tr('Create client account')}
+                  {!converting && <span aria-hidden className="text-orange-500">→</span>}
+                </button>
+              )}
+              <div className="ml-auto flex items-center gap-1.5">
+                <span className={`text-[9px] uppercase tracking-[0.14em] px-2 py-1 rounded-md font-semibold border ${statusConf.bg} ${statusConf.color}`}>{statusConf.label}</span>
+                <span className={`text-[9px] uppercase tracking-[0.14em] px-2 py-1 rounded-md font-semibold ${priorityConf.bg} ${priorityConf.color}`}>{priorityConf.label}</span>
+              </div>
             </div>
           </div>
         </div>
@@ -276,7 +286,7 @@ export function LeadDetail({ lead, agents, token, tenantId, onClose, onRefresh, 
         <div className="shrink-0 flex border-b border-border px-6 overflow-x-auto">
           {((['activity', 'notes', 'calls', 'tasks', 'kyc'] as const) as readonly string[]).concat(d.converted_user_id ? ['trades'] : []).map(t => (
             <button key={t} onClick={() => { setTab(t as any); if (t === 'trades' && d.converted_user_id && userTrades.length === 0 && !tradesLoading) { setTradesLoading(true); crmApi.getUserTrades(token, tenantId, d.converted_user_id).then(r => setUserTrades(r || [])).catch(() => {}).finally(() => setTradesLoading(false)); } }}
-              className={`px-4 py-2.5 text-[11px] font-semibold border-b-2 transition-all capitalize whitespace-nowrap ${tab === t ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
+              className={`px-4 py-2.5 text-[10px] font-semibold uppercase tracking-[0.18em] border-b-2 transition-colors whitespace-nowrap ${tab === t ? 'border-orange-600 text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
               {tr(LEAD_TAB_LABELS[t] ?? t)}
             </button>
           ))}
@@ -288,8 +298,10 @@ export function LeadDetail({ lead, agents, token, tenantId, onClose, onRefresh, 
           {(tab === 'activity' || tab === 'notes') && (
             <div className="flex gap-2">
               <input value={noteText} onChange={e => setNoteText(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleAddNote()}
-                placeholder={tr('Write a note...')} className="flex-1 bg-background border border-border rounded-xl px-4 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-primary/20" />
-              <button onClick={handleAddNote} className="px-4 py-2.5 rounded-xl bg-primary text-white text-xs font-semibold hover:bg-primary/90">{tr('Add')}</button>
+                placeholder={tr('Write a note...')} className="flex-1 bg-background border border-border rounded-lg px-4 py-2.5 text-xs focus:outline-none focus:border-foreground/30 transition-colors" />
+              <button onClick={handleAddNote} className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-stone-950 dark:bg-white text-stone-50 dark:text-stone-950 text-xs font-medium hover:bg-stone-800 dark:hover:bg-stone-100 transition-colors">
+                {tr('Add')} <span aria-hidden className="text-orange-500">→</span>
+              </button>
             </div>
           )}
 

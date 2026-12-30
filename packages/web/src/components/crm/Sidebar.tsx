@@ -100,10 +100,10 @@ export function Sidebar({
       {userRole === 'admin' && (
         <div className="px-4 py-3 border-b border-border/50">
           <label className="text-[9px] text-muted-foreground font-semibold uppercase tracking-wider mb-2 block">{T('sidebar.department')}</label>
-          <div className="flex rounded-xl bg-secondary/10 p-0.5">
-            {(['ALL', 'SELLER', 'RETENTION'] as const).map(d => (
+          <div className="flex border border-border rounded-lg overflow-hidden">
+            {(['ALL', 'SELLER', 'RETENTION'] as const).map((d, i) => (
               <button key={d} onClick={() => setDepartment(d)}
-                className={`flex-1 py-1.5 rounded-lg text-[10px] font-semibold transition-all ${department === d ? 'bg-primary text-white shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}>
+                className={`flex-1 py-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] transition-colors ${i > 0 ? 'border-l border-border' : ''} ${department === d ? 'bg-stone-950 dark:bg-white text-stone-50 dark:text-stone-950' : 'text-muted-foreground hover:text-foreground'}`}>
                 {d === 'ALL' ? T('sidebar.all') : d === 'SELLER' ? T('sidebar.seller') : T('sidebar.retention')}
               </button>
             ))}
@@ -117,11 +117,12 @@ export function Sidebar({
           <div className="px-3 pb-1 text-[9px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">{tr('CRM')}</div>
           {navItems.map(item => (
             <button key={item.key} onClick={() => { setTab(item.key); setMobileMenu(false); }}
-              className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[11px] font-medium transition-all ${
+              className={`group relative w-full flex items-center gap-2.5 pl-4 pr-3 py-2.5 rounded-md text-[11px] font-medium transition-colors ${
                 tab === item.key
-                  ? 'bg-primary/10 text-primary'
-                  : 'text-muted-foreground hover:text-foreground hover:bg-secondary/10'
+                  ? 'text-foreground'
+                  : 'text-muted-foreground hover:text-foreground'
               }`}>
+              {tab === item.key && <span aria-hidden className="absolute left-0 top-1.5 bottom-1.5 w-[2px] bg-orange-600 rounded-full" />}
               <Icon d={item.icon} size={16} />
               {T(item.labelKey)}
             </button>
@@ -132,7 +133,7 @@ export function Sidebar({
             from the host (brokers.admin_domain). */}
         <div className="space-y-0.5">
           <div className="px-3 pb-1 text-[9px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">{tr('Back Office')}</div>
-          <a href="/admin" className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[11px] font-medium text-muted-foreground hover:text-foreground hover:bg-secondary/10 transition-all">
+          <a href="/admin" className="w-full flex items-center gap-2.5 pl-4 pr-3 py-2.5 rounded-md text-[11px] font-medium text-muted-foreground hover:text-foreground transition-colors">
             <Icon d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" size={16} />
             {tr('Open Back Office')}
           </a>
@@ -149,10 +150,18 @@ export function Sidebar({
           </select>
         </div>
         <button onClick={toggleTheme} className="w-full flex items-center gap-2 text-[11px] text-muted-foreground hover:text-foreground transition-colors px-1 py-1">
-          {theme === 'dark' ? '☀️' : '🌙'} {theme === 'dark' ? T('sidebar.lightMode') : T('sidebar.darkMode')}
+          <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            {theme === 'dark'
+              ? <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M12 3v2m0 14v2m9-9h-2M5 12H3m14.95 6.95l-1.414-1.414M6.464 6.464L5.05 5.05m12.9 0l-1.414 1.414M6.464 17.536L5.05 18.95M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+              : <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />}
+          </svg>
+          {theme === 'dark' ? T('sidebar.lightMode') : T('sidebar.darkMode')}
         </button>
-        <button onClick={onLogout} className="w-full flex items-center gap-2 text-[11px] text-muted-foreground hover:text-red-400 transition-colors px-1 py-1">
-          🚪 {T('sidebar.signOut')}
+        <button onClick={onLogout} className="w-full flex items-center gap-2 text-[11px] text-muted-foreground hover:text-rose-600 dark:hover:text-rose-400 transition-colors px-1 py-1">
+          <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+          </svg>
+          {T('sidebar.signOut')}
         </button>
       </div>
     </div>

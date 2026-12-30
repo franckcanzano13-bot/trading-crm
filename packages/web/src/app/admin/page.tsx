@@ -64,7 +64,8 @@ function DepositModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm" onClick={onClose}>
       <div className="bg-card border border-border rounded-xl w-full max-w-md p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-        <h3 className="text-lg font-bold text-foreground mb-4">{tr('Deposit Funds')}</h3>
+        <div className="text-[10px] font-semibold uppercase tracking-[0.22em] text-orange-600 mb-1">{tr('Back Office')}</div>
+        <h3 className="font-serif text-2xl tracking-tight text-foreground mb-5">{tr('Deposit Funds')}</h3>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="text-xs text-muted-foreground font-medium block mb-1.5">{tr('Client')}</label>
@@ -98,12 +99,13 @@ function DepositModal({
           )}
           <div className="flex gap-3 pt-2">
             <button type="button" onClick={onClose}
-              className="flex-1 bg-secondary text-foreground font-semibold text-sm py-2.5 rounded-lg transition-all hover:bg-secondary/80">
+              className="flex-1 bg-transparent border border-border text-foreground/80 hover:text-foreground hover:border-foreground/30 font-medium text-sm py-2.5 rounded-full transition-colors">
               {tr('Cancel')}
             </button>
             <button type="submit" disabled={loading || !accountId}
-              className="flex-1 bg-green-600 hover:bg-green-700 text-white font-semibold text-sm py-2.5 rounded-lg transition-all shadow-lg disabled:opacity-50">
+              className="flex-1 bg-stone-950 dark:bg-white hover:bg-stone-800 dark:hover:bg-stone-100 text-stone-50 dark:text-stone-950 font-medium text-sm py-2.5 rounded-full transition-colors disabled:opacity-50 inline-flex items-center justify-center gap-2">
               {loading ? tr('Processing...') : tr('Deposit')}
+              {!loading && <span aria-hidden className="text-orange-500">→</span>}
             </button>
           </div>
         </form>
@@ -590,11 +592,16 @@ export default function AdminPage() {
               <div className="text-muted-foreground mt-1">{tr('Ask your admin for access.')}</div>
             </div>
           )}
-          {/* Header */}
+          {/* Header — design refresh (30/12/2026): editorial crumb in orange
+              tracked caps above a serif title, matching the TradeXLabel
+              presentation page's typographic hierarchy. */}
           {visibleTabs.some((t) => t.key === tab) && <>
-          <div className="mb-8">
-            <h1 className="font-serif text-3xl tracking-tight text-foreground">{TABS.find(t => t.key === tab)?.label}</h1>
-            <p className="text-sm text-muted-foreground mt-1">{tabDescriptions[tab as BackofficeTabKey]}</p>
+          <div className="mb-10 border-t-[2px] border-orange-600 pt-5">
+            <div className="text-[10px] font-semibold uppercase tracking-[0.22em] text-orange-600">
+              {tr('Back Office')} · <BrandName />
+            </div>
+            <h1 className="font-serif text-4xl tracking-tight text-foreground mt-1.5">{TABS.find(t => t.key === tab)?.label}</h1>
+            <p className="text-sm leading-relaxed text-muted-foreground mt-2 max-w-xl">{tabDescriptions[tab as BackofficeTabKey]}</p>
           </div>
 
           {/* ════════════════════════════════════════════ DASHBOARD ════════════════════════════════════════════ */}
@@ -618,8 +625,9 @@ export default function AdminPage() {
                   hard-coded figures and was removed (16 Dec 2026). */}
               <div className="grid grid-cols-1 gap-5">
                 {/* Recent Activity */}
-                <div className="bg-card rounded-xl border border-border p-5">
-                  <h3 className="text-sm font-semibold text-foreground mb-4">{tr('Recent Activity')}</h3>
+                <div className="bg-card rounded-xl border border-border p-6">
+                  <div className="text-[10px] font-semibold uppercase tracking-[0.22em] text-orange-600 mb-1">{tr('Live')}</div>
+                  <h3 className="font-serif text-xl tracking-tight text-foreground mb-4">{tr('Recent Activity')}</h3>
                   <div className="space-y-3">
                     {recentActivity.map((a) => (
                       <div key={a.id} className="flex items-center gap-3 py-2 border-b border-border/30 last:border-0">
@@ -663,9 +671,10 @@ export default function AdminPage() {
                 {canOpen('deposits') && (
                 <button
                   onClick={() => setShowDepositModal(true)}
-                  className="bg-green-600 hover:bg-green-700 text-white font-semibold text-xs px-4 py-2.5 rounded-lg transition-all shadow-lg whitespace-nowrap"
+                  className="inline-flex items-center gap-2 bg-stone-950 dark:bg-white hover:bg-stone-800 dark:hover:bg-stone-100 text-stone-50 dark:text-stone-950 font-medium text-sm px-5 py-2.5 rounded-full transition-colors whitespace-nowrap"
                 >
-                  + {tr('Deposit')}
+                  {tr('Deposit')}
+                  <span aria-hidden className="text-orange-500">→</span>
                 </button>
                 )}
               </div>
@@ -709,11 +718,11 @@ export default function AdminPage() {
                               <button
                                 onClick={() => handleToggleBlock(c)}
                                 disabled={actionLoading === c.id}
-                                className={`text-[10px] font-semibold px-2.5 py-1.5 rounded-lg transition-all ${
+                                className={`text-[10px] font-semibold uppercase tracking-[0.14em] px-2.5 py-1.5 rounded-md border transition-colors disabled:opacity-50 ${
                                   c.status === 'ACTIVE'
-                                    ? 'bg-red-500/10 text-red-400 hover:bg-red-500/20'
-                                    : 'bg-green-500/10 text-green-400 hover:bg-green-500/20'
-                                } disabled:opacity-50`}
+                                    ? 'border-rose-600/30 text-rose-700 dark:text-rose-300 hover:bg-rose-500/5'
+                                    : 'border-emerald-600/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/5'
+                                }`}
                               >
                                 {actionLoading === c.id ? '...' : c.status === 'ACTIVE' ? tr('Block') : tr('Unblock')}
                               </button>
@@ -721,7 +730,7 @@ export default function AdminPage() {
                                 <button
                                   onClick={() => handleKycApprove(c)}
                                   disabled={actionLoading === `kyc-${c.id}`}
-                                  className="text-[10px] font-semibold px-2.5 py-1.5 rounded-lg bg-orange-500/10 text-orange-400 hover:bg-orange-500/20 transition-all disabled:opacity-50"
+                                  className="text-[10px] font-semibold uppercase tracking-[0.14em] px-2.5 py-1.5 rounded-md border border-orange-600/40 text-orange-700 dark:text-orange-300 hover:bg-orange-500/5 transition-colors disabled:opacity-50"
                                 >
                                   {actionLoading === `kyc-${c.id}` ? '...' : tr('KYC')}
                                 </button>
@@ -794,13 +803,13 @@ export default function AdminPage() {
                             <button
                               onClick={() => handleSaveSpread(i)}
                               disabled={instrumentLoading === `spread-${i.id}`}
-                              className="text-[10px] font-semibold px-2 py-1.5 rounded-md bg-green-500/10 text-green-400 hover:bg-green-500/20 transition-all disabled:opacity-50"
+                              className="text-[10px] font-semibold uppercase tracking-[0.14em] px-2.5 py-1.5 rounded-md border border-emerald-600/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/5 transition-colors disabled:opacity-50"
                             >
                               {instrumentLoading === `spread-${i.id}` ? '...' : tr('Save')}
                             </button>
                             <button
                               onClick={() => setEditingSpread(null)}
-                              className="text-[10px] font-semibold px-2 py-1.5 rounded-md bg-secondary text-muted-foreground hover:bg-secondary/80 transition-all"
+                              className="text-[10px] font-semibold px-2.5 py-1.5 rounded-md border border-border text-muted-foreground hover:text-foreground hover:border-foreground/30 transition-colors"
                             >
                               X
                             </button>
@@ -824,10 +833,10 @@ export default function AdminPage() {
                         <button
                           onClick={() => handleToggleInstrument(i)}
                           disabled={instrumentLoading === i.id}
-                          className={`text-[10px] font-semibold px-3 py-1.5 rounded-lg transition-all disabled:opacity-50 ${
+                          className={`text-[10px] font-semibold uppercase tracking-[0.14em] px-3 py-1.5 rounded-md border transition-colors disabled:opacity-50 ${
                             i.is_active
-                              ? 'bg-red-500/10 text-red-400 hover:bg-red-500/20'
-                              : 'bg-green-500/10 text-green-400 hover:bg-green-500/20'
+                              ? 'border-rose-600/30 text-rose-700 dark:text-rose-300 hover:bg-rose-500/5'
+                              : 'border-emerald-600/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/5'
                           }`}
                         >
                           {instrumentLoading === i.id ? '...' : i.is_active ? tr('Disable') : tr('Enable')}
@@ -924,11 +933,11 @@ export default function AdminPage() {
                       <td className="px-4 py-3 text-right whitespace-nowrap">
                         {d.status === 'PENDING' && (
                           <>
-                            <button className="px-3 py-1.5 rounded-lg bg-green-500/10 text-green-500 text-xs font-semibold hover:bg-green-500/20 mr-2"
+                            <button className="px-3 py-1.5 rounded-md border border-emerald-600/30 text-emerald-700 dark:text-emerald-300 text-[11px] font-semibold uppercase tracking-[0.14em] hover:bg-emerald-500/5 transition-colors mr-2"
                               onClick={() => { const v = window.prompt(tr('Amount actually received (declared {amount}). Leave as is to confirm the declared amount:', { amount: formatCurrency(Number(d.amount_cents)) }), String(Number(d.amount_cents) / 100)); if (v === null) return; const n = parseFloat(v); if (!(n > 0)) { alert(tr('Invalid amount')); return; } adminApi.confirmDeposit(token, tenantId, d.id, n).then(() => { loadDeposits(); adminApi.getClients(token, tenantId).then(setClients).catch(() => {}); }).catch((e) => alert(e.message)); }}>
                               {tr('Confirm')}
                             </button>
-                            <button className="px-3 py-1.5 rounded-lg bg-red-500/10 text-red-500 text-xs font-semibold hover:bg-red-500/20"
+                            <button className="px-3 py-1.5 rounded-md border border-rose-600/30 text-rose-700 dark:text-rose-300 text-[11px] font-semibold uppercase tracking-[0.14em] hover:bg-rose-500/5 transition-colors"
                               onClick={() => { const reason = window.prompt(tr('Reason shown to the client:')); if (reason) adminApi.rejectDeposit(token, tenantId, d.id, reason).then(loadDeposits).catch((e) => alert(e.message)); }}>
                               {tr('Reject')}
                             </button>
@@ -979,11 +988,11 @@ export default function AdminPage() {
                       <td className="px-4 py-3 text-right whitespace-nowrap">
                         {w.status === 'PENDING' && (
                           <>
-                            <button className="px-3 py-1.5 rounded-lg bg-green-500/10 text-green-500 text-xs font-semibold hover:bg-green-500/20 mr-2"
+                            <button className="px-3 py-1.5 rounded-md border border-emerald-600/30 text-emerald-700 dark:text-emerald-300 text-[11px] font-semibold uppercase tracking-[0.14em] hover:bg-emerald-500/5 transition-colors mr-2"
                               onClick={() => { if (window.confirm(tr('Approve withdrawal of {amount}? The balance is debited immediately.', { amount: formatCurrency(Number(w.amount_cents)) }))) adminApi.approveWithdrawal(token, tenantId, w.id).then(() => { loadWithdrawals(); adminApi.getClients(token, tenantId).then(setClients).catch(() => {}); }).catch((e) => alert(e.message)); }}>
                               {tr('Approve')}
                             </button>
-                            <button className="px-3 py-1.5 rounded-lg bg-red-500/10 text-red-500 text-xs font-semibold hover:bg-red-500/20"
+                            <button className="px-3 py-1.5 rounded-md border border-rose-600/30 text-rose-700 dark:text-rose-300 text-[11px] font-semibold uppercase tracking-[0.14em] hover:bg-rose-500/5 transition-colors"
                               onClick={() => { const reason = window.prompt(tr('Reason shown to the client:')); if (reason) adminApi.rejectWithdrawal(token, tenantId, w.id, reason).then(loadWithdrawals).catch((e) => alert(e.message)); }}>
                               {tr('Reject')}
                             </button>
@@ -1006,8 +1015,8 @@ export default function AdminPage() {
                   <>
                     <div className="flex items-start justify-between gap-6">
                       <div>
-                        <div className="text-xs text-muted-foreground uppercase tracking-wider">{tr('Current plan')}</div>
-                        <div className="text-2xl font-bold mt-1">{billing.subscription?.plan?.name || tr('No plan')}</div>
+                        <div className="text-[10px] font-semibold uppercase tracking-[0.22em] text-orange-600">{tr('Current plan')}</div>
+                        <div className="font-serif text-3xl tracking-tight mt-1">{billing.subscription?.plan?.name || tr('No plan')}</div>
                         {billing.subscription && (
                           <div className="text-sm text-muted-foreground mt-1">
                             {formatCurrency(billing.subscription.plan.price_cents)} {tr('/ month')} ·{' '}
@@ -1110,25 +1119,35 @@ export default function AdminPage() {
 }
 
 // ─── Stat Card Component ───
+/**
+ * Design refresh (30/12/2026) — editorial stat card.
+ *
+ * Replaces the generic "coloured icon chip + dashboard number" layout with
+ * the presentation page's StatMini shape: tiny uppercase tracked label on
+ * top, serif figure below in brand face, muted sublabel. Chrome gets
+ * reduced to a hairline + a 2px orange top-rule as the visual anchor,
+ * so the number is what reads first.
+ */
 function StatCard({ label, value, icon, color }: { label: string; value: string; icon: string; color: string }) {
-  const colorMap: Record<string, string> = {
-    blue: 'bg-orange-500/10 text-orange-500',
-    green: 'bg-green-500/10 text-green-500',
-    amber: 'bg-amber-500/10 text-amber-500',
-    purple: 'bg-amber-500/10 text-amber-500',
-    red: 'bg-red-500/10 text-red-500',
+  // The accent remains semantic for status cards (blocked, closed…), but
+  // defaults to the brand orange so a wall of them reads as one system.
+  const iconColor: Record<string, string> = {
+    blue: 'text-orange-600',
+    green: 'text-emerald-600 dark:text-emerald-400',
+    amber: 'text-orange-600',
+    purple: 'text-orange-600',
+    red: 'text-rose-600 dark:text-rose-400',
   };
   return (
-    <div className="bg-card rounded-xl border border-border p-5">
-      <div className="flex items-center gap-3 mb-3">
-        <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${colorMap[color] || colorMap.blue}`}>
-          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d={icon} />
-          </svg>
-        </div>
+    <div className="relative bg-card border border-border rounded-xl p-5 pt-6">
+      <span aria-hidden className="absolute left-5 right-5 top-0 h-[2px] bg-orange-600/80" />
+      <div className="flex items-start justify-between gap-3">
+        <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">{label}</div>
+        <svg className={`w-4 h-4 shrink-0 ${iconColor[color] || iconColor.blue}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d={icon} />
+        </svg>
       </div>
-      <div className="text-2xl font-bold price-value">{value}</div>
-      <div className="text-xs text-muted-foreground mt-1">{label}</div>
+      <div className="font-serif text-4xl tracking-tight tabular-nums mt-2 text-foreground">{value}</div>
     </div>
   );
 }

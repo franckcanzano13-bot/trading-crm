@@ -69,8 +69,9 @@ export function SettingsPanel({ token, tenantId }: { token: string; tenantId: st
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-xl font-semibold text-foreground">{tr('Dealer Settings')}</h2>
-        <p className="text-xs text-muted-foreground mt-0.5">{tr('Dealer module configuration')}</p>
+        <div className="text-[10px] font-semibold uppercase tracking-[0.22em] text-orange-600">{tr('Dealing desk')}</div>
+        <h2 className="font-serif text-2xl tracking-tight text-foreground mt-0.5">{tr('Dealer Settings')}</h2>
+        <p className="text-sm text-muted-foreground mt-1">{tr('Dealer module configuration')}</p>
       </div>
       <div className="bg-card rounded-xl border border-border p-6 max-w-lg space-y-4">
         <div>
@@ -95,9 +96,10 @@ export function SettingsPanel({ token, tenantId }: { token: string; tenantId: st
           <input type="number" value={autoDelay} onChange={(e) => setAutoDelay(e.target.value)}
             className="w-full bg-background border border-border rounded-lg text-sm px-3.5 py-2.5 text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30" />
         </div>
-        {result && <div className={`text-xs px-3 py-2 rounded-lg border ${result.ok ? 'bg-green-500/10 border-green-500/20 text-green-400' : 'bg-red-500/10 border-red-500/20 text-red-400'}`}>{result.msg}</div>}
-        <button onClick={save} disabled={saving} className="w-full font-semibold text-sm py-2.5 rounded-lg transition-all bg-primary hover:bg-primary/90 text-white disabled:opacity-50">
+        {result && <div className={`text-xs px-3 py-2 rounded-lg border ${result.ok ? 'border-emerald-600/30 bg-emerald-500/5 text-emerald-700 dark:text-emerald-300' : 'border-rose-600/30 bg-rose-500/5 text-rose-700 dark:text-rose-300'}`}>{result.msg}</div>}
+        <button onClick={save} disabled={saving} className="w-full font-medium text-sm py-3 rounded-full transition-colors bg-stone-950 dark:bg-white hover:bg-stone-800 dark:hover:bg-stone-100 text-stone-50 dark:text-stone-950 disabled:opacity-50 inline-flex items-center justify-center gap-2">
           {saving ? tr('Saving...') : tr('Save')}
+          <span aria-hidden className="text-orange-500">→</span>
         </button>
       </div>
     </div>

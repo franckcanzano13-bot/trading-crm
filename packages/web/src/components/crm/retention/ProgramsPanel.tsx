@@ -85,11 +85,13 @@ export function ProgramsPanel({ token, tenantId, activeClients }: { token: strin
     <div className="space-y-6">
       <div className="flex items-start justify-between flex-wrap gap-3">
         <div>
-          <h2 className="text-xl font-semibold text-foreground">{tr('Auto-Trader Programs')}</h2>
-          <p className="text-xs text-muted-foreground mt-0.5">{tr('Steer selected clients to a final % over a period. The daily batch runs automatically.')}</p>
+          <div className="text-[10px] font-semibold uppercase tracking-[0.22em] text-orange-600">{tr('Dealing desk')}</div>
+          <h2 className="font-serif text-2xl tracking-tight text-foreground mt-0.5">{tr('Auto-Trader Programs')}</h2>
+          <p className="text-sm text-muted-foreground mt-1 max-w-xl">{tr('Steer selected clients to a final % over a period. The daily batch runs automatically.')}</p>
         </div>
-        <button onClick={() => setShowForm((v) => !v)} className="text-xs font-semibold px-4 py-2.5 rounded-lg bg-primary text-white shadow-sm hover:bg-primary/90 transition-all">
-          {showForm ? tr('Cancel') : tr('+ New Program')}
+        <button onClick={() => setShowForm((v) => !v)} className="text-sm font-medium px-5 py-2.5 rounded-full bg-stone-950 dark:bg-white text-stone-50 dark:text-stone-950 hover:bg-stone-800 dark:hover:bg-stone-100 transition-colors inline-flex items-center gap-2">
+          {showForm ? tr('Cancel') : tr('New Program')}
+          {!showForm && <span aria-hidden className="text-orange-500">→</span>}
         </button>
       </div>
 
@@ -155,8 +157,9 @@ export function ProgramsPanel({ token, tenantId, activeClients }: { token: strin
             </div>
             <p className="text-[10px] text-muted-foreground mt-1.5">{selectedCount} {tr('selected')}</p>
           </div>
-          <button type="submit" disabled={loading} className="w-full font-semibold text-sm py-3 rounded-lg transition-all shadow-sm active:scale-[0.98] disabled:opacity-50 bg-primary hover:bg-primary/90 text-white">
+          <button type="submit" disabled={loading} className="w-full font-medium text-sm py-3.5 rounded-full transition-colors disabled:opacity-50 bg-stone-950 dark:bg-white hover:bg-stone-800 dark:hover:bg-stone-100 text-stone-50 dark:text-stone-950 inline-flex items-center justify-center gap-2">
             {loading ? tr('Creating...') : tr('Create Program')}
+            <span aria-hidden className="text-orange-500">→</span>
           </button>
         </form>
       )}

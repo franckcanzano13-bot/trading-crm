@@ -38,7 +38,7 @@ export function TradingSidebar() {
   return (
     <>
     <nav className="relative w-[72px] surface-sidebar hidden md:flex flex-col items-center shrink-0 no-select sidebar-border border-r" aria-label={tr('Trading Platform')}>
-      <span className="absolute inset-x-0 top-0 h-[2px] bg-orange-500" />
+      <span className="absolute inset-x-0 top-0 h-[2px] bg-orange-600" />
       <button onClick={() => setPage('dashboard')} className="mt-4 mb-2 rounded-md p-1 sidebar-hover transition-colors" title={tr('Portfolio')}>
         <BrandMark size="md" />
       </button>
@@ -53,11 +53,11 @@ export function TradingSidebar() {
               onClick={() => setPage(item.page)}
               aria-current={active ? 'page' : undefined}
               className={`relative w-[60px] flex flex-col items-center gap-1 rounded-xl py-2 transition-colors ${
-                active ? 'bg-orange-500/20 text-orange-400' : 'sidebar-muted sidebar-hover'
+                active ? 'bg-orange-600/15 text-orange-500 ring-1 ring-orange-600/30' : 'sidebar-muted sidebar-hover'
               }`}
             >
               {showBadge && (
-                <span className="absolute top-1 right-2 min-w-[18px] h-[18px] px-1 flex items-center justify-center rounded-full bg-orange-500 text-[10px] font-bold text-white leading-none tabular-nums">
+                <span className="absolute top-1 right-2 min-w-[18px] h-[18px] px-1 flex items-center justify-center rounded-full bg-orange-600 text-[10px] font-bold text-white leading-none tabular-nums">
                   {positionsCount}
                 </span>
               )}
@@ -85,7 +85,7 @@ export function TradingSidebar() {
           title={tr('Sign Out')} aria-label={tr('Sign Out')}>
           <SidebarIcon name="logout" />
         </button>
-        <div className="mt-1 w-8 h-8 rounded-full bg-primary/15 text-primary flex items-center justify-center text-xs font-semibold" title={`${user?.name ?? ''} · ${user?.email ?? ''}`}>
+        <div className="mt-1 w-8 h-8 rounded-full bg-stone-950 text-stone-50 flex items-center justify-center font-serif text-sm" title={`${user?.name ?? ''} · ${user?.email ?? ''}`}>
           {user?.name?.charAt(0)?.toUpperCase() || 'U'}
         </div>
       </div>
@@ -107,11 +107,11 @@ export function TradingSidebar() {
             aria-current={active ? 'page' : undefined}
             aria-label={item.label}
             className={`relative flex-1 flex flex-col items-center justify-center gap-0.5 rounded-lg my-1 mx-0.5 transition-colors ${
-              active ? 'bg-orange-500/20 text-orange-500' : 'sidebar-muted sidebar-hover'
+              active ? 'bg-orange-600/15 text-orange-500 ring-1 ring-orange-600/30' : 'sidebar-muted sidebar-hover'
             }`}
           >
             {showBadge && (
-              <span className="absolute top-1 right-1/2 translate-x-4 min-w-[16px] h-[16px] px-1 flex items-center justify-center rounded-full bg-orange-500 text-[9px] font-bold text-white leading-none tabular-nums">
+              <span className="absolute top-1 right-1/2 translate-x-4 min-w-[16px] h-[16px] px-1 flex items-center justify-center rounded-full bg-orange-600 text-[9px] font-bold text-white leading-none tabular-nums">
                 {positionsCount}
               </span>
             )}

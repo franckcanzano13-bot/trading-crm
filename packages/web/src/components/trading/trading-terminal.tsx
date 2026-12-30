@@ -99,9 +99,9 @@ export function TradingTerminal() {
             <button
               key={p.key}
               onClick={() => setMobilePane(p.key)}
-              className={`shrink-0 px-3.5 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-[0.2em] transition-colors ${
+              className={`shrink-0 px-3.5 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-[0.22em] transition-colors ${
                 mobilePane === p.key
-                  ? 'bg-orange-500/15 text-orange-600 ring-1 ring-orange-500/30'
+                  ? 'bg-orange-600/15 text-orange-600 ring-1 ring-orange-600/30'
                   : 'text-foreground/70 hover:text-foreground'
               }`}
             >
@@ -154,9 +154,9 @@ export function TradingTerminal() {
                   <button
                     key={tf}
                     onClick={() => setSelectedTimeframe(tf)}
-                    className={`px-2.5 py-1 text-xs font-medium rounded-lg transition-colors ${
+                    className={`px-2.5 py-1 text-xs font-medium rounded-lg tabular-nums transition-colors ${
                       selectedTimeframe === tf
-                        ? 'bg-orange-500/15 text-orange-600 ring-1 ring-orange-500/30'
+                        ? 'bg-orange-600/15 text-orange-600 ring-1 ring-orange-600/30'
                         : 'text-muted-foreground hover:text-foreground hover:bg-secondary'
                     }`}
                   >
@@ -178,9 +178,9 @@ export function TradingTerminal() {
                 }, 0);
                 const pos = openTotal >= 0;
                 return (
-                  <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-orange-500/10 ring-1 ring-orange-500/30 shrink-0">
-                    <span className="h-1.5 w-1.5 rounded-full bg-orange-500 animate-pulse" />
-                    <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-orange-600">
+                  <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-orange-600/10 ring-1 ring-orange-600/30 shrink-0">
+                    <span className="h-1.5 w-1.5 rounded-full bg-orange-600 animate-pulse" />
+                    <span className="text-[10px] font-semibold uppercase tracking-[0.22em] text-orange-600">
                       {positions.length} {positions.length > 1 ? 'positions' : 'position'}
                     </span>
                     <span className={`font-serif text-base leading-none tabular-nums ${pos ? 'text-buy' : 'text-sell'}`}>

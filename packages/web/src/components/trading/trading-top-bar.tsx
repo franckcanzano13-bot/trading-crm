@@ -31,10 +31,10 @@ export function TradingTopBar() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           onBlur={() => setTimeout(() => setSearch(''), 200)}
-          className="w-full bg-secondary/40 rounded-md text-sm pl-9 pr-3 py-1.5 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-orange-500/50 focus:border-orange-500/40 border border-border transition-colors"
+          className="w-full bg-secondary/40 rounded-lg text-sm pl-9 pr-3 py-2 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-orange-600/30 focus:border-orange-600/50 border border-border transition-colors"
         />
         {searchResults.length > 0 && (
-          <div className="absolute top-full left-0 right-0 mt-1 bg-card border border-border rounded-md z-50 overflow-hidden shadow-sm">
+          <div className="absolute top-full left-0 right-0 mt-1 bg-card border border-border rounded-lg z-50 overflow-hidden shadow-sm">
             {searchResults.map((inst) => (
               <button
                 key={inst.symbol}

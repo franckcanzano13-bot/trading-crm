@@ -209,10 +209,14 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
   return (
     <div className="flex flex-col h-full w-full min-w-0 no-select">
       {/* Header with close */}
-      <div className="flex items-center justify-between px-3 md:px-4 py-3 border-b border-border/50">
-        <div className="flex items-baseline gap-2">
-          <span className="font-serif text-lg leading-none tracking-tight">{displaySymbol}</span>
-          {instrument?.display_name && <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">{instrument.display_name}</span>}
+      <div className="relative flex items-center justify-between px-3 md:px-4 py-3 border-b border-border/50">
+        <span className="absolute inset-x-0 top-0 h-[2px] bg-orange-600" />
+        <div className="flex flex-col gap-0.5">
+          <span className="text-[10px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">{tr('Order ticket')}</span>
+          <div className="flex items-baseline gap-2">
+            <span className="font-serif text-lg leading-none tracking-tight">{displaySymbol}</span>
+            {instrument?.display_name && <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-muted-foreground">{instrument.display_name}</span>}
+          </div>
         </div>
         {onClose && (
           <button onClick={onClose} className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-secondary/50 text-muted-foreground hover:text-foreground transition-colors">
@@ -234,8 +238,8 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
                 side === 'SELL' ? 'border-sell bg-sell/10' : 'border-border hover:border-sell/50'
               }`}
             >
-              <div className={`text-[10px] font-bold uppercase tracking-[0.2em] ${side === 'SELL' ? 'text-sell' : 'text-muted-foreground'}`}>{tr('Sell')}</div>
-              <div className="mt-0.5 font-serif text-base md:text-[18px] leading-none tabular text-sell">{price ? formatPrice(bid, decimals) : '—'}</div>
+              <div className={`text-[10px] font-bold uppercase tracking-[0.22em] ${side === 'SELL' ? 'text-sell' : 'text-muted-foreground'}`}>{tr('Sell')}</div>
+              <div className="mt-0.5 font-serif text-base md:text-[18px] leading-none tabular-nums text-sell">{price ? formatPrice(bid, decimals) : '—'}</div>
             </button>
             <button
               onClick={() => setSide('BUY')}
@@ -244,8 +248,8 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
                 side === 'BUY' ? 'border-buy bg-buy/10' : 'border-border hover:border-buy/50'
               }`}
             >
-              <div className={`text-[10px] font-bold uppercase tracking-[0.2em] ${side === 'BUY' ? 'text-buy' : 'text-muted-foreground'}`}>{tr('Buy')}</div>
-              <div className="mt-0.5 font-serif text-base md:text-[18px] leading-none tabular text-buy">{price ? formatPrice(ask, decimals) : '—'}</div>
+              <div className={`text-[10px] font-bold uppercase tracking-[0.22em] ${side === 'BUY' ? 'text-buy' : 'text-muted-foreground'}`}>{tr('Buy')}</div>
+              <div className="mt-0.5 font-serif text-base md:text-[18px] leading-none tabular-nums text-buy">{price ? formatPrice(ask, decimals) : '—'}</div>
             </button>
           </div>
 
@@ -290,7 +294,7 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
                     onClick={() => setInvestAmount(String(a))}
                     className={`shrink-0 text-[10px] px-2.5 py-1 rounded-full font-medium transition-all ${
                       amt === a
-                        ? 'bg-orange-500/15 text-orange-600 ring-1 ring-orange-500/40'
+                        ? 'bg-orange-600/15 text-orange-600 ring-1 ring-orange-600/30'
                         : 'bg-secondary/20 text-muted-foreground hover:text-foreground'
                     }`}
                   >
@@ -347,7 +351,7 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
                     onClick={() => setInvestAmount(String(a))}
                     className={`shrink-0 text-[10px] px-2.5 py-1 rounded-full font-medium transition-all ${
                       amt === a
-                        ? 'bg-orange-500/15 text-orange-600 ring-1 ring-orange-500/40'
+                        ? 'bg-orange-600/15 text-orange-600 ring-1 ring-orange-600/30'
                         : 'bg-secondary/20 text-muted-foreground hover:text-foreground'
                     }`}
                   >

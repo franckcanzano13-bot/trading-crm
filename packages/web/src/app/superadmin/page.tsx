@@ -329,8 +329,9 @@ export default function SuperAdminPage() {
       {/* Main */}
       <main className="flex-1 overflow-y-auto">
         <div className="p-8 max-w-6xl">
-          <div className="mb-8">
-            <h1 className="font-serif text-3xl tracking-tight text-foreground">{TABS.find(t => t.key === tab)?.label}</h1>
+          <div className="mb-8 border-t-[2px] border-orange-600 pt-5">
+            <div className="text-[10px] font-semibold uppercase tracking-[0.22em] text-orange-600 mb-2">{tr('Platform')} · SuperAdmin</div>
+            <h1 className="font-serif italic text-5xl tracking-tight leading-[1] text-foreground">{TABS.find(t => t.key === tab)?.label}</h1>
             <p className="text-sm text-muted-foreground mt-1">
               {tab === 'tenants' && tr('All registered brokers on the platform')}
               {tab === 'monitoring' && tr('System health and performance metrics')}

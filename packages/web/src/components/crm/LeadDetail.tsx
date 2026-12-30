@@ -111,9 +111,9 @@ export function LeadDetail({ lead, agents, token, tenantId, onClose, onRefresh, 
                   <div className="text-[10px] font-semibold uppercase tracking-[0.22em] text-orange-600">
                     {tr('Lead')} · #{d.lead_number || '—'}
                   </div>
-                  <h2 className="font-serif text-2xl tracking-tight text-foreground leading-tight mt-0.5 truncate flex items-center gap-2">
+                  <h2 className="font-serif italic text-[28px] tracking-tight text-foreground leading-[1.05] mt-0.5 truncate flex items-center gap-2">
                     {d.first_name} {d.last_name}
-                    {d.country && COUNTRY_FLAGS[d.country] && <span className="text-base">{COUNTRY_FLAGS[d.country]}</span>}
+                    {d.country && COUNTRY_FLAGS[d.country] && <span className="text-base not-italic">{COUNTRY_FLAGS[d.country]}</span>}
                   </h2>
                   <p className="text-xs text-muted-foreground truncate">{d.email}</p>
                   {d.phone && <p className="text-xs text-muted-foreground font-mono truncate">{d.phone}</p>}

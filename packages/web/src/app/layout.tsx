@@ -9,12 +9,18 @@ const inter = Inter({ subsets: ['latin'], variable: '--font-sans' });
 // used on the presentation page ("L'infrastructure des courtiers modernes").
 // Exposing it as --font-serif makes every `font-serif` utility in admin +
 // CRM render in the brand face instead of Georgia.
+// preload: true (next/font default) ships <link rel="preload"> for the
+// WOFF2 files, so the real Instrument Serif renders instead of its
+// Times New Roman metric-matched fallback as soon as CSS parses. The
+// italic style is loaded here too — our editorial display moments
+// (lead name, page title) use it as the brand signature.
 const instrumentSerif = Instrument_Serif({
   subsets: ['latin'],
   weight: ['400'],
   style: ['normal', 'italic'],
   variable: '--font-serif',
   display: 'swap',
+  preload: true,
 });
 
 export const metadata: Metadata = {

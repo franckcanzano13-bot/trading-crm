@@ -299,34 +299,32 @@ export function ClientCopy() {
 
   return (
     <div className="p-8 max-w-6xl mx-auto space-y-8 no-select">
-      {/* Hero Header */}
-      <div className="gradient-hero rounded-3xl p-8 text-white relative overflow-hidden">
-        <div className="absolute inset-0 bg-black/10" />
-        <div className="relative z-10">
-          <h1 className="font-serif text-3xl tracking-tight">Copy Trading</h1>
-          <p className="text-white/60 text-sm mt-2 max-w-lg">
-            Discover top-performing traders and automatically replicate their strategies. Start copying with one click.
-          </p>
-          <div className="flex items-center gap-6 mt-6">
-            <div>
-              <div className="text-xl font-bold">{MOCK_TRADERS.length}</div>
-              <div className="text-white/50 text-xs">Traders</div>
-            </div>
-            <div className="w-px h-8 bg-white/20" />
-            <div>
-              <div className="text-xl font-bold text-green-300">+{avgProfit}%</div>
-              <div className="text-white/50 text-xs">Avg. Return</div>
-            </div>
-            <div className="w-px h-8 bg-white/20" />
-            <div>
-              <div className="text-xl font-bold">{totalCopiers.toLocaleString()}</div>
-              <div className="text-white/50 text-xs">Active Copiers</div>
-            </div>
-          </div>
+      {/* Editorial hero */}
+      <header className="border-t-[2px] border-orange-600 pt-5">
+        <div className="flex items-center gap-3 text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
+          <span>Strategies</span>
+          <span className="text-orange-600">·</span>
+          <span>Mirror trading</span>
         </div>
-        <div className="absolute -right-10 -top-10 w-40 h-40 rounded-full bg-white/10" />
-        <div className="absolute right-20 -bottom-8 w-24 h-24 rounded-full bg-white/5" />
-      </div>
+        <h1 className="mt-3 font-serif italic text-5xl leading-[1] tracking-tight text-foreground">Copy Trading</h1>
+        <p className="mt-2 text-sm text-muted-foreground max-w-xl">
+          Discover top-performing traders and automatically replicate their strategies. Start copying with one click.
+        </p>
+        <dl className="mt-5 grid grid-cols-3 gap-4 max-w-md text-sm">
+          <div>
+            <dt className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Traders</dt>
+            <dd className="mt-1 font-serif text-2xl tracking-tight tabular-nums">{MOCK_TRADERS.length}</dd>
+          </div>
+          <div>
+            <dt className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Avg. return</dt>
+            <dd className="mt-1 font-serif text-2xl tracking-tight tabular-nums text-emerald-600">+{avgProfit}%</dd>
+          </div>
+          <div>
+            <dt className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Copiers</dt>
+            <dd className="mt-1 font-serif text-2xl tracking-tight tabular-nums">{totalCopiers.toLocaleString()}</dd>
+          </div>
+        </dl>
+      </header>
 
       {/* Summary Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">

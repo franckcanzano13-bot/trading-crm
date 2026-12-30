@@ -248,22 +248,28 @@ export function ClientAlerts() {
 
   return (
     <div className="p-6 md:p-8 max-w-4xl mx-auto space-y-8 no-select">
-      {/* ── Header ─────────────────────────────────────────────── */}
-      <div className="flex items-center justify-between">
+      {/* Editorial header */}
+      <header className="border-t-[2px] border-orange-600 pt-5 flex items-end justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="font-serif text-3xl tracking-tight text-foreground">Price Alerts</h1>
-          <p className="text-sm text-muted-foreground mt-1">
+          <div className="flex items-center gap-3 text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
+            <span>Signals</span>
+            <span className="text-orange-600">·</span>
+            <span>Price alerts</span>
+          </div>
+          <h1 className="mt-3 font-serif italic text-5xl leading-[1] tracking-tight text-foreground">Price Alerts</h1>
+          <p className="mt-2 text-sm text-muted-foreground max-w-xl">
             Get notified when instruments reach your target prices
           </p>
         </div>
         <button
           onClick={() => setShowCreate((v) => !v)}
-          className="flex items-center gap-2 px-5 py-2.5 rounded-full gradient-primary text-white text-xs font-semibold hover:opacity-90 transition-all btn-soft shadow-md"
+          className="group inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-stone-950 text-stone-50 text-xs font-medium hover:bg-stone-800 transition-all"
         >
           <PlusIcon className="w-4 h-4" />
           Create Alert
+          <span className="text-orange-400 transition-transform group-hover:translate-x-0.5">→</span>
         </button>
-      </div>
+      </header>
 
       {/* ── Create Alert Form ──────────────────────────────────── */}
       {showCreate && (

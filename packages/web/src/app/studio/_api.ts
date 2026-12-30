@@ -65,6 +65,24 @@ export async function grantBonus(s: StudioSession, userId: string, amount: numbe
   });
 }
 
+/**
+ * Manual admin balance adjustment (PR C). `amount` is signed, in dollars:
+ * positive credits, negative debits. `reason` is mandatory on the backend
+ * (>= 10 chars) because this endpoint is for corrections and chargebacks.
+ */
+export async function adjustBalance(s: StudioSession, userId: string, amount: number, reason: string) {
+  return call<{
+    data: {
+      amount_cents: string;
+      direction: 'CREDIT' | 'DEBIT';
+      transaction_id: string;
+      new_balance_cents: string;
+    };
+  }>(s, `/api/v1/admin/clients/${userId}/adjust`, {
+    method: 'POST', body: JSON.stringify({ amount, reason }),
+  });
+}
+
 export async function impersonate(s: StudioSession, userId: string) {
   return call<{
     data: {

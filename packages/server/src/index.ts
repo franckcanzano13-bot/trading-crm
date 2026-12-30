@@ -49,6 +49,7 @@ import { withdrawalRoutes } from './modules/accounts/withdrawals';
 import { billingRoutes } from './modules/billing/routes';
 import { depositRoutes } from './modules/accounts/deposits';
 import { bonusRoutes } from './modules/accounts/bonus';
+import { adjustmentRoutes } from './modules/accounts/adjustments';
 import { savingsRoutes } from './modules/accounts/savings';
 import { adminClientRoutes } from './modules/users/routes';
 import { impersonationRoutes } from './modules/users/impersonation';
@@ -285,6 +286,7 @@ async function buildServer() {
   await fastify.register(billingRoutes); // Phase 2.2
   await fastify.register(depositRoutes); // Phase 2.5a
   await fastify.register(bonusRoutes); // Studio: promotional bonus / credit
+  await fastify.register(adjustmentRoutes); // PR C: manual balance adjustments
   await fastify.register(savingsRoutes); // Studio: savings products
   await fastify.register(adminClientRoutes);
   await fastify.register(impersonationRoutes); // Studio: audited login-as-client

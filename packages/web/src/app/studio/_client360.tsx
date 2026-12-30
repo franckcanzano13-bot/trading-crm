@@ -2,7 +2,7 @@
 import React from 'react';
 import { Panel, Icon, fmt, Avatar, Pill, RiskMeter, cn } from './_components';
 import { CLIENTS, DESKS, STATUS, C360_TIMELINE, C360_POSITIONS, type ActivityKind } from './_data';
-import { getSession, listClients, grantBonus, impersonate, createSavings, getBrokerConfig, type StudioSession, type LiveClient } from './_api';
+import { getSession, listClients, grantBonus, adjustBalance, impersonate, createSavings, getBrokerConfig, type StudioSession, type LiveClient } from './_api';
 
 const TACT: Record<string, { icon: string; color: string }> = {
   deposit: { icon: 'dollar', color: '#3b82f6' }, login: { icon: 'login', color: '#8b5cf6' },
@@ -13,6 +13,7 @@ const QUICK: { key: string; icon: string; label: string; hint?: string; color: s
   { key: 'impersonate', icon: 'login', label: 'Connexion Trader Room', hint: 'audité', color: '#8b5cf6' },
   { key: 'assign', icon: 'users', label: 'Assigner agent / desk', color: '#3b82f6' },
   { key: 'bonus', icon: 'gift', label: 'Donner un bonus', color: '#ec4899' },
+  { key: 'adjust', icon: 'edit', label: 'Ajustement manuel', hint: 'audité · raison obligatoire', color: '#f97316' },
   { key: 'savings', icon: 'coins', label: 'Créer compte épargne', color: '#10b981' },
   { key: 'ico', icon: 'layers', label: 'Créer contrat ICO', color: '#f59e0b' },
   { key: 'otp', icon: 'shieldcheck', label: 'Envoyer OTP / PIN', color: '#06b6d4' },
@@ -30,10 +31,12 @@ export function Client360({ id, onBack }: { id: number; onBack: () => void }) {
   const [target, setTarget] = React.useState<LiveClient | null>(null);
   const [sipDomain, setSipDomain] = React.useState('');
   const [toast, setToast] = React.useState<{ ok: boolean; msg: string } | null>(null);
-  const [modal, setModal] = React.useState<null | 'bonus' | 'savings'>(null);
+  const [modal, setModal] = React.useState<null | 'bonus' | 'adjust' | 'savings'>(null);
   const [busy, setBusy] = React.useState(false);
   const [amount, setAmount] = React.useState(100);
   const [note, setNote] = React.useState('');
+  const [adjAmount, setAdjAmount] = React.useState(0);
+  const [adjReason, setAdjReason] = React.useState('');
   const [svName, setSvName] = React.useState('Épargne 8%');
   const [svPrincipal, setSvPrincipal] = React.useState(1000);
   const [svRate, setSvRate] = React.useState(8);
@@ -119,6 +122,22 @@ export function Client360({ id, onBack }: { id: number; onBack: () => void }) {
     setBusy(false);
   };
 
+  const submitAdjust = async () => {
+    if (!live || !target) return;
+    if (adjAmount === 0 || adjReason.trim().length < 10) return;
+    setBusy(true);
+    try {
+      const r = await adjustBalance(live, target.id, adjAmount, adjReason.trim());
+      const d = r.data;
+      flash(true,
+        `${d.direction === 'CREDIT' ? 'Crédit' : 'Débit'} de ${fmt.usd(Math.abs(Number(d.amount_cents) / 100))} sur ${target.email}. ` +
+        `Nouveau solde : ${fmt.usd(Number(d.new_balance_cents) / 100)}.`,
+      );
+      setModal(null); setAdjAmount(0); setAdjReason('');
+    } catch (e) { flash(false, `Échec : ${(e as Error).message}`); }
+    setBusy(false);
+  };
+
   const submitSavings = async () => {
     if (!live || !target) return;
     setBusy(true);
@@ -135,6 +154,7 @@ export function Client360({ id, onBack }: { id: number; onBack: () => void }) {
     if (!target) { flash(false, 'Client en cours de chargement…'); return; }
     if (key === 'impersonate') return doImpersonate();
     if (key === 'bonus') return setModal('bonus');
+    if (key === 'adjust') return setModal('adjust');
     if (key === 'savings') return setModal('savings');
     flash(false, 'Module bientôt disponible.');
   };
@@ -332,6 +352,19 @@ export function Client360({ id, onBack }: { id: number; onBack: () => void }) {
                 <div className="mt-5 flex gap-2">
                   <button onClick={() => setModal(null)} disabled={busy} className="flex-1 rounded-xl border border-border py-2 text-sm font-medium hover:bg-muted">Annuler</button>
                   <button onClick={submitBonus} disabled={busy || amount <= 0} className="flex-1 rounded-xl bg-primary py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50">{busy ? '…' : 'Créditer'}</button>
+                </div>
+              </>
+            ) : modal === 'adjust' ? (
+              <>
+                <div className="flex items-center gap-2.5"><span className="inline-flex h-9 w-9 items-center justify-center rounded-xl" style={{ background: '#f9731620', color: '#f97316' }}><Icon name="edit" size={18} /></span><div><h3 className="text-sm font-bold">Ajustement manuel</h3><p className="text-[11px] text-muted-foreground">{target?.email} · audité</p></div></div>
+                <label className="mt-4 block text-xs font-medium text-muted-foreground">Montant signé (USD) — positif = crédit, négatif = débit</label>
+                <input type="number" value={adjAmount} onChange={(e) => setAdjAmount(Number(e.target.value))} placeholder="-200" className="mt-1 h-10 w-full rounded-xl border border-border bg-background px-3 text-sm outline-none ring-primary/30 focus:ring-2" />
+                <label className="mt-3 block text-xs font-medium text-muted-foreground">Raison (≥ 10 caractères, obligatoire)</label>
+                <textarea value={adjReason} onChange={(e) => setAdjReason(e.target.value)} rows={3} placeholder="Chargeback TX-9981 — dépôt dupliqué le 28/12" className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none ring-primary/30 focus:ring-2" />
+                <p className="mt-1 text-[10px] text-muted-foreground">Plafond : $50 000 par opération. Chaque ajustement écrit une ligne d’audit nommant admin + client + raison.</p>
+                <div className="mt-5 flex gap-2">
+                  <button onClick={() => setModal(null)} disabled={busy} className="flex-1 rounded-xl border border-border py-2 text-sm font-medium hover:bg-muted">Annuler</button>
+                  <button onClick={submitAdjust} disabled={busy || adjAmount === 0 || adjReason.trim().length < 10 || Math.abs(adjAmount) > 50_000} className="flex-1 rounded-xl bg-primary py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50">{busy ? '…' : adjAmount >= 0 ? 'Créditer' : 'Débiter'}</button>
                 </div>
               </>
             ) : (

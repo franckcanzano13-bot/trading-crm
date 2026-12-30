@@ -104,7 +104,7 @@ describe('Phase 2.1 — atomic tenant creation', () => {
     expect(res.statusCode).toBe(201);
     created.push(res.json().data.id);
     const t = await prisma.tenant.findUnique({ where: { id: res.json().data.id } });
-    expect(t!.slug).toBe(`alpha-fx_${stamp}`);
+    expect(t!.slug).toBe(`alpha-fx-${stamp}`);
     expect(t!.domain).toBe(`www.alpha-${stamp}.test`);
   });
 

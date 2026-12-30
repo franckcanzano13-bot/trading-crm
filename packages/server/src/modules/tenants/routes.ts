@@ -17,9 +17,22 @@ export function normalizeDomain(raw: string): string {
   return raw.trim().toLowerCase().replace(/^[a-z]+:\/\//, '').replace(/[/?#].*$/, '').replace(/\.$/, '');
 }
 
-/** "Alpha FX" -> "alpha_fx" (lowercase letters, digits, _ and -). */
+/**
+ * "Alpha FX" -> "alpha-fx" (lowercase letters, digits and hyphen only).
+ *
+ * Slugs live in hostnames since 30/12/2026 (the broker admin plane uses
+ * `<slug>.${BROKER_ADMIN_ROOT}`), and `_` is not a valid DNS label character
+ * (RFC 1123). We also drop any other non-ascii-alphanumeric so the final
+ * value is always a valid DNS label and, as a bonus, a valid npm scope,
+ * URL path segment and shell identifier.
+ */
 export function normalizeSlug(raw: string): string {
-  return raw.trim().toLowerCase().replace(/\s+/g, '_');
+  return raw
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, '-')
+    .replace(/-{2,}/g, '-')
+    .replace(/^-+|-+$/g, '');
 }
 
 const CreateTenantSchema = z.object({
@@ -28,7 +41,7 @@ const CreateTenantSchema = z.object({
     .pipe(z.string().regex(/^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/, 'Domain must be a host name such as alphafx.com (no https://, no path)')),
   slug: z.string().transform(normalizeSlug)
     .pipe(z.string().min(2, 'Slug must be at least 2 characters').max(50, 'Slug must be at most 50 characters')
-      .regex(/^[a-z0-9][a-z0-9_-]*$/, 'Slug may only contain lowercase letters, digits, _ and -')),
+      .regex(/^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/, 'Slug may only contain lowercase letters, digits and hyphens')),
   execution_mode: z.enum(['A_BOOK', 'B_BOOK', 'B_BOOK_DEALER']).default('B_BOOK'),
   // Broker admin plane (28/12/2026) — admin credentials now live at the
   // broker, not the brand. These fields stay optional for back-compat and
@@ -108,7 +121,7 @@ export async function tenantRoutes(fastify: FastifyInstance) {
     name: z.string().trim().min(1, 'Broker name is required'),
     slug: z.string().transform(normalizeSlug)
       .pipe(z.string().min(2, 'Slug must be at least 2 characters').max(50, 'Slug must be at most 50 characters')
-        .regex(/^[a-z0-9][a-z0-9_-]*$/, 'Slug may only contain lowercase letters, digits, _ and -')),
+        .regex(/^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/, 'Slug may only contain lowercase letters, digits and hyphens')),
     // Broker admin plane (28/12/2026) — dedicated CRM host, separate from
     // every brand's public trader domain. Empty = wizard will fill it with
     // `${slug}.${BROKER_ADMIN_ROOT}` (requires BROKER_ADMIN_ROOT to be set).

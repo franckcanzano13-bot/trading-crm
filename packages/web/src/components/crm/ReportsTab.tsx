@@ -3,6 +3,16 @@ import { tr } from '@/lib/tr';
 import { crmApi } from '@/lib/api';
 import { fmt } from './helpers';
 
+function StatCard({ label, value, accent }: { label: string; value: string; accent: string }) {
+  return (
+    <div className="relative bg-card border border-border rounded-xl p-5 pt-6 overflow-hidden">
+      <div className={`absolute top-0 left-0 h-[2px] w-full ${accent}`} />
+      <div className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">{label}</div>
+      <div className="font-serif text-3xl tracking-tight tabular-nums mt-2">{value}</div>
+    </div>
+  );
+}
+
 export function ReportsTab({ reports, reportsLoading, token, tenantId, setReports, setReportsLoading, T }: {
   reports: any;
   reportsLoading: boolean;
@@ -16,14 +26,6 @@ export function ReportsTab({ reports, reportsLoading, token, tenantId, setReport
   const r = reports;
   const maxDailyVol = Math.max(...(r.daily_stats || []).map((d: any) => d.volume), 1);
   const maxDailyPnl = Math.max(...(r.daily_stats || []).map((d: any) => Math.abs(d.pnl)), 1);
-
-  const StatCard = ({ label, value, accent }: { label: string; value: string; accent: string }) => (
-    <div className="relative bg-card border border-border rounded-xl p-5 pt-6 overflow-hidden">
-      <div className={`absolute top-0 left-0 h-[2px] w-full ${accent}`} />
-      <div className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">{label}</div>
-      <div className="font-serif text-3xl tracking-tight tabular-nums mt-2">{value}</div>
-    </div>
-  );
 
   return (
     <div className="space-y-6">

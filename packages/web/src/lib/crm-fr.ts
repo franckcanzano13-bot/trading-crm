@@ -297,4 +297,9 @@ export const CRM_FR: Record<string, string> = {
   'Settings': 'Paramètres',
   'Bulk Trade': 'Trade groupé',
   'Single Trade': 'Trade unitaire',
+
+  // Design refresh pass 2 (30/12/2026).
+  'Team': 'Équipe',
+  'Leads': 'Leads',
+  'leads': 'leads',
 };

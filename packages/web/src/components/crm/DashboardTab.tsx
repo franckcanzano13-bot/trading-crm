@@ -12,31 +12,36 @@ export function DashboardTab({ dashboard, T }: {
   const d = dashboard;
   return (
     <div className="space-y-6">
+      {/* Design refresh (30/12/2026) — editorial stat cards, same shape as
+          the public presentation's StatMini: thin orange top-rule, uppercase
+          tracked label, big serif figure. No emoji, no gradients. */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
-          { label: T('header.totalLeads'), value: String(d.total_leads ?? 0), icon: '👥', gradient: 'from-orange-500/10 to-orange-500/10 border-orange-500/20' },
-          { label: T('header.myLeads'), value: String(d.my_leads ?? 0), icon: '🎯', gradient: 'from-amber-500/10 to-orange-500/10 border-amber-500/20' },
-          { label: T('header.ftdVolume'), value: fmt(d.total_ftd_amount ?? 0), icon: '💰', gradient: 'from-emerald-500/10 to-green-500/10 border-emerald-500/20' },
-          { label: 'FTDs', value: String(d.total_ftd_count ?? 0), icon: '✅', gradient: 'from-green-500/10 to-teal-500/10 border-green-500/20' },
-          { label: T('header.todayCalls'), value: String(d.today_calls ?? 0), icon: '📞', gradient: 'from-cyan-500/10 to-orange-500/10 border-cyan-500/20' },
-          { label: T('header.todayTasks'), value: String(d.today_tasks ?? 0), icon: '📋', gradient: 'from-amber-500/10 to-orange-500/10 border-amber-500/20' },
-          { label: T('header.overdue'), value: String(d.overdue_tasks ?? 0), icon: '⚠️', gradient: 'from-red-500/10 to-rose-500/10 border-red-500/20' },
-          { label: tr('Affiliates'), value: String(d.total_affiliates ?? 0), icon: '🤝', gradient: 'from-orange-500/10 to-amber-500/10 border-orange-500/20' },
-        ].map((card, i) => (
-          <div key={i} className={`bg-gradient-to-br ${card.gradient} border rounded-2xl px-5 py-4`}>
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider">{card.label}</span>
-              <span className="text-base">{card.icon}</span>
+          { label: T('header.totalLeads'), value: String(d.total_leads ?? 0), accent: 'orange' },
+          { label: T('header.myLeads'), value: String(d.my_leads ?? 0), accent: 'orange' },
+          { label: T('header.ftdVolume'), value: fmt(d.total_ftd_amount ?? 0), accent: 'emerald' },
+          { label: 'FTDs', value: String(d.total_ftd_count ?? 0), accent: 'emerald' },
+          { label: T('header.todayCalls'), value: String(d.today_calls ?? 0), accent: 'orange' },
+          { label: T('header.todayTasks'), value: String(d.today_tasks ?? 0), accent: 'orange' },
+          { label: T('header.overdue'), value: String(d.overdue_tasks ?? 0), accent: 'rose' },
+          { label: tr('Affiliates'), value: String(d.total_affiliates ?? 0), accent: 'orange' },
+        ].map((card, i) => {
+          const ruleColor = card.accent === 'emerald' ? 'bg-emerald-600/80' : card.accent === 'rose' ? 'bg-rose-600/80' : 'bg-orange-600/80';
+          return (
+            <div key={i} className="relative bg-card border border-border rounded-xl p-5 pt-6">
+              <span aria-hidden className={`absolute left-5 right-5 top-0 h-[2px] ${ruleColor}`} />
+              <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">{card.label}</div>
+              <div className="font-serif text-4xl tracking-tight tabular-nums mt-2 text-foreground">{card.value}</div>
             </div>
-            <div className="text-2xl font-bold mt-2">{card.value}</div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Pipeline funnel */}
         <div className="bg-card border border-border rounded-2xl p-6">
-          <h3 className="text-sm font-bold mb-4">{T('header.conversionPipeline')}</h3>
+          <div className="text-[10px] font-semibold uppercase tracking-[0.22em] text-orange-600 mb-1">{tr('CRM')}</div>
+          <h3 className="font-serif text-xl tracking-tight mb-5">{T('header.conversionPipeline')}</h3>
           <div className="space-y-2">
             {(Array.isArray(d.pipeline) ? d.pipeline : []).map((stage: any, i: number) => {
               const max = Math.max(...(d.pipeline || []).map((s: any) => s.count), 1);
@@ -57,23 +62,24 @@ export function DashboardTab({ dashboard, T }: {
 
         {/* Leaderboard */}
         <div className="bg-card border border-border rounded-2xl p-6">
-          <h3 className="text-sm font-bold mb-4">{T('header.agentLeaderboard')}</h3>
-          <div className="space-y-3">
+          <div className="text-[10px] font-semibold uppercase tracking-[0.22em] text-orange-600 mb-1">{tr('Team')}</div>
+          <h3 className="font-serif text-xl tracking-tight mb-5">{T('header.agentLeaderboard')}</h3>
+          <div className="divide-y divide-border/60">
             {(Array.isArray(d.leaderboard) ? d.leaderboard : []).slice(0, 6).map((a: any, i: number) => (
-              <div key={a.agent_id} className="flex items-center gap-3">
-                <span className={`w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold ${i === 0 ? 'bg-yellow-500/20 text-yellow-400' : i === 1 ? 'bg-slate-400/20 text-slate-300' : i === 2 ? 'bg-orange-500/20 text-orange-400' : 'bg-secondary/20 text-muted-foreground'}`}>{i + 1}</span>
-                <div className={`w-8 h-8 rounded-lg ${AVATAR_COLORS[i % AVATAR_COLORS.length]} flex items-center justify-center text-white text-[10px] font-bold`}>{String(a.name || '?').split(' ').map((n: string) => n[0]).join('')}</div>
-                <div className="flex-1">
-                  <div className="text-xs font-semibold">{a.name}</div>
-                  <div className="text-[10px] text-muted-foreground">{a.email}</div>
+              <div key={a.agent_id} className="flex items-center gap-3 py-2.5">
+                <span className="font-serif text-lg tracking-tight tabular-nums w-6 text-right text-muted-foreground">{i + 1}</span>
+                <div className={`w-8 h-8 rounded-full ${AVATAR_COLORS[i % AVATAR_COLORS.length]} flex items-center justify-center text-white text-[10px] font-bold`}>{String(a.name || '?').split(' ').map((n: string) => n[0]).join('')}</div>
+                <div className="flex-1 min-w-0">
+                  <div className="text-sm font-medium truncate">{a.name}</div>
+                  <div className="text-[10px] text-muted-foreground truncate">{a.email}</div>
                 </div>
                 <div className="text-right">
-                  <div className="text-sm font-bold">{a.leads}</div>
-                  <div className="text-[9px] text-muted-foreground">{tr('leads')}</div>
+                  <div className="font-serif text-lg tracking-tight tabular-nums">{a.leads}</div>
+                  <div className="text-[9px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">{tr('leads')}</div>
                 </div>
               </div>
             ))}
-            {(!d.leaderboard || d.leaderboard.length === 0) && <div className="text-xs text-muted-foreground text-center py-4">{tr('No agents assigned yet')}</div>}
+            {(!d.leaderboard || d.leaderboard.length === 0) && <div className="text-xs text-muted-foreground text-center py-6">{tr('No agents assigned yet')}</div>}
           </div>
         </div>
       </div>

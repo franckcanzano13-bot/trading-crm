@@ -181,4 +181,7 @@ export const ADMIN_FR: Record<string, string> = {
   // 30 Dec 2026 — theme switch in the admin sidebar footer.
   'Light mode': 'Mode clair',
   'Dark mode': 'Mode sombre',
+
+  // 30 Dec 2026 — premium brand design pass 2 (admin + CRM back office).
+  'Live': 'En direct',
 };

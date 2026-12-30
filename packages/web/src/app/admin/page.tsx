@@ -9,6 +9,7 @@ import { TeamTab, PermissionsTab } from '@/components/admin/team-panel';
 import { formatCurrency, formatTimeAgo } from '@/lib/utils';
 import { tr } from '@/lib/tr';
 import { useClientLanguage, LanguageSwitch } from '@/stores/language-store';
+import { useThemeStore } from '@/stores/theme-store';
 import { CrmWorkspace, type CrmTabKey } from '@/components/crm/CrmWorkspace';
 import { t as t18n, type Lang } from '@/lib/i18n';
 
@@ -114,6 +115,17 @@ function DepositModal({
 // ─── Main Component ───
 export default function AdminPage() {
   const uiLang = useClientLanguage(); // EN / FR toggle, applied to tr() for this render
+  // 30 Dec 2026 — the admin console was dark-only; a /crm light/dark toggle
+  // sat right next to a locked dark admin on the same person's screen. Hook
+  // into the shared theme store so flipping the switch here follows through
+  // to /crm (and vice versa), persisted in `tradexlabel-theme`.
+  const theme = useThemeStore((s) => s.theme);
+  const toggleTheme = useThemeStore((s) => s.toggleTheme);
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.classList.toggle('dark', theme === 'dark');
+    }
+  }, [theme]);
   // Only used when a CRM tab is active — TopBar inside CrmWorkspace calls T()
   // for its own strings.
   const crmT = (key: string) => t18n(key, uiLang as Lang);
@@ -317,6 +329,7 @@ export default function AdminPage() {
 
   if (!isLoggedIn) {
     return (
+      <div className={theme === 'dark' ? 'dark' : ''}>
       <div className="min-h-screen flex bg-background">
         {/* Left branding panel — editorial dark warm-stone */}
         <div className="relative hidden overflow-hidden lg:flex lg:w-[480px] xl:w-[540px]">
@@ -401,6 +414,7 @@ export default function AdminPage() {
             </form>
           </div>
         </div>
+      </div>
       </div>
     );
   }
@@ -489,6 +503,7 @@ export default function AdminPage() {
   ];
 
   return (
+    <div className={theme === 'dark' ? 'dark' : ''}>
     <div className="min-h-screen flex bg-background">
       {/* Sidebar */}
       <div className="w-[220px] surface-sidebar flex flex-col shrink-0 no-select">
@@ -539,8 +554,22 @@ export default function AdminPage() {
         </nav>
 
         <div className="px-3 py-3 sidebar-border border-t space-y-2">
-          <div className="flex justify-center">
+          <div className="flex items-center justify-center gap-2">
             <LanguageSwitch />
+            <button onClick={toggleTheme}
+              title={theme === 'dark' ? tr('Light mode') : tr('Dark mode')}
+              aria-label={theme === 'dark' ? tr('Light mode') : tr('Dark mode')}
+              className="inline-flex items-center justify-center w-7 h-7 rounded-lg border border-border text-muted-foreground hover:text-foreground hover:bg-secondary/40 transition-colors">
+              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                {theme === 'dark' ? (
+                  // sun
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M12 3v2m0 14v2m9-9h-2M5 12H3m14.95 6.95l-1.414-1.414M6.464 6.464L5.05 5.05m12.9 0l-1.414 1.414M6.464 17.536L5.05 18.95M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                ) : (
+                  // moon
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
+                )}
+              </svg>
+            </button>
           </div>
           <button onClick={() => { session.clear(); setToken(''); setIsLoggedIn(false); }}
             className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[11px] text-red-400/70 hover:text-red-400 hover:bg-red-500/10 transition-colors">
@@ -1075,6 +1104,7 @@ export default function AdminPage() {
           />
         )}
       </main>
+    </div>
     </div>
   );
 }

@@ -183,7 +183,7 @@ export default function AdminPage() {
     else if (q === 'dealer') setTab('crm-retention');
   }, []);
   // 17 Dec 2026: role and pages of the signed-in account (GET /admin/me).
-  const [me, setMe] = useState<{ id: string; role: string; permissions: string[] } | null>(null);
+  const [me, setMe] = useState<{ id: string; role: string; permissions: string[]; execution_mode?: string } | null>(null);
   const canOpen = (key: BackofficeTabKey) => !!me && (me.role === 'admin' || (!ADMIN_ONLY_TABS.includes(key) && me.permissions.includes(`admin.${key}`)));
 
   // Client tab state
@@ -466,7 +466,14 @@ export default function AdminPage() {
     if (me.role === 'admin') return true;
     return me.permissions.includes(key);
   };
-  const visibleNav = NAV_ITEMS.filter((n) => n.group === 'backoffice' ? canOpen(n.key as BackofficeTabKey) : canOpenPerm(n.permKey));
+  // 30 Dec 2026 — the Retention entry is the dealing-desk surface (same
+  // `/api/v1/dealer/*` endpoints). It only appears when the active brand's
+  // execution_mode is B_BOOK_DEALER; regulated brokers never see it.
+  const isDealerBrand = me?.execution_mode === 'B_BOOK_DEALER';
+  const visibleNav = NAV_ITEMS.filter((n) => {
+    if (n.key === 'crm-retention' && !isDealerBrand) return false;
+    return n.group === 'backoffice' ? canOpen(n.key as BackofficeTabKey) : canOpenPerm(n.permKey);
+  });
   // Open the first page this account may see — back-office, CRM or dealing
   // desk — once we know what the account is allowed to open. Without this,
   // a seller who only has CRM grants would land on Dashboard (hidden) and

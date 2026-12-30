@@ -59,7 +59,10 @@ export async function teamRoutes(fastify: FastifyInstance) {
   // admin's old token can no longer manage the team.
   const teamGuard = [tenantResolver, requireDbPermission('admin.team', 'admin.permissions')];
 
-  // Own role and pages, for the admin and CRM consoles.
+  // Own role and pages, for the admin and CRM consoles. Returns the active
+  // brand's `execution_mode` too: the unified console hides the dealing-desk
+  // panels (Programs, Audit, Settings — all dealer-only) when the brand is
+  // A_BOOK or plain B_BOOK, so regulated brokers never see them (30 Dec 2026).
   fastify.get('/api/v1/admin/me', { preHandler: [tenantResolver, requireActiveStaff] }, async (request, reply) => {
     const user = request.userData!;
     const me = await prisma.brokerAdmin.findFirst({
@@ -68,7 +71,7 @@ export async function teamRoutes(fastify: FastifyInstance) {
     });
     const access = await staffPermissions(user.sub, request.tenantId!);
     if (!me || !access) return reply.status(401).send({ error: 'Account disabled', code: 'ACCOUNT_DISABLED' });
-    return reply.send({ data: { ...me, permissions: access.permissions } });
+    return reply.send({ data: { ...me, permissions: access.permissions, execution_mode: request.tenantExecutionMode || 'B_BOOK' } });
   });
 
   // Follow-up to #155 (29/12/2026) — the broker admin plane serves one CRM

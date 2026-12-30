@@ -52,7 +52,7 @@ export interface CrmWorkspaceProps {
  * detail slide-over).
  */
 export function CrmWorkspace({ token, tenantId, admin, tab, setTab, lang, T, setMobileMenu, onBrandSwitch }: CrmWorkspaceProps) {
-  const [me, setMe] = useState<{ role: string; permissions: string[] } | null>(null);
+  const [me, setMe] = useState<{ role: string; permissions: string[]; execution_mode?: string } | null>(null);
   const [department, setDepartment] = useState<'ALL' | 'SELLER' | 'RETENTION'>('ALL');
   const [leads, setLeads] = useState<Lead[]>([]);
   const [agents, setAgents] = useState<Agent[]>([]);
@@ -157,7 +157,7 @@ export function CrmWorkspace({ token, tenantId, admin, tab, setTab, lang, T, set
   // If the parent navigates to a CRM tab this account may not open, slide to
   // the first allowed one so the content area doesn't render a blank body.
   const userRole = me?.role || 'admin';
-  const allowedTabs = me ? crmPagesFor(me.role, me.permissions).map((n) => n.key) : [];
+  const allowedTabs = me ? crmPagesFor(me.role, me.permissions, me.execution_mode).map((n) => n.key) : [];
   if (me && allowedTabs.length > 0 && !allowedTabs.includes(tab)) {
     queueMicrotask(() => setTab(allowedTabs[0] as CrmTabKey));
   }

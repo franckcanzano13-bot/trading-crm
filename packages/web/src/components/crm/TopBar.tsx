@@ -46,7 +46,7 @@ export function TopBar({
             <span className="text-[10px] font-semibold uppercase tracking-[0.22em] text-orange-600">
               {tr('CRM')} · {tr('Workspace')}
             </span>
-            <h2 className="font-serif text-[26px] font-normal tracking-[-0.01em] text-foreground">
+            <h2 className="font-serif italic text-[34px] font-normal tracking-[-0.015em] leading-[1] text-foreground">
               {tr(TAB_TITLES[tab] ?? tab)}
             </h2>
           </div>

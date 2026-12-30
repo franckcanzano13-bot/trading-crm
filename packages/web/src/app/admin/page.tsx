@@ -600,7 +600,7 @@ export default function AdminPage() {
             <div className="text-[10px] font-semibold uppercase tracking-[0.22em] text-orange-600">
               {tr('Back Office')} · <BrandName />
             </div>
-            <h1 className="font-serif text-4xl tracking-tight text-foreground mt-1.5">{TABS.find(t => t.key === tab)?.label}</h1>
+            <h1 className="font-serif italic text-5xl tracking-tight leading-[1] text-foreground mt-2">{TABS.find(t => t.key === tab)?.label}</h1>
             <p className="text-sm leading-relaxed text-muted-foreground mt-2 max-w-xl">{tabDescriptions[tab as BackofficeTabKey]}</p>
           </div>
 

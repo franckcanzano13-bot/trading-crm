@@ -2,6 +2,7 @@
 import { BrandMark, BrandName } from '@/components/brand/brand-mark';
 import { useState, useEffect, useMemo } from 'react';
 import { useResolvedTenant } from '@/hooks/use-resolved-tenant';
+import { useResolvedBroker } from '@/hooks/use-resolved-broker';
 import { useConsoleSession } from '@/hooks/use-console-session';
 import { adminApi } from '@/lib/api';
 import { TeamTab, PermissionsTab } from '@/components/admin/team-panel';
@@ -107,13 +108,18 @@ export default function AdminPage() {
   useClientLanguage(); // EN / FR toggle, applied to tr() for this render
   const [token, setToken] = useState('');
   const { tenantId, setTenantId, tenant: resolvedTenant } = useResolvedTenant(); // Phase 1.4
+  // Broker admin plane (30 Dec 2026): on `<slug>.<admin-root>` the broker is
+  // known from the host; the "Broker ID" field disappears and the login call
+  // sends broker.first_brand_id as the tenant_id hint (the server ignores it
+  // in favour of host-based broker resolution anyway).
+  const { broker: resolvedBroker } = useResolvedBroker();
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   // White-label (16 Dec 2026): no hard-coded broker id. The broker comes from
   // the domain or the remembered id; otherwise the admin types it.
   const [typedTenantId, setLoginTenantId] = useState('');
-  const loginTenantId = typedTenantId || tenantId;
+  const loginTenantId = typedTenantId || tenantId || resolvedBroker?.first_brand_id || '';
   // A page refresh keeps the staff session (until the token expires).
   const session = useConsoleSession('admin', (s) => {
     setToken(s.token);
@@ -315,7 +321,9 @@ export default function AdminPage() {
               </div>
             </div>
             <form onSubmit={handleLogin} className="space-y-4">
-              {resolvedTenant ? (
+              {resolvedBroker ? (
+                <p className="text-xs text-muted-foreground">{tr('Signing in to')} <span className="font-semibold text-foreground">{resolvedBroker.name}</span></p>
+              ) : resolvedTenant ? (
                 <p className="text-xs text-muted-foreground">{tr('Signing in to')} <BrandName className="font-semibold text-foreground" /></p>
               ) : (
                 <div>

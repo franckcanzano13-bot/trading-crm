@@ -97,6 +97,27 @@ export async function tenantRoutes(fastify: FastifyInstance) {
     return reply.send({ data: { id: tenant.id, name: tenant.name, slug: tenant.slug, branding } });
   });
 
+  // Broker admin plane (30 Dec 2026) — Public: which broker owns the admin host
+  // this page is served on? Lets the `/admin` login page skip the "Broker ID"
+  // field when the superadmin domain already identifies the broker. Returns
+  // only identity + the oldest active brand id (seed for the login call's
+  // tenant_id hint). Never leaks admin_ip_allowlist or admin_domain.
+  fastify.get<{ Querystring: { host?: string } }>('/api/v1/broker/resolve', {
+    config: { rateLimit: { max: 60, timeWindow: '1 minute' } },
+  }, async (request, reply) => {
+    const { resolveBrokerByAdminHost } = await import('../../shared/middleware/tenant-resolver');
+    const forwarded = request.headers['x-forwarded-host'];
+    const host = request.query.host || (Array.isArray(forwarded) ? forwarded[0] : forwarded) || request.headers.host || '';
+    const hit = await resolveBrokerByAdminHost(host);
+    if (!hit) return reply.status(404).send({ error: 'No broker on this admin host', code: 'BROKER_NOT_FOUND' });
+    const broker = await prisma.broker.findUnique({
+      where: { id: hit.broker.id },
+      select: { id: true, name: true, slug: true },
+    });
+    if (!broker) return reply.status(404).send({ error: 'No broker on this admin host', code: 'BROKER_NOT_FOUND' });
+    return reply.send({ data: { id: broker.id, name: broker.name, slug: broker.slug, first_brand_id: hit.brandIds[0] ?? null } });
+  });
+
   // White-label (16 Dec 2026) — Public: the branding of a broker known by id
   // (client who signed in with a Broker ID, or a remembered broker), so every
   // client screen shows the broker's name, logo, colour and support contact.

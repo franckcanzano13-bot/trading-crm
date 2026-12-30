@@ -188,6 +188,20 @@ services:
       - traefik.http.routers.superadmin.service=web
       - traefik.http.routers.superadmin.middlewares=superadmin-allowlist@docker
       - traefik.http.middlewares.superadmin-allowlist.ipallowlist.sourcerange=${SUPERADMIN_IP_ALLOWLIST:-0.0.0.0/0}
+      # Apex routers (tradexlabel.com) — Host("${STAGING_DOMAIN}") above catches
+      # the staging host; this mirror catches the prod apex domain so the public
+      # trader site + the IP-gated superadmin console answer there too. Kept
+      # as a literal "tradexlabel.com" because the apex is a platform-wide fact,
+      # not a per-environment value.
+      - traefik.http.routers.web-apex.rule=Host(`tradexlabel.com`) && !PathPrefix(`/superadmin`)
+      - traefik.http.routers.web-apex.entrypoints=websecure
+      - traefik.http.routers.web-apex.service=web
+      - traefik.http.routers.web-apex.tls.certresolver=le
+      - traefik.http.routers.superadmin-apex.rule=Host(`tradexlabel.com`) && PathPrefix(`/superadmin`)
+      - traefik.http.routers.superadmin-apex.entrypoints=websecure
+      - traefik.http.routers.superadmin-apex.service=web
+      - traefik.http.routers.superadmin-apex.tls.certresolver=le
+      - traefik.http.routers.superadmin-apex.middlewares=superadmin-allowlist@docker
       # Broker admin plane (30/12/2026) — any <slug>.${BROKER_ADMIN_ROOT} host
       # is a broker back office. The tenant-resolver on the API picks the
       # broker by the X-Forwarded-Host header. One wildcard cert covers them

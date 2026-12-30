@@ -403,9 +403,9 @@ export function BrokerWizard({ token, plans, onDone }: {
             {createdAdminDomain && (
               <div className="rounded-md border border-orange-500/30 bg-orange-500/5 px-3 py-2.5">
                 <span className="block text-[10px] font-semibold uppercase tracking-[0.2em] text-orange-600">{tr('Admin login')}</span>
-                <a href={`https://${createdAdminDomain}/admin/login`} target="_blank" rel="noreferrer"
+                <a href={`https://${createdAdminDomain}/admin`} target="_blank" rel="noreferrer"
                   className="mt-1 block truncate text-xs font-mono text-orange-600 hover:underline">
-                  https://{createdAdminDomain}/admin/login
+                  https://{createdAdminDomain}/admin
                 </a>
               </div>
             )}

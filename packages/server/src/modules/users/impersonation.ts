@@ -12,7 +12,12 @@
  *    extended, it simply expires.
  *  - Blocked clients cannot be impersonated.
  *
- *   POST /api/v1/admin/clients/:userId/impersonate  → { token, user, expires_in }
+ *   POST /api/v1/admin/clients/:userId/impersonate
+ *     → { token, user, expires_in, tenant_id, tenant_domain, execution_mode, impersonator_email }
+ *
+ * The CRM uses `tenant_domain` to open the trader host directly (the admin
+ * host's tenant resolver does not match trader routes), and `impersonator_email`
+ * so the trader UI can show a visible "support session by <email>" banner.
  */
 import { FastifyInstance } from 'fastify';
 import { prisma } from '../../shared/database/prisma';
@@ -38,6 +43,17 @@ export async function impersonationRoutes(fastify: FastifyInstance) {
       if (!user) return reply.status(404).send({ error: 'Client not found', code: 'USER_NOT_FOUND' });
       if (user.status === 'BLOCKED') return reply.status(403).send({ error: 'Client account is blocked', code: 'ACCOUNT_BLOCKED' });
 
+      const [tenant, admin] = await Promise.all([
+        prisma.tenant.findUnique({
+          where: { id: tenantId },
+          select: { domain: true, execution_mode: true },
+        }),
+        prisma.brokerAdmin.findUnique({
+          where: { id: adminId },
+          select: { email: true },
+        }),
+      ]);
+
       // Access token only — carries the standard trader claims plus `imp` so a
       // later audit of trader actions can see they ran under impersonation.
       const token = fastify.jwt.sign(
@@ -57,6 +73,10 @@ export async function impersonationRoutes(fastify: FastifyInstance) {
           token,
           expires_in: ACCESS_TOKEN_TTL,
           user: { id: user.id, email: user.email, name: user.name },
+          tenant_id: tenantId,
+          tenant_domain: tenant?.domain ?? null,
+          execution_mode: tenant?.execution_mode ?? null,
+          impersonator_email: admin?.email ?? null,
         },
       });
     },

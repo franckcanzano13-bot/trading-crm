@@ -260,4 +260,17 @@ export const CRM_FR: Record<string, string> = {
   'Closes At': 'Fermeture',
   'No positions for this client': 'Aucune position pour ce client',
   'No active positions': 'Aucune position active',
+  // 30 Dec 2026 — Leads page filter bar + bulk actions.
+  'All countries': 'Tous les pays',
+  'All KYC': 'Tous KYC',
+  'All owners': 'Tous les propriétaires',
+  'Clear filters': 'Effacer les filtres',
+  'Owner': 'Propriétaire',
+  'Change owner...': 'Changer le propriétaire...',
+  'Set status...': 'Changer le statut...',
+  'Set priority...': 'Changer la priorité...',
+  'Clear selection': 'Désélectionner tout',
+  'selected': 'sélectionné(s)',
+  'Delete {n} selected leads? This cannot be undone.':
+    'Supprimer {n} leads sélectionnés ? Action irréversible.',
 };

@@ -196,6 +196,10 @@ export async function crmRoutes(fastify: FastifyInstance) {
       priority?: string;
       source?: string;
       search?: string;
+      // 30 Dec 2026 — the Leads page filter bar sends these too; they are
+      // optional and additive so older clients don't break.
+      country?: string;
+      kyc_status?: string;
       page?: string;
       limit?: string;
     };
@@ -204,14 +208,20 @@ export async function crmRoutes(fastify: FastifyInstance) {
     if (q.status) where.status = q.status;
     const dept = forceDepartment(adminRole, q.department);
     if (dept) where.department = dept;
-    // Seller/Retention only see their own assigned leads (admin sees all)
+    // Seller/Retention only see their own assigned leads (admin sees all).
+    // The "unassigned" filter from the UI sends assigned_to=NONE: it means
+    // "every lead with no owner", not "leads owned by <NONE>".
     if (adminRole === 'seller' || adminRole === 'retention') {
       where.assigned_to = adminId;
+    } else if (q.assigned_to === 'NONE') {
+      where.assigned_to = null;
     } else if (q.assigned_to) {
       where.assigned_to = q.assigned_to;
     }
     if (q.priority) where.priority = q.priority;
     if (q.source) where.source = q.source;
+    if (q.country) where.country = q.country;
+    if (q.kyc_status) where.kyc_status = q.kyc_status;
     if (q.search) {
       where.OR = [
         { email: { contains: q.search } },
@@ -489,25 +499,52 @@ export async function crmRoutes(fastify: FastifyInstance) {
     reply.send({ success: true });
   });
 
-  // POST /api/v1/crm/leads/bulk-assign — bulk assign leads
+  // POST /api/v1/crm/leads/bulk-assign — bulk update selected leads.
+  // 30 Dec 2026 — the Leads page's bulk-action bar also edits status and
+  // priority. `assigned_to: null` clears the owner. `lead_ids` is hard-capped
+  // at 500 per call so a full-table "select all" can't take the row lock
+  // forever.
   fastify.post('/api/v1/crm/leads/bulk-assign', { preHandler: perm('crm.leads') }, async (request, reply) => {
     const tenantId = request.tenantId!;
-    const { lead_ids, assigned_to, department } = (request.body ?? {}) as {
+    const { lead_ids, assigned_to, department, status, priority } = (request.body ?? {}) as {
       lead_ids?: string[];
       assigned_to?: string | null;
       department?: string;
+      status?: string;
+      priority?: string;
     };
     if (!lead_ids?.length) return reply.status(400).send({ error: 'No leads specified', code: 'INVALID' });
+    if (lead_ids.length > 500) return reply.status(400).send({ error: 'Too many leads (max 500)', code: 'TOO_MANY' });
 
     const data: Record<string, unknown> = {};
     if (assigned_to !== undefined) data.assigned_to = assigned_to;
     if (department) data.department = department;
+    if (status) data.status = status;
+    if (priority) data.priority = priority;
+
+    if (Object.keys(data).length === 0) {
+      return reply.status(400).send({ error: 'No field to update', code: 'INVALID' });
+    }
 
     const result = await prisma.lead.updateMany({
       where: { id: { in: lead_ids }, tenant_id: tenantId },
       data,
     });
     reply.send({ data: { updated: result.count } });
+  });
+
+  // POST /api/v1/crm/leads/bulk-delete — admin-only hard delete of leads,
+  // mirroring the bulk-assign shape. Restricted to crm.leads so sellers and
+  // retention never see the button or the endpoint.
+  fastify.post('/api/v1/crm/leads/bulk-delete', { preHandler: perm('crm.leads') }, async (request, reply) => {
+    const tenantId = request.tenantId!;
+    const { lead_ids } = (request.body ?? {}) as { lead_ids?: string[] };
+    if (!lead_ids?.length) return reply.status(400).send({ error: 'No leads specified', code: 'INVALID' });
+    if (lead_ids.length > 500) return reply.status(400).send({ error: 'Too many leads (max 500)', code: 'TOO_MANY' });
+    const result = await prisma.lead.deleteMany({
+      where: { id: { in: lead_ids }, tenant_id: tenantId },
+    });
+    reply.send({ data: { deleted: result.count } });
   });
 
   // ═══════════════════════════════════════

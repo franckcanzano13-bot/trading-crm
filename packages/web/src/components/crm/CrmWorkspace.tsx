@@ -62,6 +62,12 @@ export function CrmWorkspace({ token, tenantId, admin, tab, setTab, lang, T, set
   const [selectedLead, setSelectedLead] = useState<Lead | null>(null);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  // 30 Dec 2026 — filter bar: country, kyc_status, assigned_to (owner or
+  // "NONE" for unassigned). Empty strings mean "all", kept on the workspace
+  // so paging and refreshes carry them.
+  const [countryFilter, setCountryFilter] = useState('');
+  const [kycFilter, setKycFilter] = useState('');
+  const [ownerFilter, setOwnerFilter] = useState('');
   const [totalLeads, setTotalLeads] = useState(0);
   const [showNewLead, setShowNewLead] = useState(false);
   const [showNewAffiliate, setShowNewAffiliate] = useState(false);
@@ -122,7 +128,21 @@ export function CrmWorkspace({ token, tenantId, admin, tab, setTab, lang, T, set
   };
 
   const loadDashboard = async () => { if (!tokenRef.current) return; try { const dep = department === 'ALL' ? undefined : department; const res = await crmApi.getDashboard(tokenRef.current, tenantIdRef.current, dep); setDashboard(res); } catch {} };
-  const loadLeads = async () => { if (!tokenRef.current) return; const params: Record<string, string> = { limit: '100' }; if (search) params.search = search; if (statusFilter) params.status = statusFilter; if (department !== 'ALL') params.department = department; try { const res = await crmApi.getLeads(tokenRef.current, tenantIdRef.current, params); setLeads(res?.leads || res || []); setTotalLeads(res?.total || 0); } catch { setLeads([]); } };
+  const loadLeads = async () => {
+    if (!tokenRef.current) return;
+    const params: Record<string, string> = { limit: '100' };
+    if (search) params.search = search;
+    if (statusFilter) params.status = statusFilter;
+    if (department !== 'ALL') params.department = department;
+    if (countryFilter) params.country = countryFilter;
+    if (kycFilter) params.kyc_status = kycFilter;
+    if (ownerFilter) params.assigned_to = ownerFilter;
+    try {
+      const res = await crmApi.getLeads(tokenRef.current, tenantIdRef.current, params);
+      setLeads(res?.leads || res || []);
+      setTotalLeads(res?.total || 0);
+    } catch { setLeads([]); }
+  };
   const loadAgents = async () => { if (!tokenRef.current) return; try { const res = await crmApi.getAgents(tokenRef.current, tenantIdRef.current); setAgents(res || []); } catch {} };
   const loadDealerData = async () => { if (!tokenRef.current) return; try { const c = await dealerFetch('/api/v1/dealer/clients'); setDealerClients(c || []); } catch {} try { const p = await dealerFetch('/api/v1/dealer/positions'); setDealerPositions(p || []); } catch {} try { const i = await dealerFetch('/api/v1/admin/instruments'); setDealerInstruments(i || []); } catch {} };
   const loadAffiliates = async () => { if (!tokenRef.current) return; try { const res = await crmApi.getAffiliates(tokenRef.current, tenantIdRef.current); setAffiliates(res || []); } catch {} };
@@ -137,7 +157,7 @@ export function CrmWorkspace({ token, tenantId, admin, tab, setTab, lang, T, set
       crmApi.getBrokerConfig(tokenRef.current, tenantIdRef.current).then((r) => setBrokerConfig(r)).catch(() => {});
     }
   }, [token, tab]); // eslint-disable-line
-  useEffect(() => { if (token) loadLeads(); }, [search, statusFilter]); // eslint-disable-line
+  useEffect(() => { if (token) loadLeads(); }, [search, statusFilter, countryFilter, kycFilter, ownerFilter]); // eslint-disable-line
   useEffect(() => {
     if (token && tab === 'reports' && !reports && !reportsLoading) {
       setReportsLoading(true);
@@ -254,7 +274,19 @@ export function CrmWorkspace({ token, tenantId, admin, tab, setTab, lang, T, set
         {tab === 'dashboard' && <DashboardTab dashboard={dashboard} T={T} />}
         {tab === 'pipeline' && <PipelineTab leads={leads} brokerConfig={brokerConfig} onSelectLead={setSelectedLead} />}
         {tab === 'leads' && (
-          <LeadsTab leads={leads} totalLeads={totalLeads} search={search} setSearch={setSearch} statusFilter={statusFilter} setStatusFilter={setStatusFilter} department={department} agents={agents} brokerConfig={brokerConfig} token={token} tenantId={tenantId} onSelectLead={setSelectedLead} onShowNewLead={() => setShowNewLead(true)} onLoadLeads={loadLeads} onLoadDashboard={loadDashboard} T={T} />
+          <LeadsTab
+            leads={leads} totalLeads={totalLeads}
+            search={search} setSearch={setSearch}
+            statusFilter={statusFilter} setStatusFilter={setStatusFilter}
+            countryFilter={countryFilter} setCountryFilter={setCountryFilter}
+            kycFilter={kycFilter} setKycFilter={setKycFilter}
+            ownerFilter={ownerFilter} setOwnerFilter={setOwnerFilter}
+            department={department} agents={agents} brokerConfig={brokerConfig}
+            token={token} tenantId={tenantId}
+            onSelectLead={setSelectedLead} onShowNewLead={() => setShowNewLead(true)}
+            onLoadLeads={loadLeads} onLoadDashboard={loadDashboard}
+            userRole={me?.role || 'admin'} T={T}
+          />
         )}
         {tab === 'tasks' && (
           <TasksTab tasks={tasks} token={token} tenantId={tenantId} onLoadTasks={loadTasks} />

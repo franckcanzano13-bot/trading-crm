@@ -9,15 +9,23 @@ import { TeamTab, PermissionsTab } from '@/components/admin/team-panel';
 import { formatCurrency, formatTimeAgo } from '@/lib/utils';
 import { tr } from '@/lib/tr';
 import { useClientLanguage, LanguageSwitch } from '@/stores/language-store';
+import { CrmWorkspace, type CrmTabKey } from '@/components/crm/CrmWorkspace';
+import { t as t18n, type Lang } from '@/lib/i18n';
 
-type TabKey = 'dashboard' | 'clients' | 'instruments' | 'positions' | 'transactions' | 'withdrawals' | 'billing' | 'deposits' | 'team' | 'permissions';
+type BackofficeTabKey = 'dashboard' | 'clients' | 'instruments' | 'positions' | 'transactions' | 'withdrawals' | 'billing' | 'deposits' | 'team' | 'permissions';
+type CrmNavKey = `crm-${CrmTabKey}`;
+// 30 Dec 2026 — unified console: the admin sidebar drives every surface.
+// Back Office keys render inline below, CRM keys render <CrmWorkspace> inline.
+// The old `dealer` key was folded into `crm-retention`; the /dealer route
+// still exists but redirects there.
+type TabKey = BackofficeTabKey | CrmNavKey;
 
 /**
  * 21 Dec 2026: every page follows the account's permissions. Billing, Team and
  * Permissions used to be admin-only; they are now grantable (admin.billing,
  * admin.team, admin.permissions). Admins still have every page.
  */
-const ADMIN_ONLY_TABS: TabKey[] = [];
+const ADMIN_ONLY_TABS: BackofficeTabKey[] = [];
 
 // ─── Deposit Modal ───
 function DepositModal({
@@ -105,7 +113,23 @@ function DepositModal({
 
 // ─── Main Component ───
 export default function AdminPage() {
-  useClientLanguage(); // EN / FR toggle, applied to tr() for this render
+  const uiLang = useClientLanguage(); // EN / FR toggle, applied to tr() for this render
+  // Only used when a CRM tab is active — TopBar inside CrmWorkspace calls T()
+  // for its own strings.
+  const crmT = (key: string) => t18n(key, uiLang as Lang);
+  const [mobileMenu, setMobileMenu] = useState(false);
+  const handleBrandSwitch = (brandId: string) => {
+    if (!brandId) return;
+    try {
+      const raw = localStorage.getItem('crm_session');
+      if (raw) {
+        const s = JSON.parse(raw);
+        s.tenantId = brandId;
+        localStorage.setItem('crm_session', JSON.stringify(s));
+      }
+    } catch { /* ignore */ }
+    window.location.href = `/admin?tab=${encodeURIComponent((typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('tab') : null) || 'dashboard')}`;
+  };
   const [token, setToken] = useState('');
   const { tenantId, setTenantId, tenant: resolvedTenant } = useResolvedTenant(); // Phase 1.4
   // Broker admin plane (30 Dec 2026): on `<slug>.<admin-root>` the broker is
@@ -150,12 +174,17 @@ export default function AdminPage() {
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const q = new URLSearchParams(window.location.search).get('tab');
-    const valid: TabKey[] = ['dashboard', 'clients', 'instruments', 'positions', 'transactions', 'withdrawals', 'billing', 'deposits', 'team', 'permissions'];
+    const valid: TabKey[] = [
+      'dashboard', 'clients', 'instruments', 'positions', 'transactions', 'withdrawals', 'billing', 'deposits', 'team', 'permissions',
+      'crm-dashboard', 'crm-pipeline', 'crm-leads', 'crm-tasks', 'crm-retention', 'crm-emails', 'crm-affiliates', 'crm-reports',
+    ];
     if (q && (valid as string[]).includes(q)) setTab(q as TabKey);
+    // Legacy `?tab=dealer` bookmark lands on Retention — one surface now.
+    else if (q === 'dealer') setTab('crm-retention');
   }, []);
   // 17 Dec 2026: role and pages of the signed-in account (GET /admin/me).
-  const [me, setMe] = useState<{ id: string; role: string; permissions: string[] } | null>(null);
-  const canOpen = (key: TabKey) => !!me && (me.role === 'admin' || (!ADMIN_ONLY_TABS.includes(key) && me.permissions.includes(`admin.${key}`)));
+  const [me, setMe] = useState<{ id: string; role: string; permissions: string[]; execution_mode?: string } | null>(null);
+  const canOpen = (key: BackofficeTabKey) => !!me && (me.role === 'admin' || (!ADMIN_ONLY_TABS.includes(key) && me.permissions.includes(`admin.${key}`)));
 
   // Client tab state
   const [clientSearch, setClientSearch] = useState('');
@@ -393,24 +422,26 @@ export default function AdminPage() {
     { key: 'team', label: tr('Team'), group: 'backoffice', icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z' },
     { key: 'permissions', label: tr('Permissions'), group: 'backoffice', icon: 'M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z' },
     { key: 'transactions', label: tr('Transactions'), group: 'backoffice', icon: 'M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z' },
-    // CRM — cross-page navigation to /crm?tab=…; session is shared on login.
-    { key: 'crm-dashboard', label: tr('CRM Dashboard'), group: 'crm', permKey: 'crm.dashboard', href: '/crm?tab=dashboard', icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6' },
-    { key: 'crm-pipeline', label: tr('Pipeline'), group: 'crm', permKey: 'crm.pipeline', href: '/crm?tab=pipeline', icon: 'M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7' },
-    { key: 'crm-leads', label: tr('Leads'), group: 'crm', permKey: 'crm.leads', href: '/crm?tab=leads', icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z' },
-    { key: 'crm-tasks', label: tr('Tasks'), group: 'crm', permKey: 'crm.tasks', href: '/crm?tab=tasks', icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4' },
-    { key: 'crm-retention', label: tr('Retention'), group: 'crm', permKey: 'crm.retention', href: '/crm?tab=retention', icon: 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z' },
-    { key: 'crm-emails', label: tr('Emails'), group: 'crm', permKey: 'crm.emails', href: '/crm?tab=emails', icon: 'M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z' },
-    { key: 'crm-affiliates', label: tr('Affiliates'), group: 'crm', permKey: 'crm.affiliates', href: '/crm?tab=affiliates', icon: 'M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1' },
-    { key: 'crm-reports', label: tr('CRM Reports'), group: 'crm', permKey: 'crm.reports', href: '/crm?tab=reports', icon: 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z' },
-    // Dealing desk — only reachable on tenants whose execution_mode is
-    // B_BOOK_DEALER. Non-eligible brokers get a 403 from the server; the link
-    // stays visible so admins know the surface exists and can toggle it.
-    { key: 'dealer', label: tr('Dealing Desk'), group: 'dealing', href: '/dealer', icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z' },
+    // CRM — same page, same sidebar. Clicking one of these keeps the admin
+    // sidebar on screen and swaps the content area for <CrmWorkspace>, so
+    // nobody loses the back-office menu by jumping to a Lead.
+    { key: 'crm-dashboard', label: tr('CRM Dashboard'), group: 'crm', permKey: 'crm.dashboard', icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6' },
+    { key: 'crm-pipeline', label: tr('Pipeline'), group: 'crm', permKey: 'crm.pipeline', icon: 'M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7' },
+    { key: 'crm-leads', label: tr('Leads'), group: 'crm', permKey: 'crm.leads', icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z' },
+    { key: 'crm-tasks', label: tr('Tasks'), group: 'crm', permKey: 'crm.tasks', icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4' },
+    { key: 'crm-retention', label: tr('Retention'), group: 'crm', permKey: 'crm.retention', icon: 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z' },
+    { key: 'crm-emails', label: tr('Emails'), group: 'crm', permKey: 'crm.emails', icon: 'M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z' },
+    { key: 'crm-affiliates', label: tr('Affiliates'), group: 'crm', permKey: 'crm.affiliates', icon: 'M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1' },
+    { key: 'crm-reports', label: tr('CRM Reports'), group: 'crm', permKey: 'crm.reports', icon: 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z' },
+    // Dealing desk entry retired 30 Dec 2026 — the Retention tab is now the
+    // single dealing-desk surface (same /api/v1/dealer/* endpoints, same
+    // operations, one menu). The `/dealer` route still exists and redirects
+    // to `/admin?tab=crm-retention` for any lingering bookmark.
   ];
   // Legacy name for the back-office-only list still used by tabDescriptions.
-  const TABS = NAV_ITEMS.filter((n) => n.group === 'backoffice') as { key: TabKey; label: string; icon: string }[];
+  const TABS = NAV_ITEMS.filter((n) => n.group === 'backoffice') as { key: BackofficeTabKey; label: string; icon: string }[];
 
-  const tabDescriptions: Record<TabKey, string> = {
+  const tabDescriptions: Record<BackofficeTabKey, string> = {
     dashboard: tr('Overview of your brokerage performance'),
     clients: tr('Manage your registered traders'),
     instruments: tr('Configure available trading instruments'),
@@ -423,10 +454,6 @@ export default function AdminPage() {
     permissions: tr('Choose the pages each team member can open'),
   };
   const visibleTabs = TABS.filter((t) => canOpen(t.key));
-  // Open the first page this account may see (e.g. a seller without Dashboard).
-  if (me && visibleTabs.length > 0 && !visibleTabs.some((t) => t.key === tab)) {
-    queueMicrotask(() => setTab(visibleTabs[0].key));
-  }
   // 30 Dec 2026 — one sidebar for Back Office + CRM + Dealing Desk.
   // CRM items use permKey (crm.*); admins see them all, staff see only what
   // the admin granted. The dealing desk is always listed; the server returns
@@ -439,11 +466,26 @@ export default function AdminPage() {
     if (me.role === 'admin') return true;
     return me.permissions.includes(key);
   };
-  const visibleNav = NAV_ITEMS.filter((n) => n.group === 'backoffice' ? canOpen(n.key as TabKey) : canOpenPerm(n.permKey));
+  // 30 Dec 2026 — the Retention entry is the dealing-desk surface (same
+  // `/api/v1/dealer/*` endpoints). It only appears when the active brand's
+  // execution_mode is B_BOOK_DEALER; regulated brokers never see it.
+  const isDealerBrand = me?.execution_mode === 'B_BOOK_DEALER';
+  const visibleNav = NAV_ITEMS.filter((n) => {
+    if (n.key === 'crm-retention' && !isDealerBrand) return false;
+    return n.group === 'backoffice' ? canOpen(n.key as BackofficeTabKey) : canOpenPerm(n.permKey);
+  });
+  // Open the first page this account may see — back-office, CRM or dealing
+  // desk — once we know what the account is allowed to open. Without this,
+  // a seller who only has CRM grants would land on Dashboard (hidden) and
+  // see an empty right column.
+  if (me && visibleNav.length > 0 && !visibleNav.some((n) => n.key === tab)) {
+    queueMicrotask(() => setTab(visibleNav[0].key as TabKey));
+  }
   const navGroups: { key: 'backoffice' | 'crm' | 'dealing'; title: string }[] = [
     { key: 'backoffice', title: tr('Back Office') },
     { key: 'crm', title: tr('CRM') },
-    { key: 'dealing', title: tr('Dealing Desk') },
+    // 30 Dec 2026 — Dealing Desk group dropped; Retention is the single
+    // dealing-desk surface now.
   ];
 
   return (
@@ -468,8 +510,10 @@ export default function AdminPage() {
               <div key={g.key} className="space-y-1">
                 <div className="px-3 pb-1 text-[9px] font-semibold uppercase tracking-[0.22em] sidebar-muted">{g.title}</div>
                 {items.map((n) => {
+                  // `n.href` is only set on dealing-desk (cross-nav) today; CRM
+                  // items live on the same page and highlight on tab match.
                   const common = `w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-[13px] font-medium transition-all ${
-                    n.group === 'backoffice' && tab === n.key ? 'sidebar-active' : 'sidebar-muted sidebar-hover'
+                    !n.href && tab === n.key ? 'sidebar-active' : 'sidebar-muted sidebar-hover'
                   }`;
                   const icon = (
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -510,19 +554,18 @@ export default function AdminPage() {
 
       {/* Main content */}
       <main className="flex-1 overflow-y-auto">
-        <div className="p-8 max-w-6xl">
-          {me && visibleTabs.length === 0 && (
+        <div className={`p-8 max-w-6xl ${typeof tab === 'string' && tab.startsWith('crm-') ? 'hidden' : ''}`}>
+          {me && visibleNav.length === 0 && (
             <div className="bg-card rounded-xl border border-border p-6 text-sm">
-              <div className="font-semibold">{tr('No back-office page for this account')}</div>
-              <div className="text-muted-foreground mt-1">{tr('Your pages are in the CRM. Ask your admin if you need more access.')}</div>
-              <a href="/crm" className="inline-block mt-4 px-4 py-2 rounded-lg bg-primary text-primary-foreground font-semibold">{tr('Open the CRM')}</a>
+              <div className="font-semibold">{tr('No page for this account')}</div>
+              <div className="text-muted-foreground mt-1">{tr('Ask your admin for access.')}</div>
             </div>
           )}
           {/* Header */}
           {visibleTabs.some((t) => t.key === tab) && <>
           <div className="mb-8">
             <h1 className="font-serif text-3xl tracking-tight text-foreground">{TABS.find(t => t.key === tab)?.label}</h1>
-            <p className="text-sm text-muted-foreground mt-1">{tabDescriptions[tab]}</p>
+            <p className="text-sm text-muted-foreground mt-1">{tabDescriptions[tab as BackofficeTabKey]}</p>
           </div>
 
           {/* ════════════════════════════════════════════ DASHBOARD ════════════════════════════════════════════ */}
@@ -1013,6 +1056,24 @@ export default function AdminPage() {
           )}
           </>}
         </div>
+        {/* 30 Dec 2026 — unified console: CRM screens render in-place next
+            to the Back Office content. The admin sidebar stays visible on
+            the left, the content area becomes the CrmWorkspace. One page,
+            one URL (?tab=crm-…), one menu. Rendered outside the padded
+            back-office wrapper so the CRM uses its own paddings and width. */}
+        {isLoggedIn && token && typeof tab === 'string' && tab.startsWith('crm-') && (
+          <CrmWorkspace
+            token={token}
+            tenantId={tenantId}
+            admin={{ email }}
+            tab={tab.slice('crm-'.length) as CrmTabKey}
+            setTab={(t) => setTab(`crm-${t}` as TabKey)}
+            lang={uiLang as Lang}
+            T={crmT}
+            setMobileMenu={setMobileMenu}
+            onBrandSwitch={handleBrandSwitch}
+          />
+        )}
       </main>
     </div>
   );

@@ -1,6 +1,15 @@
 'use client';
 import { useRef } from 'react';
 import { fmtTime, avatarColor } from './helpers';
+import { ProgramsPanel } from './retention/ProgramsPanel';
+import { InterventionsPanel } from './retention/InterventionsPanel';
+import { SettingsPanel } from './retention/SettingsPanel';
+
+// 30 Dec 2026 — Retention is now the single dealing-desk surface. The
+// standalone /dealer page was a duplicate (same endpoints, overlapping
+// tabs); its three non-overlapping features — Programs, Audit, Settings —
+// landed here as extra sub-tabs. The dealer sidebar entry is gone.
+export type RetentionSubTab = 'single' | 'bulk' | 'programs' | 'interventions' | 'settings';
 
 export interface RetentionTabProps {
   token: string;
@@ -50,8 +59,8 @@ export interface RetentionTabProps {
   bulkLoading: boolean;
   bulkResult: any;
   // Tabs
-  retentionTab: 'single' | 'bulk';
-  setRetentionTab: (s: 'single' | 'bulk') => void;
+  retentionTab: RetentionSubTab;
+  setRetentionTab: (s: RetentionSubTab) => void;
   // Filter
   filterClientId: string | null;
   setFilterClientId: (s: string | null) => void;
@@ -105,18 +114,33 @@ export function RetentionTab(props: RetentionTabProps) {
 
   return (
     <div className="space-y-6">
-      {/* Sub-tabs */}
-      <div className="flex items-center gap-1 bg-secondary/10 rounded-xl p-1 w-fit">
-        {[
-          { key: 'bulk' as const, label: 'Bulk Trade', icon: '📊' },
-          { key: 'single' as const, label: 'Single Trade', icon: '🎯' },
-        ].map(t => (
+      {/* Sub-tabs — 30 Dec 2026: Programs / Interventions / Settings moved
+          here from the old /dealer page, so Retention is the one place for
+          the whole dealing-desk workflow. */}
+      <div className="flex items-center gap-1 bg-secondary/10 rounded-xl p-1 w-fit flex-wrap">
+        {([
+          { key: 'bulk', label: 'Bulk Trade', icon: '📊' },
+          { key: 'single', label: 'Single Trade', icon: '🎯' },
+          { key: 'programs', label: 'Programs', icon: '🤖' },
+          { key: 'interventions', label: 'Audit', icon: '📜' },
+          { key: 'settings', label: 'Settings', icon: '⚙️' },
+        ] as { key: RetentionSubTab; label: string; icon: string }[]).map((t) => (
           <button key={t.key} onClick={() => setRetentionTab(t.key)}
             className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold transition-all ${retentionTab === t.key ? 'bg-primary text-white shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}>
             <span>{t.icon}</span> {t.label}
           </button>
         ))}
       </div>
+
+      {retentionTab === 'programs' && (
+        <ProgramsPanel token={props.token} tenantId={props.tenantId} activeClients={dealerClients.filter((c: any) => c.status === 'ACTIVE')} />
+      )}
+      {retentionTab === 'interventions' && (
+        <InterventionsPanel token={props.token} tenantId={props.tenantId} />
+      )}
+      {retentionTab === 'settings' && (
+        <SettingsPanel token={props.token} tenantId={props.tenantId} />
+      )}
 
       {/* ═══ BULK TRADE ═══ */}
       {retentionTab === 'bulk' && (

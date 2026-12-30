@@ -21,9 +21,19 @@ const ALL_NAV_ITEMS = [
   { key: 'reports', labelKey: 'nav.reports', icon: 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z', roles: ['admin'] },
 ];
 
-/** The CRM pages an account may open, in menu order. */
-export function crmPagesFor(role: string, permissions: string[] | null) {
+/**
+ * The CRM pages an account may open, in menu order.
+ *
+ * 30 Dec 2026 — `retention` is the dealing-desk surface (single/bulk trades,
+ * programs, audit, settings — all on `/api/v1/dealer/*` which the server
+ * gates with `requireDealerMode`). It only shows when the active brand's
+ * `execution_mode` is B_BOOK_DEALER; regulated (A_BOOK) or plain B_BOOK
+ * brands never see it, since the server would refuse every click.
+ */
+export function crmPagesFor(role: string, permissions: string[] | null, executionMode?: string) {
+  const isDealer = executionMode === 'B_BOOK_DEALER';
   return ALL_NAV_ITEMS.filter((n) => {
+    if (n.key === 'retention' && !isDealer) return false;
     if (role === 'admin') return true;
     // 21 Dec 2026: the retention desk follows crm.retention like any other page.
     return !!permissions?.includes(`crm.${n.key}`);

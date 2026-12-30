@@ -145,6 +145,50 @@ export async function recordBonus(tx: TxClient, args: BonusArgs): Promise<void> 
   });
 }
 
+interface AdjustmentArgs {
+  tenantId: string;
+  accountId: string;
+  /**
+   * Signed amount in cents. Positive = credit the client (money moves from
+   * the broker operating pool into the client's trust pool). Negative =
+   * debit (chargeback, correction of an over-credited bonus, write-off).
+   * Zero is rejected — use a fresh row for a real movement or skip entirely.
+   */
+  amountCents: bigint;
+  reference: string;
+  description?: string;
+}
+
+/**
+ * Manual admin adjustment — correction of a prior entry, chargeback, or
+ * one-off operational write-off. Crosses the segregation boundary like a
+ * bonus does, but signed so both directions are supported.
+ *
+ *   +amount CLIENT_TRUST,  -amount BROKER_OPERATING   (credit)
+ *   -amount CLIENT_TRUST,  +amount BROKER_OPERATING   (debit)
+ *
+ * Two rows, sum zero (conservation), and `account.balance` moves in step
+ * with CLIENT_TRUST so the drift check stays at 0.
+ */
+export async function recordAdjustment(tx: TxClient, args: AdjustmentArgs): Promise<void> {
+  if (args.amountCents === 0n) {
+    throw new Error('recordAdjustment: amount_cents must be non-zero');
+  }
+  const baseFields = {
+    tenant_id: args.tenantId,
+    account_id: args.accountId,
+    kind: 'ADJUSTMENT',
+    reference: args.reference,
+    description: args.description ?? '',
+  };
+  await tx.clientFundsLedger.createMany({
+    data: [
+      { ...baseFields, pool: CLIENT_TRUST,     amount_cents: args.amountCents },
+      { ...baseFields, pool: BROKER_OPERATING, amount_cents: -args.amountCents },
+    ],
+  });
+}
+
 export interface PoolBalances {
   client_trust_cents: bigint;
   broker_operating_cents: bigint;

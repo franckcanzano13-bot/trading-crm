@@ -2,7 +2,7 @@
 import { tr } from '@/lib/tr';
 import { useState } from 'react';
 import { crmApi } from '@/lib/api';
-import { fmtDate, PlusIcon } from './helpers';
+import { fmtDate } from './helpers';
 
 export function EmailsTab({
   emailTemplates, setEmailTemplates, brokerConfig, setBrokerConfig,
@@ -22,22 +22,29 @@ export function EmailsTab({
   const VARS = ['{{first_name}}', '{{last_name}}', '{{full_name}}', '{{email}}', '{{phone}}', '{{company_name}}', '{{website}}', '{{support_email}}'];
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h3 className="text-sm font-bold">{tr('Email Templates')}</h3>
+      <div className="border-t-[2px] border-orange-600 pt-5 flex items-start justify-between">
+        <div>
+          <div className="text-[10px] uppercase tracking-[0.18em] text-orange-600 mb-1.5">CRM · {tr('Emails')}</div>
+          <h3 className="font-serif text-3xl tracking-tight">{tr('Email Templates')}</h3>
+        </div>
         <div className="flex gap-2">
           <button onClick={async () => { await crmApi.seedEmailTemplates(token, tenantId); const r = await crmApi.getEmailTemplates(token, tenantId); setEmailTemplates(r || []); }}
-            className="text-[10px] px-3 py-2 rounded-xl bg-secondary/20 text-muted-foreground hover:text-foreground font-semibold">{tr('Load Defaults')}</button>
+            className="px-4 py-2.5 rounded-full border border-border text-[11px] uppercase tracking-[0.14em] text-muted-foreground hover:bg-muted/50 transition-colors">{tr('Load Defaults')}</button>
           <button onClick={() => onShowTemplateEditor(null)}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-orange-600 text-white text-xs font-semibold shadow-lg shadow-orange-500/20">
-            <PlusIcon /> {tr('New Template')}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-stone-950 dark:bg-white text-stone-50 dark:text-stone-950 text-[11px] uppercase tracking-[0.14em] font-medium transition-all hover:opacity-90">
+            {tr('New Template')} <span className="text-orange-500">→</span>
           </button>
         </div>
       </div>
 
       {/* Broker Config Card — admins, or the Broker configuration page (crm.config) */}
       {canEditConfig && brokerConfig && (
-        <div className="bg-card border border-border rounded-2xl p-5">
-          <h4 className="text-xs font-bold mb-3">{tr('Broker Branding & SMTP')}</h4>
+        <div className="relative bg-card border border-border rounded-xl p-5 pt-6 overflow-hidden">
+          <div className="absolute top-0 left-0 h-[2px] w-full bg-orange-600/70" />
+          <div className="mb-4">
+            <div className="text-[10px] uppercase tracking-[0.18em] text-orange-600 mb-1">{tr('Broker')}</div>
+            <h4 className="font-serif text-xl tracking-tight">{tr('Broker Branding & SMTP')}</h4>
+          </div>
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
             {[
               { key: 'company_name', label: tr('Company Name') }, { key: 'logo_url', label: tr('Logo URL') }, { key: 'website', label: tr('Website') },
@@ -69,7 +76,8 @@ export function EmailsTab({
 
           {/* Deposit page customisation — payment methods + default currency */}
           <div className="mt-5 pt-5 border-t border-border">
-            <h5 className="text-[11px] font-bold uppercase tracking-[0.18em] mb-3">{tr('Trader deposit page')}</h5>
+            <div className="text-[10px] uppercase tracking-[0.18em] text-orange-600 mb-1">{tr('Section')}</div>
+            <h5 className="font-serif text-base tracking-tight mb-3">{tr('Trader deposit page')}</h5>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 text-xs">
               <div>
                 <label className="text-[10px] text-muted-foreground mb-2 block">{tr('Payment methods shown')}</label>
@@ -161,8 +169,8 @@ export function EmailsTab({
                 setConfigMsg((e as Error).message || tr('Save failed'));
               }
             }}
-              className="text-[10px] px-4 py-1.5 rounded-lg bg-primary/15 text-primary font-semibold hover:bg-primary/25">{tr('Save Config')}</button>
-            {configMsg && <span role="status" className="text-[10px] text-muted-foreground">{configMsg}</span>}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-stone-950 dark:bg-white text-stone-50 dark:text-stone-950 text-[10px] uppercase tracking-[0.14em] font-medium transition-all hover:opacity-90">{tr('Save Config')} <span className="text-orange-500">→</span></button>
+            {configMsg && <span role="status" className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">{configMsg}</span>}
           </div>
         </div>
       )}
@@ -170,17 +178,18 @@ export function EmailsTab({
       {/* Templates grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {emailTemplates.map(t => (
-          <div key={t.id} className="bg-card border border-border rounded-2xl overflow-hidden hover:border-primary/20 transition-colors">
-            <div className="px-5 py-3 border-b border-border/50 flex items-center justify-between">
+          <div key={t.id} className="relative bg-card border border-border rounded-xl overflow-hidden hover:border-foreground/20 transition-colors">
+            <div className="absolute top-0 left-0 h-[2px] w-full bg-orange-600/70" />
+            <div className="px-5 pt-5 pb-3 border-b border-border/50 flex items-center justify-between">
               <div>
-                <div className="text-xs font-bold">{t.name}</div>
-                <div className="text-[10px] text-muted-foreground">{t.category} · {fmtDate(t.created_at)}</div>
+                <div className="font-serif text-lg tracking-tight">{t.name}</div>
+                <div className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground mt-0.5">{t.category} · {fmtDate(t.created_at)}</div>
               </div>
-              <div className="flex gap-1">
+              <div className="flex gap-1.5">
                 <button onClick={() => onShowTemplateEditor(t)}
-                  className="text-[10px] px-2.5 py-1 rounded-lg bg-primary/10 text-primary hover:bg-primary/20 font-semibold">{tr('Edit')}</button>
+                  className="px-3 py-1.5 rounded-full border border-border text-[10px] uppercase tracking-[0.14em] text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors">{tr('Edit')}</button>
                 <button onClick={async () => { await crmApi.deleteEmailTemplate(token, tenantId, t.id); setEmailTemplates(emailTemplates.filter(x => x.id !== t.id)); }}
-                  className="text-[10px] px-2.5 py-1 rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500/20 font-semibold">{tr('Delete')}</button>
+                  className="px-3 py-1.5 rounded-full border border-rose-600/30 text-[10px] uppercase tracking-[0.14em] text-rose-700 dark:text-rose-300 hover:bg-rose-500/5 transition-colors">{tr('Delete')}</button>
               </div>
             </div>
             <div className="px-5 py-3">
@@ -195,10 +204,10 @@ export function EmailsTab({
       </div>
 
       {/* Available variables reference */}
-      <div className="bg-secondary/5 rounded-xl p-4 text-[10px]">
-        <div className="font-semibold mb-2">{tr('Available Variables')}</div>
+      <div className="border border-border rounded-xl p-4 text-[10px]">
+        <div className="text-[10px] uppercase tracking-[0.18em] text-orange-600 mb-2">{tr('Available Variables')}</div>
         <div className="flex flex-wrap gap-1.5">
-          {VARS.map(v => <code key={v} className="px-2 py-0.5 rounded bg-primary/10 text-primary font-mono">{v}</code>)}
+          {VARS.map(v => <code key={v} className="px-2 py-1 rounded border border-border text-foreground/80 font-mono">{v}</code>)}
         </div>
       </div>
     </div>

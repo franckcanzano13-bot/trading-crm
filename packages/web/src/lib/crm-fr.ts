@@ -296,4 +296,16 @@ export const CRM_FR: Record<string, string> = {
   // translated above (85/86) with the project's historic "Prospects"
   // phrasing; we keep that and don't duplicate here.
   'Team': 'Équipe',
+
+  // Design refresh pass 3 (30/12/2026). Editorial micro-labels + section
+  // crumbs used across the CRM modals, Affiliates grid, Emails/Templates
+  // editor, Tasks, Pipeline columns, Reports blocks. Strings already
+  // translated earlier in this file (New, Earned, Paid, Insert:,
+  // Available Variables, Partner, pending, Due, Overdue, Breakdown,
+  // Trend, Plan, Live, Online, trades, etc.) are deliberately skipped —
+  // the typecheck fails on duplicate keys (same mistake we fixed in pass 1).
+  'Partners': 'Partenaires',
+  'Template': 'Modèle',
+  'Broker': 'Broker',
+  'Section': 'Section',
 };

@@ -357,20 +357,23 @@ export default function SuperAdminPage() {
             <div className="space-y-5">
               {/* Summary cards */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="bg-card rounded-xl border border-border p-4">
-                  <div className="text-xs text-muted-foreground font-medium">{tr('Total Brokers')}</div>
-                  <div className="text-xl font-bold price-value mt-1">{tenants.length}</div>
-                  <div className="text-[10px] text-muted-foreground mt-0.5">{tr('{n} active', { n: activeBrokers.length })}</div>
+                <div className="relative bg-card rounded-xl border border-border p-5 pt-6 overflow-hidden">
+                  <div className="absolute top-0 left-0 h-[2px] w-full bg-orange-600/80" />
+                  <div className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">{tr('Total Brokers')}</div>
+                  <div className="font-serif text-3xl tracking-tight tabular-nums mt-2 price-value">{tenants.length}</div>
+                  <div className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground mt-1">{tr('{n} active', { n: activeBrokers.length })}</div>
                 </div>
-                <div className="bg-card rounded-xl border border-border p-4">
-                  <div className="text-xs text-muted-foreground font-medium">{tr('Total Users')}</div>
-                  <div className="text-xl font-bold price-value mt-1">{totalUsers.toLocaleString()}</div>
-                  <div className="text-[10px] text-muted-foreground mt-0.5">{tr('across all brokers')}</div>
+                <div className="relative bg-card rounded-xl border border-border p-5 pt-6 overflow-hidden">
+                  <div className="absolute top-0 left-0 h-[2px] w-full bg-orange-600/80" />
+                  <div className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">{tr('Total Users')}</div>
+                  <div className="font-serif text-3xl tracking-tight tabular-nums mt-2 price-value">{totalUsers.toLocaleString()}</div>
+                  <div className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground mt-1">{tr('across all brokers')}</div>
                 </div>
-                <div className="bg-card rounded-xl border border-border p-4">
-                  <div className="text-xs text-muted-foreground font-medium">{tr('Total Balance')}</div>
-                  <div className="text-xl font-bold price-value mt-1">${(totalBalance / 100).toLocaleString(undefined, { minimumFractionDigits: 2 })}</div>
-                  <div className="text-[10px] text-muted-foreground mt-0.5">{tr('platform-wide')}</div>
+                <div className="relative bg-card rounded-xl border border-border p-5 pt-6 overflow-hidden">
+                  <div className="absolute top-0 left-0 h-[2px] w-full bg-emerald-600/80" />
+                  <div className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">{tr('Total Balance')}</div>
+                  <div className="font-serif text-3xl tracking-tight tabular-nums mt-2 price-value">${(totalBalance / 100).toLocaleString(undefined, { minimumFractionDigits: 2 })}</div>
+                  <div className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground mt-1">{tr('platform-wide')}</div>
                 </div>
               </div>
 
@@ -562,56 +565,32 @@ export default function SuperAdminPage() {
             <div className="space-y-6">
               {/* Top stats row */}
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <div className="bg-card rounded-xl border border-border p-5">
-                  <div className="flex items-center gap-3 mb-3">
-                    <div className="w-10 h-10 rounded-xl bg-orange-500/10 flex items-center justify-center">
-                      <svg className="w-5 h-5 text-orange-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5" />
-                      </svg>
-                    </div>
-                  </div>
-                  <div className="text-2xl font-bold price-value">{monitoring.total_tenants}</div>
-                  <div className="text-xs text-muted-foreground mt-1">{tr('Total Brokers')}</div>
+                <div className="relative bg-card rounded-xl border border-border p-5 pt-6 overflow-hidden">
+                  <div className="absolute top-0 left-0 h-[2px] w-full bg-orange-600/80" />
+                  <div className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">{tr('Total Brokers')}</div>
+                  <div className="font-serif text-3xl tracking-tight tabular-nums mt-2 price-value">{monitoring.total_tenants}</div>
                 </div>
 
-                <div className="bg-card rounded-xl border border-border p-5">
-                  <div className="flex items-center gap-3 mb-3">
-                    <div className="w-10 h-10 rounded-xl bg-amber-500/10 flex items-center justify-center">
-                      <svg className="w-5 h-5 text-amber-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
-                      </svg>
-                    </div>
-                  </div>
-                  <div className="text-2xl font-bold price-value">{totalUsers.toLocaleString()}</div>
-                  <div className="text-xs text-muted-foreground mt-1">{tr('Total Users')}</div>
+                <div className="relative bg-card rounded-xl border border-border p-5 pt-6 overflow-hidden">
+                  <div className="absolute top-0 left-0 h-[2px] w-full bg-amber-600/80" />
+                  <div className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">{tr('Total Users')}</div>
+                  <div className="font-serif text-3xl tracking-tight tabular-nums mt-2 price-value">{totalUsers.toLocaleString()}</div>
                 </div>
 
-                <div className="bg-card rounded-xl border border-border p-5">
-                  <div className="flex items-center gap-3 mb-3">
-                    <div className="w-10 h-10 rounded-xl bg-green-500/10 flex items-center justify-center">
-                      <svg className="w-5 h-5 text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                      </svg>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <div className="w-1.5 h-1.5 rounded-full bg-green-500 pulse-live" />
-                      <span className="text-[10px] text-green-500 font-medium">{tr('ONLINE')}</span>
-                    </div>
+                <div className="relative bg-card rounded-xl border border-border p-5 pt-6 overflow-hidden">
+                  <div className="absolute top-0 left-0 h-[2px] w-full bg-emerald-600/80" />
+                  <div className="flex items-center gap-2 mb-1">
+                    <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 pulse-live" />
+                    <span className="text-[10px] uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-400">{tr('Online')}</span>
                   </div>
-                  <div className="text-2xl font-bold price-value">{formatUptime(monitoring.uptime)}</div>
-                  <div className="text-xs text-muted-foreground mt-1">{tr('Server Uptime')}</div>
+                  <div className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">{tr('Server Uptime')}</div>
+                  <div className="font-serif text-3xl tracking-tight tabular-nums mt-2 price-value">{formatUptime(monitoring.uptime)}</div>
                 </div>
 
-                <div className="bg-card rounded-xl border border-border p-5">
-                  <div className="flex items-center gap-3 mb-3">
-                    <div className="w-10 h-10 rounded-xl bg-cyan-500/10 flex items-center justify-center">
-                      <svg className="w-5 h-5 text-cyan-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                      </svg>
-                    </div>
-                  </div>
-                  <div className="text-2xl font-bold price-value">{formatUptime(monitoring.uptime)}</div>
-                  <div className="text-xs text-muted-foreground mt-1">{tr('Since Last Restart')}</div>
+                <div className="relative bg-card rounded-xl border border-border p-5 pt-6 overflow-hidden">
+                  <div className="absolute top-0 left-0 h-[2px] w-full bg-sky-600/80" />
+                  <div className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">{tr('Since Last Restart')}</div>
+                  <div className="font-serif text-3xl tracking-tight tabular-nums mt-2 price-value">{formatUptime(monitoring.uptime)}</div>
                 </div>
               </div>
 
@@ -669,8 +648,10 @@ export default function SuperAdminPage() {
               {/* System info + Active brokers */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 {/* System info */}
-                <div className="bg-card rounded-xl border border-border p-5">
-                  <h3 className="text-sm font-semibold text-foreground mb-4">{tr('System Information')}</h3>
+                <div className="relative bg-card rounded-xl border border-border p-5 pt-6 overflow-hidden">
+                  <div className="absolute top-0 left-0 h-[2px] w-full bg-orange-600/70" />
+                  <div className="text-[10px] uppercase tracking-[0.18em] text-orange-600 mb-0.5">{tr('System')}</div>
+                  <h3 className="font-serif text-xl tracking-tight mb-4">{tr('System Information')}</h3>
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
                       <span className="text-xs text-muted-foreground">{tr('Node.js Version')}</span>
@@ -700,8 +681,10 @@ export default function SuperAdminPage() {
                 </div>
 
                 {/* Active brokers list */}
-                <div className="bg-card rounded-xl border border-border p-5">
-                  <h3 className="text-sm font-semibold text-foreground mb-4">{tr('Active Brokers ({n})', { n: activeBrokers.length })}</h3>
+                <div className="relative bg-card rounded-xl border border-border p-5 pt-6 overflow-hidden">
+                  <div className="absolute top-0 left-0 h-[2px] w-full bg-emerald-600/70" />
+                  <div className="text-[10px] uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-400 mb-0.5">{tr('Live')}</div>
+                  <h3 className="font-serif text-xl tracking-tight mb-4">{tr('Active Brokers ({n})', { n: activeBrokers.length })}</h3>
                   {activeBrokers.length > 0 ? (
                     <div className="space-y-2.5 max-h-[280px] overflow-y-auto">
                       {activeBrokers.map((t: any) => (
@@ -835,8 +818,10 @@ export default function SuperAdminPage() {
             <div className="space-y-6 max-w-2xl">
               <SuperAdminTwoFactor token={token} />
               {/* Platform config */}
-              <div className="bg-card rounded-xl border border-border p-6">
-                <h3 className="text-sm font-semibold text-foreground mb-5">{tr('Platform Configuration')}</h3>
+              <div className="relative bg-card rounded-xl border border-border p-6 pt-7 overflow-hidden">
+                <div className="absolute top-0 left-0 h-[2px] w-full bg-orange-600/70" />
+                <div className="text-[10px] uppercase tracking-[0.18em] text-orange-600 mb-0.5">{tr('Settings')}</div>
+                <h3 className="font-serif text-xl tracking-tight mb-5">{tr('Platform Configuration')}</h3>
                 <div className="space-y-4">
                   <div>
                     <label className="text-xs text-muted-foreground font-medium block mb-1.5">{tr('Platform Name')}</label>
@@ -873,8 +858,10 @@ export default function SuperAdminPage() {
               </div>
 
               {/* Runtime config display */}
-              <div className="bg-card rounded-xl border border-border p-6">
-                <h3 className="text-sm font-semibold text-foreground mb-5">{tr('Runtime Configuration')}</h3>
+              <div className="relative bg-card rounded-xl border border-border p-6 pt-7 overflow-hidden">
+                <div className="absolute top-0 left-0 h-[2px] w-full bg-orange-600/70" />
+                <div className="text-[10px] uppercase tracking-[0.18em] text-orange-600 mb-0.5">{tr('Runtime')}</div>
+                <h3 className="font-serif text-xl tracking-tight mb-5">{tr('Runtime Configuration')}</h3>
                 <div className="space-y-2.5">
                   {[
                     { label: 'Database', value: 'PostgreSQL 16 (multi-tenant)', color: 'text-orange-400' },
@@ -895,26 +882,16 @@ export default function SuperAdminPage() {
               </div>
 
               {/* Platform stats */}
-              <div className="bg-card rounded-xl border border-border p-6">
-                <h3 className="text-sm font-semibold text-foreground mb-5">{tr('Platform Overview')}</h3>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  <div className="text-center p-3 rounded-lg bg-secondary/20">
-                    <div className="text-lg font-bold price-value">{tenants.length}</div>
-                    <div className="text-[10px] text-muted-foreground mt-0.5">{tr('Brokers')}</div>
-                  </div>
-                  <div className="text-center p-3 rounded-lg bg-secondary/20">
-                    <div className="text-lg font-bold price-value">{activeBrokers.length}</div>
-                    <div className="text-[10px] text-muted-foreground mt-0.5">{tr('Active')}</div>
-                  </div>
-                  <div className="text-center p-3 rounded-lg bg-secondary/20">
-                    <div className="text-lg font-bold price-value">{totalUsers.toLocaleString()}</div>
-                    <div className="text-[10px] text-muted-foreground mt-0.5">{tr('Users')}</div>
-                  </div>
-                  <div className="text-center p-3 rounded-lg bg-secondary/20">
-                    <div className="text-lg font-bold price-value">{monitoring ? formatUptime(monitoring.uptime) : '--'}</div>
-                    <div className="text-[10px] text-muted-foreground mt-0.5">{tr('Uptime')}</div>
-                  </div>
-                </div>
+              <div className="relative bg-card rounded-xl border border-border p-6 pt-7 overflow-hidden">
+                <div className="absolute top-0 left-0 h-[2px] w-full bg-orange-600/70" />
+                <div className="text-[10px] uppercase tracking-[0.18em] text-orange-600 mb-1">{tr('Overview')}</div>
+                <h3 className="font-serif text-xl tracking-tight mb-5">{tr('Platform Overview')}</h3>
+                <dl className="grid grid-cols-2 md:grid-cols-4 gap-6">
+                  <div><dd className="font-serif text-3xl tracking-tight tabular-nums price-value">{tenants.length}</dd><dt className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground mt-1">{tr('Brokers')}</dt></div>
+                  <div><dd className="font-serif text-3xl tracking-tight tabular-nums price-value">{activeBrokers.length}</dd><dt className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground mt-1">{tr('Active')}</dt></div>
+                  <div><dd className="font-serif text-3xl tracking-tight tabular-nums price-value">{totalUsers.toLocaleString()}</dd><dt className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground mt-1">{tr('Users')}</dt></div>
+                  <div><dd className="font-serif text-3xl tracking-tight tabular-nums price-value">{monitoring ? formatUptime(monitoring.uptime) : '--'}</dd><dt className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground mt-1">{tr('Uptime')}</dt></div>
+                </dl>
               </div>
             </div>
           )}
@@ -923,28 +900,33 @@ export default function SuperAdminPage() {
             <div className="space-y-6">
               {/* Summary cards */}
               <div className="grid grid-cols-4 gap-4">
-                <div className="bg-card border border-border rounded-xl p-4">
-                  <div className="text-[10px] text-muted-foreground uppercase tracking-wider">{tr('Total Revenue')}</div>
-                  <div className="text-2xl font-bold mt-1">${(analytics.reduce((s, a) => s + (a.plan_price_cents || 0), 0) / 100).toLocaleString()}<span className="text-sm text-muted-foreground">{tr('/mo')}</span></div>
+                <div className="relative bg-card border border-border rounded-xl p-5 pt-6 overflow-hidden">
+                  <div className="absolute top-0 left-0 h-[2px] w-full bg-orange-600/80" />
+                  <div className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">{tr('Total Revenue')}</div>
+                  <div className="font-serif text-3xl tracking-tight tabular-nums mt-2">${(analytics.reduce((s, a) => s + (a.plan_price_cents || 0), 0) / 100).toLocaleString()}<span className="text-sm text-muted-foreground font-sans">{tr('/mo')}</span></div>
                 </div>
-                <div className="bg-card border border-border rounded-xl p-4">
-                  <div className="text-[10px] text-muted-foreground uppercase tracking-wider">{tr('Total Users')}</div>
-                  <div className="text-2xl font-bold mt-1">{analytics.reduce((s, a) => s + a.users, 0).toLocaleString()}</div>
+                <div className="relative bg-card border border-border rounded-xl p-5 pt-6 overflow-hidden">
+                  <div className="absolute top-0 left-0 h-[2px] w-full bg-orange-600/80" />
+                  <div className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">{tr('Total Users')}</div>
+                  <div className="font-serif text-3xl tracking-tight tabular-nums mt-2">{analytics.reduce((s, a) => s + a.users, 0).toLocaleString()}</div>
                 </div>
-                <div className="bg-card border border-border rounded-xl p-4">
-                  <div className="text-[10px] text-muted-foreground uppercase tracking-wider">{tr('Open Positions')}</div>
-                  <div className="text-2xl font-bold mt-1">{analytics.reduce((s, a) => s + a.open_positions, 0).toLocaleString()}</div>
+                <div className="relative bg-card border border-border rounded-xl p-5 pt-6 overflow-hidden">
+                  <div className="absolute top-0 left-0 h-[2px] w-full bg-amber-600/80" />
+                  <div className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">{tr('Open Positions')}</div>
+                  <div className="font-serif text-3xl tracking-tight tabular-nums mt-2">{analytics.reduce((s, a) => s + a.open_positions, 0).toLocaleString()}</div>
                 </div>
-                <div className="bg-card border border-border rounded-xl p-4">
-                  <div className="text-[10px] text-muted-foreground uppercase tracking-wider">{tr('Total Balance')}</div>
-                  <div className="text-2xl font-bold mt-1">${(analytics.reduce((s, a) => s + parseInt(a.total_balance_cents || '0'), 0) / 100).toLocaleString()}</div>
+                <div className="relative bg-card border border-border rounded-xl p-5 pt-6 overflow-hidden">
+                  <div className="absolute top-0 left-0 h-[2px] w-full bg-emerald-600/80" />
+                  <div className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">{tr('Total Balance')}</div>
+                  <div className="font-serif text-3xl tracking-tight tabular-nums mt-2">${(analytics.reduce((s, a) => s + parseInt(a.total_balance_cents || '0'), 0) / 100).toLocaleString()}</div>
                 </div>
               </div>
 
               {/* Per-broker analytics table */}
               <div className="bg-card border border-border rounded-xl overflow-hidden">
-                <div className="px-5 py-3 border-b border-border">
-                  <h3 className="text-sm font-bold">{tr('Broker Analytics')}</h3>
+                <div className="px-5 py-4 border-b border-border">
+                  <div className="text-[10px] uppercase tracking-[0.18em] text-orange-600 mb-0.5">{tr('Breakdown')}</div>
+                  <h3 className="font-serif text-xl tracking-tight">{tr('Broker Analytics')}</h3>
                 </div>
                 <table className="w-full text-[12px]">
                   <thead>
@@ -997,19 +979,24 @@ export default function SuperAdminPage() {
             <div className="space-y-6">
               {/* Plans */}
               <div className="bg-card border border-border rounded-xl overflow-hidden">
-                <div className="px-5 py-3 border-b border-border flex items-center justify-between">
-                  <h3 className="text-sm font-bold">{tr('Plans')}</h3>
+                <div className="px-5 py-4 border-b border-border flex items-center justify-between">
+                  <div>
+                    <div className="text-[10px] uppercase tracking-[0.18em] text-orange-600 mb-0.5">{tr('Billing')}</div>
+                    <h3 className="font-serif text-xl tracking-tight">{tr('Plans')}</h3>
+                  </div>
                 </div>
                 <div className="grid grid-cols-3 gap-4 p-5">
                   {plans.map((plan) => (
-                    <div key={plan.id} className="border border-border rounded-xl p-5 hover:border-primary/30 transition-colors">
-                      <div className="text-sm font-bold">{plan.name}</div>
-                      <div className="text-[10px] text-muted-foreground mt-1">{plan.description}</div>
-                      <div className="text-2xl font-bold mt-3">
+                    <div key={plan.id} className="relative border border-border rounded-xl p-5 pt-6 hover:border-foreground/30 transition-colors overflow-hidden">
+                      <div className="absolute top-0 left-0 h-[2px] w-full bg-orange-600/70" />
+                      <div className="text-[10px] uppercase tracking-[0.18em] text-orange-600">{tr('Plan')}</div>
+                      <div className="font-serif text-xl tracking-tight mt-0.5">{plan.name}</div>
+                      <div className="text-[11px] text-muted-foreground mt-1.5">{plan.description}</div>
+                      <div className="font-serif text-4xl tracking-tight tabular-nums mt-4">
                         ${(plan.price_cents / 100).toLocaleString()}
-                        <span className="text-sm text-muted-foreground font-normal">/mo</span>
+                        <span className="text-sm text-muted-foreground font-sans font-normal ml-0.5">/mo</span>
                       </div>
-                      <div className="space-y-1.5 mt-3 text-[11px] text-muted-foreground">
+                      <div className="space-y-1 mt-4 text-[10px] uppercase tracking-[0.12em] text-muted-foreground border-t border-border pt-3">
                         <div>{tr('Up to {n} users', { n: plan.max_users.toLocaleString() })}</div>
                         <div>{tr('Up to {n} instruments', { n: plan.max_instruments })}</div>
                       </div>
@@ -1020,8 +1007,9 @@ export default function SuperAdminPage() {
 
               {/* Assign plan to broker */}
               <div className="bg-card border border-border rounded-xl overflow-hidden">
-                <div className="px-5 py-3 border-b border-border">
-                  <h3 className="text-sm font-bold">{tr('Assign Plan to Broker')}</h3>
+                <div className="px-5 py-4 border-b border-border">
+                  <div className="text-[10px] uppercase tracking-[0.18em] text-orange-600 mb-0.5">{tr('Billing')}</div>
+                  <h3 className="font-serif text-xl tracking-tight">{tr('Assign Plan to Broker')}</h3>
                 </div>
                 <div className="p-5 flex gap-3 items-end">
                   <div className="flex-1">
@@ -1053,15 +1041,16 @@ export default function SuperAdminPage() {
                         refreshData();
                       } catch (err: any) { setError(err.message); }
                     }}
-                    className="px-4 py-2 bg-primary hover:bg-primary/90 text-white text-xs font-bold rounded-lg transition-colors"
-                  >{tr('Assign')}</button>
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-stone-950 dark:bg-white text-stone-50 dark:text-stone-950 text-[11px] uppercase tracking-[0.14em] font-medium transition-all hover:opacity-90"
+                  >{tr('Assign')} <span className="text-orange-500">→</span></button>
                 </div>
               </div>
 
               {/* Invoices */}
               <div className="bg-card border border-border rounded-xl overflow-hidden">
-                <div className="px-5 py-3 border-b border-border">
-                  <h3 className="text-sm font-bold">{tr('Invoices')}</h3>
+                <div className="px-5 py-4 border-b border-border">
+                  <div className="text-[10px] uppercase tracking-[0.18em] text-orange-600 mb-0.5">{tr('Billing')}</div>
+                  <h3 className="font-serif text-xl tracking-tight">{tr('Invoices')}</h3>
                 </div>
                 <table className="w-full text-[12px]">
                   <thead>
@@ -1096,7 +1085,7 @@ export default function SuperAdminPage() {
                                   refreshData();
                                   setSuccess(tr('Invoice marked as paid')); setTimeout(() => setSuccess(''), 3000);
                                 } catch (err: any) { setError(err.message); }
-                              }} className="text-[10px] px-2 py-1 bg-green-500/10 text-green-400 hover:bg-green-500/20 rounded-md font-medium">
+                              }} className="text-[10px] uppercase tracking-[0.14em] px-2.5 py-1 border border-emerald-600/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/5 rounded-full font-medium transition-colors">
                                 {tr('Mark Paid')}
                               </button>
                             )}
@@ -1116,9 +1105,12 @@ export default function SuperAdminPage() {
           {/* ─── Audit Log Tab ─── */}
           {tab === 'audit' && (
             <div className="bg-card border border-border rounded-xl overflow-hidden">
-              <div className="px-5 py-3 border-b border-border flex items-center justify-between">
-                <h3 className="text-sm font-bold">{tr('Audit Log')}</h3>
-                <span className="text-[10px] text-muted-foreground">{tr('{n} entries', { n: auditLogs.length })}</span>
+              <div className="px-5 py-4 border-b border-border flex items-center justify-between">
+                <div>
+                  <div className="text-[10px] uppercase tracking-[0.18em] text-orange-600 mb-0.5">{tr('Platform')}</div>
+                  <h3 className="font-serif text-xl tracking-tight">{tr('Audit Log')}</h3>
+                </div>
+                <span className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground tabular-nums">{tr('{n} entries', { n: auditLogs.length })}</span>
               </div>
               <table className="w-full text-[12px]">
                 <thead>

@@ -497,15 +497,20 @@ export function ClientFeed() {
 
   return (
     <div className="p-6 max-w-2xl mx-auto space-y-5">
-      {/* Page header */}
-      <div>
-        <h1 className="font-serif text-3xl tracking-tight text-foreground">
+      {/* Editorial header */}
+      <header className="border-t-[2px] border-orange-600 pt-5">
+        <div className="flex items-center gap-3 text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
+          <span>Community</span>
+          <span className="text-orange-600">·</span>
+          <span>Social feed</span>
+        </div>
+        <h1 className="mt-3 font-serif italic text-5xl leading-[1] tracking-tight text-foreground">
           Social Feed
         </h1>
-        <p className="text-sm text-muted-foreground mt-1">
+        <p className="mt-2 text-sm text-muted-foreground max-w-xl">
           Discover trade ideas and market insights from top traders
         </p>
-      </div>
+      </header>
 
       {/* Composer */}
       <PostComposer value={newPost} onChange={setNewPost} />

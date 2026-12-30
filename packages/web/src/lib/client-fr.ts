@@ -3,6 +3,15 @@
  * source text (lib/tr.ts). Texts shared with the CRM live in crm-fr.ts.
  */
 export const CLIENT_FR: Record<string, string> = {
+  // ─── Editorial section crumbs (pass 5 brand) ───
+  'Archive': 'Archive',
+  'Trading log': 'Journal de trading',
+  'Support': 'Assistance',
+  'Contact': 'Contact',
+  'Knowledge': 'Connaissance',
+  'Recovery': 'Récupération',
+  'Verification': 'Vérification',
+
   // ─── Sign-in, sign-up, password ───
   'Online trading': 'Trading en ligne',
   'Sign in to start trading': 'Connectez-vous pour commencer à trader',
@@ -367,4 +376,11 @@ export const CLIENT_FR: Record<string, string> = {
   'No live price for {1}: trading is suspended until the market data feed recovers': 'Pas de prix en direct pour {1} : le trading est suspendu jusqu\'au retour du flux de prix',
   'Maximum {1} lots per order': '{1} lots maximum par ordre',
   'Maximum {1} open positions and pending orders': '{1} positions ouvertes et ordres en attente maximum',
+
+  // Design refresh pass 4 (30/12/2026). Editorial micro-labels used on
+  // the trader shell: dashboard crumbs, deposit header, login hero.
+  'Live': 'En direct',
+  'Ledger': 'Grand livre',
+  'Register': 'Inscription',
+  'Account': 'Compte',
 };

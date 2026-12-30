@@ -49,13 +49,18 @@ export function ClientHistory() {
 
   return (
     <div className="p-8 max-w-6xl mx-auto space-y-8">
-      {/* Header */}
-      <div>
-        <h1 className="font-serif text-3xl tracking-tight text-foreground">{tr('History')}</h1>
-        <p className="text-sm text-muted-foreground mt-1">
+      {/* Editorial header */}
+      <header className="border-t-[2px] border-orange-600 pt-5">
+        <div className="flex items-center gap-3 text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
+          <span>{tr('Archive')}</span>
+          <span className="text-orange-600">·</span>
+          <span>{tr('Trading log')}</span>
+        </div>
+        <h1 className="mt-3 font-serif italic text-5xl leading-[1] tracking-tight text-foreground">{tr('History')}</h1>
+        <p className="mt-2 text-sm text-muted-foreground max-w-xl">
           {tr('Review your past trades and account transactions')}
         </p>
-      </div>
+      </header>
 
       {/* Summary Cards — colored surfaces */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">

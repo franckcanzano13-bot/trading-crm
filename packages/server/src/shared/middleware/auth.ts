@@ -123,6 +123,11 @@ export async function requireSuperAdmin(request: FastifyRequest, reply: FastifyR
     if (decoded.scope === 'totp_enroll') {
       return reply.status(403).send({ error: 'Enroll TOTP first', code: 'TOTP_ENROLLMENT_REQUIRED' });
     }
+    // Defense in depth: when SUPERADMIN_IP_ALLOWLIST is set, the first-hop
+    // IP must match or we refuse. Empty = no restriction, same as before.
+    const { superadminIpBlocked } = await import('./superadmin-ip-allowlist');
+    const blocked = superadminIpBlocked(request);
+    if (blocked) return reply.status(403).send(blocked);
     request.userData = decoded;
   } catch {
     return reply.status(401).send({ error: 'Unauthorized', code: 'AUTH_REQUIRED' });
@@ -140,6 +145,11 @@ export async function requireSuperAdminOrEnroll(request: FastifyRequest, reply: 
     if (decoded.role !== 'superadmin') {
       return reply.status(403).send({ error: 'Forbidden', code: 'SUPERADMIN_REQUIRED' });
     }
+    // Same IP allowlist as requireSuperAdmin — an attacker on the wrong
+    // network should not reach the enrollment flow either.
+    const { superadminIpBlocked } = await import('./superadmin-ip-allowlist');
+    const blocked = superadminIpBlocked(request);
+    if (blocked) return reply.status(403).send(blocked);
     request.userData = decoded;
   } catch {
     return reply.status(401).send({ error: 'Unauthorized', code: 'AUTH_REQUIRED' });

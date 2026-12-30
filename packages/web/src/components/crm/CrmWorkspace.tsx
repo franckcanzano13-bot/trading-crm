@@ -18,7 +18,7 @@ import { DashboardTab } from '@/components/crm/DashboardTab';
 import { PipelineTab } from '@/components/crm/PipelineTab';
 import { LeadsTab } from '@/components/crm/LeadsTab';
 import { TasksTab } from '@/components/crm/TasksTab';
-import { RetentionTab } from '@/components/crm/RetentionTab';
+import { RetentionTab, type RetentionSubTab } from '@/components/crm/RetentionTab';
 import { EmailsTab } from '@/components/crm/EmailsTab';
 import { AffiliatesTab } from '@/components/crm/AffiliatesTab';
 import { ReportsTab } from '@/components/crm/ReportsTab';
@@ -93,7 +93,7 @@ export function CrmWorkspace({ token, tenantId, admin, tab, setTab, lang, T, set
   const [bulkDurationUnit, setBulkDurationUnit] = useState<'s' | 'm' | 'h'>('m');
   const [bulkLoading, setBulkLoading] = useState(false);
   const [bulkResult, setBulkResult] = useState<any>(null);
-  const [retentionTab, setRetentionTab] = useState<'single' | 'bulk'>('bulk');
+  const [retentionTab, setRetentionTab] = useState<RetentionSubTab>('bulk');
 
   // Email
   const [emailTemplates, setEmailTemplates] = useState<any[]>([]);

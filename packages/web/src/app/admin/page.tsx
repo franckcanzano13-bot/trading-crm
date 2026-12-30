@@ -15,10 +15,10 @@ import { t as t18n, type Lang } from '@/lib/i18n';
 type BackofficeTabKey = 'dashboard' | 'clients' | 'instruments' | 'positions' | 'transactions' | 'withdrawals' | 'billing' | 'deposits' | 'team' | 'permissions';
 type CrmNavKey = `crm-${CrmTabKey}`;
 // 30 Dec 2026 — unified console: the admin sidebar drives every surface.
-// Back Office keys render inline below, CRM keys render <CrmWorkspace> inline
-// (same page, same sidebar — only the content area changes), and `dealer`
-// cross-navigates for now until the dealing desk gets the same extraction.
-type TabKey = BackofficeTabKey | CrmNavKey | 'dealer';
+// Back Office keys render inline below, CRM keys render <CrmWorkspace> inline.
+// The old `dealer` key was folded into `crm-retention`; the /dealer route
+// still exists but redirects there.
+type TabKey = BackofficeTabKey | CrmNavKey;
 
 /**
  * 21 Dec 2026: every page follows the account's permissions. Billing, Team and
@@ -177,9 +177,10 @@ export default function AdminPage() {
     const valid: TabKey[] = [
       'dashboard', 'clients', 'instruments', 'positions', 'transactions', 'withdrawals', 'billing', 'deposits', 'team', 'permissions',
       'crm-dashboard', 'crm-pipeline', 'crm-leads', 'crm-tasks', 'crm-retention', 'crm-emails', 'crm-affiliates', 'crm-reports',
-      'dealer',
     ];
     if (q && (valid as string[]).includes(q)) setTab(q as TabKey);
+    // Legacy `?tab=dealer` bookmark lands on Retention — one surface now.
+    else if (q === 'dealer') setTab('crm-retention');
   }, []);
   // 17 Dec 2026: role and pages of the signed-in account (GET /admin/me).
   const [me, setMe] = useState<{ id: string; role: string; permissions: string[] } | null>(null);
@@ -432,10 +433,10 @@ export default function AdminPage() {
     { key: 'crm-emails', label: tr('Emails'), group: 'crm', permKey: 'crm.emails', icon: 'M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z' },
     { key: 'crm-affiliates', label: tr('Affiliates'), group: 'crm', permKey: 'crm.affiliates', icon: 'M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1' },
     { key: 'crm-reports', label: tr('CRM Reports'), group: 'crm', permKey: 'crm.reports', icon: 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z' },
-    // Dealing desk — only reachable on tenants whose execution_mode is
-    // B_BOOK_DEALER. Non-eligible brokers get a 403 from the server; the link
-    // stays visible so admins know the surface exists and can toggle it.
-    { key: 'dealer', label: tr('Dealing Desk'), group: 'dealing', href: '/dealer', icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z' },
+    // Dealing desk entry retired 30 Dec 2026 — the Retention tab is now the
+    // single dealing-desk surface (same /api/v1/dealer/* endpoints, same
+    // operations, one menu). The `/dealer` route still exists and redirects
+    // to `/admin?tab=crm-retention` for any lingering bookmark.
   ];
   // Legacy name for the back-office-only list still used by tabDescriptions.
   const TABS = NAV_ITEMS.filter((n) => n.group === 'backoffice') as { key: TabKey; label: string; icon: string }[];
@@ -476,7 +477,8 @@ export default function AdminPage() {
   const navGroups: { key: 'backoffice' | 'crm' | 'dealing'; title: string }[] = [
     { key: 'backoffice', title: tr('Back Office') },
     { key: 'crm', title: tr('CRM') },
-    { key: 'dealing', title: tr('Dealing Desk') },
+    // 30 Dec 2026 — Dealing Desk group dropped; Retention is the single
+    // dealing-desk surface now.
   ];
 
   return (

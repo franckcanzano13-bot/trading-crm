@@ -1,6 +1,6 @@
 'use client';
 import { tr } from '@/lib/tr';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { crmApi } from '@/lib/api';
 import type { Lead, Agent } from './types';
 import {
@@ -10,8 +10,10 @@ import {
 
 export function LeadsTab({
   leads, totalLeads, search, setSearch, statusFilter, setStatusFilter,
+  countryFilter, setCountryFilter, kycFilter, setKycFilter,
+  ownerFilter, setOwnerFilter,
   department, agents, brokerConfig, token, tenantId,
-  onSelectLead, onShowNewLead, onLoadLeads, onLoadDashboard, T,
+  onSelectLead, onShowNewLead, onLoadLeads, onLoadDashboard, userRole, T,
 }: {
   leads: Lead[];
   totalLeads: number;
@@ -19,6 +21,13 @@ export function LeadsTab({
   setSearch: (s: string) => void;
   statusFilter: string;
   setStatusFilter: (s: string) => void;
+  countryFilter: string;
+  setCountryFilter: (s: string) => void;
+  kycFilter: string;
+  setKycFilter: (s: string) => void;
+  /** '' = any, 'NONE' = unassigned, else broker_admin id. */
+  ownerFilter: string;
+  setOwnerFilter: (s: string) => void;
   department: 'ALL' | 'SELLER' | 'RETENTION';
   agents: Agent[];
   brokerConfig: any;
@@ -28,6 +37,8 @@ export function LeadsTab({
   onShowNewLead: () => void;
   onLoadLeads: () => void;
   onLoadDashboard: () => void;
+  /** Hides destructive bulk actions (delete) for non-admin roles. */
+  userRole: string;
   T: (key: string) => string;
 }) {
   const agentName = (id: string | null) => agents.find(a => a.id === id)?.name || '—';
@@ -38,6 +49,66 @@ export function LeadsTab({
   const [importCsvRows, setImportCsvRows] = useState<string[][]>([]);
   const [importMapping, setImportMapping] = useState<Record<string, string>>({});
   const [importLoading, setImportLoading] = useState(false);
+
+  // 30 Dec 2026 — bulk selection + inline actions.
+  // `selected` keys are lead ids; only ids still present in `leads` stay
+  // counted (a refresh can drop one), so the bulk bar's count matches the
+  // highlighted rows.
+  const [selected, setSelected] = useState<Record<string, boolean>>({});
+  const selectedIds = useMemo(() => leads.filter((l) => selected[l.id]).map((l) => l.id), [selected, leads]);
+  const selectedCount = selectedIds.length;
+  const allSelected = leads.length > 0 && leads.every((l) => selected[l.id]);
+  const toggleOne = (id: string) => setSelected((prev) => ({ ...prev, [id]: !prev[id] }));
+  const toggleAll = () => {
+    if (allSelected) setSelected({});
+    else setSelected(Object.fromEntries(leads.map((l) => [l.id, true])));
+  };
+  const clearSelection = () => setSelected({});
+
+  const changeOwner = async (leadId: string, assignedTo: string) => {
+    try {
+      await crmApi.bulkAssign(token, tenantId, { lead_ids: [leadId], assigned_to: assignedTo || null });
+      onLoadLeads();
+    } catch { /* let the next refresh correct any drift */ }
+  };
+
+  const bulkReassign = async (assignedTo: string) => {
+    if (selectedCount === 0) return;
+    try {
+      await crmApi.bulkAssign(token, tenantId, { lead_ids: selectedIds, assigned_to: assignedTo === 'NONE' ? null : assignedTo });
+      clearSelection(); onLoadLeads(); onLoadDashboard();
+    } catch (e: any) { alert(e.message || 'Bulk reassign failed'); }
+  };
+  const bulkStatus = async (status: string) => {
+    if (selectedCount === 0 || !status) return;
+    try {
+      await crmApi.bulkAssign(token, tenantId, { lead_ids: selectedIds, status });
+      clearSelection(); onLoadLeads(); onLoadDashboard();
+    } catch (e: any) { alert(e.message || 'Bulk status failed'); }
+  };
+  const bulkPriority = async (priority: string) => {
+    if (selectedCount === 0 || !priority) return;
+    try {
+      await crmApi.bulkAssign(token, tenantId, { lead_ids: selectedIds, priority });
+      clearSelection(); onLoadLeads();
+    } catch (e: any) { alert(e.message || 'Bulk priority failed'); }
+  };
+  const bulkDelete = async () => {
+    if (selectedCount === 0) return;
+    if (!confirm(tr('Delete {n} selected leads? This cannot be undone.', { n: selectedCount }))) return;
+    try {
+      await crmApi.bulkDeleteLeads(token, tenantId, selectedIds);
+      clearSelection(); onLoadLeads(); onLoadDashboard();
+    } catch (e: any) { alert(e.message || 'Delete failed'); }
+  };
+
+  // Countries actually present in the current result set — keeps the filter
+  // list honest: no dead "France (0)" after the user changes status filter.
+  const presentCountries = useMemo(() => {
+    const set = new Set<string>();
+    leads.forEach((l) => { if (l.country) set.add(l.country); });
+    return Array.from(set).sort();
+  }, [leads]);
 
   return (
     <div className="space-y-4">
@@ -52,6 +123,32 @@ export function LeadsTab({
           <option value="">{T('btn.allStatuses')}</option>
           {Object.entries(STATUS_CONFIG).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
         </select>
+        {/* 30 Dec 2026 — filter bar: country / KYC / owner. Country list
+            comes from the leads currently on screen so no empty options. */}
+        <select value={countryFilter} onChange={(e) => setCountryFilter(e.target.value)}
+          className="bg-background border border-border rounded-xl px-3.5 py-2.5 text-xs focus:outline-none">
+          <option value="">{tr('All countries')}</option>
+          {presentCountries.map((c) => (
+            <option key={c} value={c}>{COUNTRY_FLAGS[c] ? `${COUNTRY_FLAGS[c]} ` : ''}{c}</option>
+          ))}
+        </select>
+        <select value={kycFilter} onChange={(e) => setKycFilter(e.target.value)}
+          className="bg-background border border-border rounded-xl px-3.5 py-2.5 text-xs focus:outline-none">
+          <option value="">{tr('All KYC')}</option>
+          {['NONE', 'SENT', 'IN_PROGRESS', 'COMPLETED', 'APPROVED', 'REJECTED'].map((k) => (
+            <option key={k} value={k}>{k}</option>
+          ))}
+        </select>
+        <select value={ownerFilter} onChange={(e) => setOwnerFilter(e.target.value)}
+          className="bg-background border border-border rounded-xl px-3.5 py-2.5 text-xs focus:outline-none">
+          <option value="">{tr('All owners')}</option>
+          <option value="NONE">{tr('Unassigned')}</option>
+          {agents.map((a) => (<option key={a.id} value={a.id}>{a.name}</option>))}
+        </select>
+        {(countryFilter || kycFilter || ownerFilter || statusFilter || search) && (
+          <button onClick={() => { setCountryFilter(''); setKycFilter(''); setOwnerFilter(''); setStatusFilter(''); setSearch(''); }}
+            className="text-[10px] text-muted-foreground hover:text-foreground underline">{tr('Clear filters')}</button>
+        )}
         <div className="flex items-center gap-2 ml-auto">
           <span className="text-xs text-muted-foreground font-medium">{totalLeads} leads</span>
           <button onClick={async () => {
@@ -101,11 +198,47 @@ export function LeadsTab({
         </div>
       </div>
 
+      {/* Bulk action bar — shows only with a selection. "Change owner",
+          "Set status", "Set priority" are inline selects; Delete is admin
+          only. Resets after a successful bulk call. */}
+      {selectedCount > 0 && (
+        <div className="flex flex-wrap items-center gap-2 bg-primary/5 border border-primary/20 rounded-xl px-3 py-2">
+          <span className="text-xs font-semibold text-primary">{selectedCount} {tr('selected')}</span>
+          <div className="h-4 w-px bg-border mx-1" />
+          <select defaultValue="" onChange={(e) => { const v = e.target.value; e.target.value = ''; if (v) bulkReassign(v); }}
+            className="bg-background border border-border rounded-lg px-2.5 py-1.5 text-[11px] focus:outline-none">
+            <option value="">{tr('Change owner...')}</option>
+            <option value="NONE">— {tr('Unassigned')} —</option>
+            {agents.map((a) => (<option key={a.id} value={a.id}>{a.name}</option>))}
+          </select>
+          <select defaultValue="" onChange={(e) => { const v = e.target.value; e.target.value = ''; if (v) bulkStatus(v); }}
+            className="bg-background border border-border rounded-lg px-2.5 py-1.5 text-[11px] focus:outline-none">
+            <option value="">{tr('Set status...')}</option>
+            {Object.entries(STATUS_CONFIG).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+          </select>
+          <select defaultValue="" onChange={(e) => { const v = e.target.value; e.target.value = ''; if (v) bulkPriority(v); }}
+            className="bg-background border border-border rounded-lg px-2.5 py-1.5 text-[11px] focus:outline-none">
+            <option value="">{tr('Set priority...')}</option>
+            {Object.entries(PRIORITY_CONFIG).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+          </select>
+          {userRole === 'admin' && (
+            <button onClick={bulkDelete} className="px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-red-500/10 text-red-400 hover:bg-red-500/20 border border-red-500/20">
+              {tr('Delete')}
+            </button>
+          )}
+          <button onClick={clearSelection} className="ml-auto text-[10px] text-muted-foreground hover:text-foreground underline">{tr('Clear selection')}</button>
+        </div>
+      )}
+
       <div className="bg-card border border-border rounded-2xl overflow-x-auto">
-        <table className="w-full text-xs min-w-[800px]">
+        <table className="w-full text-xs min-w-[900px]">
           <thead>
             <tr className="border-b border-border bg-secondary/5">
-              {[tr('Lead'), tr('Contact'), tr('Status'), 'KYC', tr('Priority'), tr('Source'), tr('Agent'), tr('Last Contact'), ''].map(h => (
+              <th className="px-3 py-3 w-8">
+                <input type="checkbox" checked={allSelected} onChange={toggleAll}
+                  className="w-3.5 h-3.5 rounded accent-primary cursor-pointer" aria-label="Select all" />
+              </th>
+              {[tr('Lead'), tr('Contact'), tr('Status'), 'KYC', tr('Priority'), tr('Source'), tr('Owner'), tr('Last Contact'), ''].map(h => (
                 <th key={h} className={`text-left px-4 py-3 font-semibold text-muted-foreground text-[10px] uppercase tracking-wider ${h === '' ? 'w-20' : ''}`}>{h}</th>
               ))}
             </tr>
@@ -114,8 +247,15 @@ export function LeadsTab({
             {leads.map(lead => {
               const sc = STATUS_CONFIG[lead.status] || STATUS_CONFIG.NEW;
               const pc = PRIORITY_CONFIG[lead.priority] || PRIORITY_CONFIG.MEDIUM;
+              const isSel = !!selected[lead.id];
               return (
-                <tr key={lead.id} className="border-b border-border/30 hover:bg-primary/3 cursor-pointer transition-colors group" onClick={() => onSelectLead(lead)}>
+                <tr key={lead.id}
+                  className={`border-b border-border/30 cursor-pointer transition-colors group ${isSel ? 'bg-primary/5' : 'hover:bg-primary/3'}`}
+                  onClick={() => onSelectLead(lead)}>
+                  <td className="px-3 py-3 w-8" onClick={(e) => e.stopPropagation()}>
+                    <input type="checkbox" checked={isSel} onChange={() => toggleOne(lead.id)}
+                      className="w-3.5 h-3.5 rounded accent-primary cursor-pointer" aria-label={`Select ${lead.email}`} />
+                  </td>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-2.5">
                       <div className={`w-8 h-8 rounded-lg ${avatarColor(lead.id)} flex items-center justify-center text-white text-[10px] font-bold shrink-0`}>{initials(lead.first_name, lead.last_name)}</div>
@@ -143,7 +283,19 @@ export function LeadsTab({
                   </td>
                   <td className="px-4 py-3"><span className={`text-[10px] px-2 py-0.5 rounded-lg font-semibold ${pc.bg} ${pc.color}`}>{pc.label}</span></td>
                   <td className="px-4 py-3 text-muted-foreground">{lead.source}{lead.affiliate ? <span className="text-primary/70"> ({lead.affiliate.name})</span> : ''}</td>
-                  <td className="px-4 py-3 text-muted-foreground">{agentName(lead.assigned_to)}</td>
+                  {/* Inline owner change. Click doesn't bubble to the row's
+                      open-detail handler. Shows the current name when no
+                      change, writes via POST /leads/bulk-assign for one id. */}
+                  <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
+                    <select
+                      value={lead.assigned_to || ''}
+                      onChange={(e) => changeOwner(lead.id, e.target.value)}
+                      title={agentName(lead.assigned_to)}
+                      className="bg-transparent border border-transparent hover:border-border rounded-md px-1.5 py-1 text-[11px] text-muted-foreground hover:text-foreground focus:outline-none focus:ring-1 focus:ring-primary/30 cursor-pointer min-w-[100px]">
+                      <option value="">— {tr('Unassigned')} —</option>
+                      {agents.map((a) => (<option key={a.id} value={a.id}>{a.name}</option>))}
+                    </select>
+                  </td>
                   <td className="px-4 py-3 text-muted-foreground">{lead.last_contact ? ago(lead.last_contact) : <span className="text-red-400/60">{tr('Never')}</span>}</td>
                   <td className="px-4 py-3" onClick={e => e.stopPropagation()}>
                     <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">

@@ -458,6 +458,8 @@ export const crmApi = {
     apiFetch(`/api/v1/crm/leads/${id}/convert`, { method: 'POST', body: JSON.stringify(data), token, tenantId }),
   bulkAssign: (token: string, tenantId: string, data: any) =>
     apiFetch('/api/v1/crm/leads/bulk-assign', { method: 'POST', body: JSON.stringify(data), token, tenantId }),
+  bulkDeleteLeads: (token: string, tenantId: string, lead_ids: string[]) =>
+    apiFetch('/api/v1/crm/leads/bulk-delete', { method: 'POST', body: JSON.stringify({ lead_ids }), token, tenantId }),
 
   // Notes
   createNote: (token: string, tenantId: string, data: any) =>

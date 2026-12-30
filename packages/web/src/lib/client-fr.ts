@@ -4,6 +4,7 @@
  */
 export const CLIENT_FR: Record<string, string> = {
   // ─── Editorial section crumbs (pass 5 brand) ───
+  'Order ticket': 'Ticket d\u2019ordre',
   'Archive': 'Archive',
   'Trading log': 'Journal de trading',
   'Support': 'Assistance',

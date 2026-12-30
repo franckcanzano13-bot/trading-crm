@@ -72,8 +72,38 @@ export function Client360({ id, onBack }: { id: number; onBack: () => void }) {
     setBusy(true);
     try {
       const r = await impersonate(live, target.id);
-      await navigator.clipboard?.writeText(r.data.token).catch(() => {});
-      flash(true, `Session client générée pour ${r.data.user.email} — valide ${r.data.expires_in}, auditée. Token copié dans le presse-papier.`);
+      const d = r.data;
+      // Translate expires_in (e.g. "4h") to seconds so the trader UI can show
+      // a correct countdown. Falls back to 4 h if the format ever changes.
+      const expiresInSeconds = (() => {
+        const m = String(d.expires_in).match(/^(\d+)\s*([smhd])$/i);
+        if (!m) return 14_400;
+        const n = Number(m[1]);
+        const unit = m[2].toLowerCase();
+        return n * ({ s: 1, m: 60, h: 3600, d: 86_400 } as const)[unit as 's' | 'm' | 'h' | 'd'];
+      })();
+      if (!d.tenant_domain || !d.impersonator_email) {
+        flash(false, 'Réponse serveur incomplète (tenant ou admin manquant).');
+        setBusy(false);
+        return;
+      }
+      const params = new URLSearchParams({
+        t: d.token,
+        tid: d.tenant_id,
+        m: d.execution_mode ?? '',
+        by: d.impersonator_email,
+        exp: String(expiresInSeconds),
+        uid: d.user.id,
+        ue: d.user.email,
+        un: d.user.name ?? d.user.email,
+      });
+      // Open the trader host directly — the admin host's tenant resolver
+      // does not match trader routes. Fragment (#), not query (?), so the
+      // token never reaches server logs or Referer headers.
+      const proto = typeof window !== 'undefined' ? window.location.protocol : 'https:';
+      const url = `${proto}//${d.tenant_domain}/handshake#${params.toString()}`;
+      window.open(url, '_blank', 'noopener,noreferrer');
+      flash(true, `Session support ouverte pour ${d.user.email} — valide ${d.expires_in}, auditée.`);
     } catch (e) { flash(false, `Échec : ${(e as Error).message}`); }
     setBusy(false);
   };

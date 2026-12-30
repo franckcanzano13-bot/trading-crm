@@ -66,7 +66,17 @@ export async function grantBonus(s: StudioSession, userId: string, amount: numbe
 }
 
 export async function impersonate(s: StudioSession, userId: string) {
-  return call<{ data: { token: string; expires_in: string; user: { id: string; email: string; name: string } } }>(s, `/api/v1/admin/clients/${userId}/impersonate`, {
+  return call<{
+    data: {
+      token: string;
+      expires_in: string;
+      user: { id: string; email: string; name: string };
+      tenant_id: string;
+      tenant_domain: string | null;
+      execution_mode: string | null;
+      impersonator_email: string | null;
+    };
+  }>(s, `/api/v1/admin/clients/${userId}/impersonate`, {
     method: 'POST', body: '{}',
   });
 }

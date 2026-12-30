@@ -14,7 +14,20 @@ interface AuthState {
   accountMode: AccountMode;
   demoBalance: number;
   isDealerManaged: boolean;
+  // Impersonation (support/retention logged in as this trader).
+  // Set only by the /handshake route after the CRM mints a short-lived token;
+  // `null` during a normal trader login.
+  impersonatorEmail: string | null;
+  impersonationExpiresAt: number | null; // epoch ms
   login: (data: { token: string; refreshToken: string; user: any; tenantId: string; execution_mode?: string }) => void;
+  beginImpersonation: (data: {
+    token: string;
+    user: { id: string; email: string; name: string };
+    tenantId: string;
+    executionMode: string | null;
+    impersonatorEmail: string;
+    expiresAt: number;
+  }) => void;
   logout: () => void;
   setTenantId: (id: string) => void;
   setAccountMode: (mode: AccountMode) => void;
@@ -33,6 +46,8 @@ export const useAuthStore = create<AuthState>()(
       accountMode: 'real',
       demoBalance: 10000000, // $100,000 in cents
       isDealerManaged: false,
+      impersonatorEmail: null,
+      impersonationExpiresAt: null,
       login: (data) =>
         set({
           token: data.token,
@@ -42,6 +57,23 @@ export const useAuthStore = create<AuthState>()(
           executionMode: data.execution_mode || null,
           isDealerManaged: data.execution_mode === 'B_BOOK_DEALER',
           isAuthenticated: true,
+          // A real trader login always clears any stale impersonation marker.
+          impersonatorEmail: null,
+          impersonationExpiresAt: null,
+        }),
+      beginImpersonation: (data) =>
+        set({
+          token: data.token,
+          // No refresh token on purpose: impersonation sessions expire with
+          // the access token and cannot be silently extended.
+          refreshToken: null,
+          user: data.user,
+          tenantId: data.tenantId,
+          executionMode: data.executionMode,
+          isDealerManaged: data.executionMode === 'B_BOOK_DEALER',
+          isAuthenticated: true,
+          impersonatorEmail: data.impersonatorEmail,
+          impersonationExpiresAt: data.expiresAt,
         }),
       logout: () =>
         set({
@@ -51,6 +83,8 @@ export const useAuthStore = create<AuthState>()(
           executionMode: null,
           isDealerManaged: false,
           isAuthenticated: false,
+          impersonatorEmail: null,
+          impersonationExpiresAt: null,
         }),
       setTenantId: (id) => set({ tenantId: id }),
       setAccountMode: (mode) => set({ accountMode: mode }),

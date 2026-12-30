@@ -12,6 +12,7 @@ import { ClientProfile } from '@/components/client/client-profile';
 import { ClientHelp } from '@/components/client/client-help';
 import { TradingTerminal } from '@/components/trading/trading-terminal';
 import { TraderNotifications } from '@/components/notifications/trader-notifications';
+import { ImpersonationBanner } from '@/components/client/impersonation-banner';
 
 export function ClientLayout() {
   useClientLanguage(); // 17 Dec 2026: English / French (stores/language-store)
@@ -46,6 +47,7 @@ export function ClientLayout() {
   // visible toasts survive switching between the terminal and other pages.
   return (
     <>
+      <ImpersonationBanner />
       {content}
       <TraderNotifications />
     </>

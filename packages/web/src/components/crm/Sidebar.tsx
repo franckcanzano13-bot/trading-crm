@@ -102,18 +102,31 @@ export function Sidebar({
       )}
 
       {/* Navigation */}
-      <nav className="flex-1 py-3 px-3 space-y-0.5">
-        {navItems.map(item => (
-          <button key={item.key} onClick={() => { setTab(item.key); setMobileMenu(false); }}
-            className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[11px] font-medium transition-all ${
-              tab === item.key
-                ? 'bg-primary/10 text-primary'
-                : 'text-muted-foreground hover:text-foreground hover:bg-secondary/10'
-            }`}>
-            <Icon d={item.icon} size={16} />
-            {T(item.labelKey)}
-          </button>
-        ))}
+      <nav className="flex-1 overflow-y-auto py-3 px-3 space-y-3">
+        <div className="space-y-0.5">
+          <div className="px-3 pb-1 text-[9px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">{tr('CRM')}</div>
+          {navItems.map(item => (
+            <button key={item.key} onClick={() => { setTab(item.key); setMobileMenu(false); }}
+              className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[11px] font-medium transition-all ${
+                tab === item.key
+                  ? 'bg-primary/10 text-primary'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-secondary/10'
+              }`}>
+              <Icon d={item.icon} size={16} />
+              {T(item.labelKey)}
+            </button>
+          ))}
+        </div>
+        {/* 30 Dec 2026 — handoff back to the unified admin console. Session is
+            shared on login so no re-sign-in; the admin page resolves the broker
+            from the host (brokers.admin_domain). */}
+        <div className="space-y-0.5">
+          <div className="px-3 pb-1 text-[9px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">{tr('Back Office')}</div>
+          <a href="/admin" className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[11px] font-medium text-muted-foreground hover:text-foreground hover:bg-secondary/10 transition-all">
+            <Icon d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" size={16} />
+            {tr('Open Back Office')}
+          </a>
+        </div>
       </nav>
 
       {/* Footer */}

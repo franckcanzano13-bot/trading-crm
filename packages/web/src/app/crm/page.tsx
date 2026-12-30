@@ -80,6 +80,12 @@ function LoginPanel({ onLogin }: { onLogin: (token: string, tenantId: string, ad
     try {
       const d = await adminApi.login({ email, password, tenant_id: tenantId });
       localStorage.setItem('crm_session', JSON.stringify({ token: d.token, tenantId, admin: d.admin }));
+      // 30 Dec 2026 — unified console: mirror to the admin & dealer stores so
+      // the sidebar handoff to /admin or /dealer keeps the signed-in state.
+      try {
+        sessionStorage.setItem('tradexlabel-console-admin', JSON.stringify({ token: d.token, tenantId }));
+        sessionStorage.setItem('tradexlabel-console-dealer', JSON.stringify({ token: d.token, tenantId }));
+      } catch { /* ignore */ }
       onLogin(d.token, tenantId, d.admin);
     } catch (e: any) { setError(e.message || tr('Login failed')); }
     setLoading(false);
@@ -193,7 +199,14 @@ function CRMPageInner() {
   const [token, setToken] = useState('');
   const { tenantId, setTenantId, tenant: resolvedTenant } = useResolvedTenant(); // Phase 1.4
   const [admin, setAdmin] = useState<any>(null);
-  const [tab, setTab] = useState<'dashboard' | 'pipeline' | 'leads' | 'tasks' | 'affiliates' | 'retention' | 'emails' | 'reports'>('dashboard');
+  // 30 Dec 2026 — honor ?tab=<page> for the sidebar handoff from /admin.
+  const initialTab = (() => {
+    if (typeof window === 'undefined') return 'dashboard' as const;
+    const q = new URLSearchParams(window.location.search).get('tab');
+    const valid = ['dashboard', 'pipeline', 'leads', 'tasks', 'affiliates', 'retention', 'emails', 'reports'] as const;
+    return (q && (valid as readonly string[]).includes(q) ? q : 'dashboard') as typeof valid[number];
+  })();
+  const [tab, setTab] = useState<'dashboard' | 'pipeline' | 'leads' | 'tasks' | 'affiliates' | 'retention' | 'emails' | 'reports'>(initialTab);
   // 17 Dec 2026: current role and pages, from the server (not the stored session).
   const [me, setMe] = useState<{ role: string; permissions: string[] } | null>(null);
   const [department, setDepartment] = useState<'ALL' | 'SELLER' | 'RETENTION'>('ALL');

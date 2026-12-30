@@ -125,6 +125,12 @@ export default function AdminPage() {
     setToken(s.token);
     if (s.tenantId) setTenantId(s.tenantId);
     setIsLoggedIn(true);
+    // Mirror to the CRM + dealer session stores so a sidebar handoff to /crm
+    // or /dealer after a refresh keeps the signed-in state too.
+    try {
+      localStorage.setItem('crm_session', JSON.stringify({ token: s.token, tenantId: s.tenantId || '', admin: null }));
+      sessionStorage.setItem('tradexlabel-console-dealer', JSON.stringify({ token: s.token, tenantId: s.tenantId || '' }));
+    } catch { /* ignore */ }
   });
   const [error, setError] = useState('');
 
@@ -140,6 +146,13 @@ export default function AdminPage() {
   const loadDeposits = () => { if (token && tenantId) adminApi.getDeposits(token, tenantId).then(setDeposits).catch(() => {}); };
   const loadWithdrawals = () => { if (token && tenantId) adminApi.getWithdrawals(token, tenantId).then(setWithdrawals).catch(() => {}); };
   const [tab, setTab] = useState<TabKey>('dashboard');
+  // ?tab= deep links the sidebar handoff from /crm back to /admin.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const q = new URLSearchParams(window.location.search).get('tab');
+    const valid: TabKey[] = ['dashboard', 'clients', 'instruments', 'positions', 'transactions', 'withdrawals', 'billing', 'deposits', 'team', 'permissions'];
+    if (q && (valid as string[]).includes(q)) setTab(q as TabKey);
+  }, []);
   // 17 Dec 2026: role and pages of the signed-in account (GET /admin/me).
   const [me, setMe] = useState<{ id: string; role: string; permissions: string[] } | null>(null);
   const canOpen = (key: TabKey) => !!me && (me.role === 'admin' || (!ADMIN_ONLY_TABS.includes(key) && me.permissions.includes(`admin.${key}`)));
@@ -163,6 +176,13 @@ export default function AdminPage() {
       setTenantId(loginTenantId);
       setIsLoggedIn(true);
       session.save({ token: data.token, tenantId: loginTenantId });
+      // 30 Dec 2026 — unified console: the sidebar lets the admin jump to
+      // /crm and /dealer without re-signing in. Mirror the broker session
+      // into the keys those pages already read.
+      try {
+        localStorage.setItem('crm_session', JSON.stringify({ token: data.token, tenantId: loginTenantId, admin: data.admin || null }));
+        sessionStorage.setItem('tradexlabel-console-dealer', JSON.stringify({ token: data.token, tenantId: loginTenantId }));
+      } catch { /* storage unavailable: cross-nav will prompt a login */ }
     } catch (err: any) {
       setError(err.message);
     }
@@ -356,18 +376,39 @@ export default function AdminPage() {
     );
   }
 
-  const TABS: { key: TabKey; label: string; icon: string }[] = [
-    { key: 'dashboard', label: tr('Dashboard'), icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6' },
-    { key: 'clients', label: tr('Clients'), icon: 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z' },
-    { key: 'instruments', label: tr('Instruments'), icon: 'M13 7h8m0 0v8m0-8l-8 8-4-4-6 6' },
-    { key: 'positions', label: tr('Positions'), icon: 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z' },
-    { key: 'deposits', label: tr('Deposits'), icon: 'M12 4v16m0 0l-6-6m6 6l6-6' },
-    { key: 'withdrawals', label: tr('Withdrawals'), icon: 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z' },
-    { key: 'billing', label: tr('Billing'), icon: 'M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z' },
-    { key: 'team', label: tr('Team'), icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z' },
-    { key: 'permissions', label: tr('Permissions'), icon: 'M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z' },
-    { key: 'transactions', label: tr('Transactions'), icon: 'M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z' },
+  // 30 Dec 2026 — the sidebar is a single console: Back-office tabs stay local
+  // (setTab), CRM and Dealing Desk tabs cross-navigate to /crm or /dealer,
+  // carrying the admin session over (see handleLogin: it writes to the shared
+  // CRM and dealer session keys too). `permKey` names the permission needed:
+  // admins get everything; staff see only the tabs the admin granted them.
+  type NavItem = { key: string; label: string; icon: string; group: 'backoffice' | 'crm' | 'dealing'; permKey?: string; href?: string };
+  const NAV_ITEMS: NavItem[] = [
+    { key: 'dashboard', label: tr('Dashboard'), group: 'backoffice', icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6' },
+    { key: 'clients', label: tr('Clients'), group: 'backoffice', icon: 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z' },
+    { key: 'instruments', label: tr('Instruments'), group: 'backoffice', icon: 'M13 7h8m0 0v8m0-8l-8 8-4-4-6 6' },
+    { key: 'positions', label: tr('Positions'), group: 'backoffice', icon: 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z' },
+    { key: 'deposits', label: tr('Deposits'), group: 'backoffice', icon: 'M12 4v16m0 0l-6-6m6 6l6-6' },
+    { key: 'withdrawals', label: tr('Withdrawals'), group: 'backoffice', icon: 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z' },
+    { key: 'billing', label: tr('Billing'), group: 'backoffice', icon: 'M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z' },
+    { key: 'team', label: tr('Team'), group: 'backoffice', icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z' },
+    { key: 'permissions', label: tr('Permissions'), group: 'backoffice', icon: 'M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z' },
+    { key: 'transactions', label: tr('Transactions'), group: 'backoffice', icon: 'M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z' },
+    // CRM — cross-page navigation to /crm?tab=…; session is shared on login.
+    { key: 'crm-dashboard', label: tr('CRM Dashboard'), group: 'crm', permKey: 'crm.dashboard', href: '/crm?tab=dashboard', icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6' },
+    { key: 'crm-pipeline', label: tr('Pipeline'), group: 'crm', permKey: 'crm.pipeline', href: '/crm?tab=pipeline', icon: 'M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7' },
+    { key: 'crm-leads', label: tr('Leads'), group: 'crm', permKey: 'crm.leads', href: '/crm?tab=leads', icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z' },
+    { key: 'crm-tasks', label: tr('Tasks'), group: 'crm', permKey: 'crm.tasks', href: '/crm?tab=tasks', icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4' },
+    { key: 'crm-retention', label: tr('Retention'), group: 'crm', permKey: 'crm.retention', href: '/crm?tab=retention', icon: 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z' },
+    { key: 'crm-emails', label: tr('Emails'), group: 'crm', permKey: 'crm.emails', href: '/crm?tab=emails', icon: 'M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z' },
+    { key: 'crm-affiliates', label: tr('Affiliates'), group: 'crm', permKey: 'crm.affiliates', href: '/crm?tab=affiliates', icon: 'M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1' },
+    { key: 'crm-reports', label: tr('CRM Reports'), group: 'crm', permKey: 'crm.reports', href: '/crm?tab=reports', icon: 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z' },
+    // Dealing desk — only reachable on tenants whose execution_mode is
+    // B_BOOK_DEALER. Non-eligible brokers get a 403 from the server; the link
+    // stays visible so admins know the surface exists and can toggle it.
+    { key: 'dealer', label: tr('Dealing Desk'), group: 'dealing', href: '/dealer', icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z' },
   ];
+  // Legacy name for the back-office-only list still used by tabDescriptions.
+  const TABS = NAV_ITEMS.filter((n) => n.group === 'backoffice') as { key: TabKey; label: string; icon: string }[];
 
   const tabDescriptions: Record<TabKey, string> = {
     dashboard: tr('Overview of your brokerage performance'),
@@ -386,6 +427,24 @@ export default function AdminPage() {
   if (me && visibleTabs.length > 0 && !visibleTabs.some((t) => t.key === tab)) {
     queueMicrotask(() => setTab(visibleTabs[0].key));
   }
+  // 30 Dec 2026 — one sidebar for Back Office + CRM + Dealing Desk.
+  // CRM items use permKey (crm.*); admins see them all, staff see only what
+  // the admin granted. The dealing desk is always listed; the server returns
+  // 403 for brokers whose tenant isn't B_BOOK_DEALER, letting admins discover
+  // the surface before enabling it. Items with `href` cross-navigate carrying
+  // the shared broker-admin session (written on login).
+  const canOpenPerm = (key?: string) => {
+    if (!me) return false;
+    if (!key) return true;
+    if (me.role === 'admin') return true;
+    return me.permissions.includes(key);
+  };
+  const visibleNav = NAV_ITEMS.filter((n) => n.group === 'backoffice' ? canOpen(n.key as TabKey) : canOpenPerm(n.permKey));
+  const navGroups: { key: 'backoffice' | 'crm' | 'dealing'; title: string }[] = [
+    { key: 'backoffice', title: tr('Back Office') },
+    { key: 'crm', title: tr('CRM') },
+    { key: 'dealing', title: tr('Dealing Desk') },
+  ];
 
   return (
     <div className="min-h-screen flex bg-background">
@@ -401,21 +460,38 @@ export default function AdminPage() {
           </div>
         </div>
 
-        <nav className="flex-1 py-4 px-3 space-y-1">
-          {visibleTabs.map((t) => (
-            <button
-              key={t.key}
-              onClick={() => setTab(t.key)}
-              className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-[13px] font-medium transition-all ${
-                tab === t.key ? 'sidebar-active' : 'sidebar-muted sidebar-hover'
-              }`}
-            >
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d={t.icon} />
-              </svg>
-              {t.label}
-            </button>
-          ))}
+        <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-4">
+          {navGroups.map((g) => {
+            const items = visibleNav.filter((n) => n.group === g.key);
+            if (items.length === 0) return null;
+            return (
+              <div key={g.key} className="space-y-1">
+                <div className="px-3 pb-1 text-[9px] font-semibold uppercase tracking-[0.22em] sidebar-muted">{g.title}</div>
+                {items.map((n) => {
+                  const common = `w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-[13px] font-medium transition-all ${
+                    n.group === 'backoffice' && tab === n.key ? 'sidebar-active' : 'sidebar-muted sidebar-hover'
+                  }`;
+                  const icon = (
+                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d={n.icon} />
+                    </svg>
+                  );
+                  if (n.href) {
+                    return (
+                      <a key={n.key} href={n.href} className={common}>
+                        {icon}{n.label}
+                      </a>
+                    );
+                  }
+                  return (
+                    <button key={n.key} onClick={() => setTab(n.key as TabKey)} className={common}>
+                      {icon}{n.label}
+                    </button>
+                  );
+                })}
+              </div>
+            );
+          })}
         </nav>
 
         <div className="px-3 py-3 sidebar-border border-t space-y-2">

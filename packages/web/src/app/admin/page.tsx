@@ -439,7 +439,7 @@ export default function AdminPage() {
     // to `/admin?tab=crm-retention` for any lingering bookmark.
   ];
   // Legacy name for the back-office-only list still used by tabDescriptions.
-  const TABS = NAV_ITEMS.filter((n) => n.group === 'backoffice') as { key: TabKey; label: string; icon: string }[];
+  const TABS = NAV_ITEMS.filter((n) => n.group === 'backoffice') as { key: BackofficeTabKey; label: string; icon: string }[];
 
   const tabDescriptions: Record<BackofficeTabKey, string> = {
     dashboard: tr('Overview of your brokerage performance'),

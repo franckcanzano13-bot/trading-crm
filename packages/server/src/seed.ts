@@ -170,7 +170,9 @@ async function seed() {
   const plans = [
     { name: 'Starter', description: 'For small brokers starting out', price_cents: 9900, max_users: 50, max_instruments: 30, features: { support: 'email', api: false, whitelabel: false } },
     { name: 'Professional', description: 'For growing brokers', price_cents: 29900, max_users: 500, max_instruments: 80, features: { support: 'priority', api: true, whitelabel: false } },
-    { name: 'Enterprise', description: 'Full white-label solution', price_cents: 99900, max_users: 10000, max_instruments: 200, features: { support: '24/7', api: true, whitelabel: true, custom_domain: true } },
+    // 30 Dec 2026 — Enterprise repriced to $3000/mo on request. Seeded idempotently via upsert
+    // and backfilled on existing databases by migration 20261230170000_enterprise_price_3000.
+    { name: 'Enterprise', description: 'Full white-label solution', price_cents: 300000, max_users: 10000, max_instruments: 200, features: { support: '24/7', api: true, whitelabel: true, custom_domain: true } },
   ];
   for (const p of plans) {
     await prisma.plan.upsert({

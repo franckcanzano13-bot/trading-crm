@@ -72,6 +72,32 @@ jobs:
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "Deploying image tag: $TAG"
 
+      # Sync `deploy/staging/docker-compose.yml` to the droplet before deploy.sh
+      # runs. Discovered 30/12/2026: this workflow only pulled images, so a
+      # compose change in git was dead until someone scp'd it by hand — PR #165
+      # had to be followed by a manual scp + Traefik restart. The compose file
+      # is the only payload we sync; deploy.sh, backup.sh and monitoring configs
+      # change rarely and need their own review when they do. .env never
+      # synced: it holds secrets and lives only on the droplet.
+      - name: Checkout repo for compose
+        if: steps.gate.outputs.skip != 'true'
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            deploy/staging/docker-compose.yml
+          sparse-checkout-cone-mode: false
+
+      - name: Sync docker-compose.yml to droplet
+        if: steps.gate.outputs.skip != 'true'
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.STAGING_SSH_HOST }}
+          username: ${{ secrets.STAGING_SSH_USER }}
+          key: ${{ secrets.STAGING_SSH_KEY }}
+          source: deploy/staging/docker-compose.yml
+          target: /opt/tradexlabel/
+          strip_components: 2
+
       - name: Deploy over SSH
         if: steps.gate.outputs.skip != 'true'
         uses: appleboy/ssh-action@v1.2.0

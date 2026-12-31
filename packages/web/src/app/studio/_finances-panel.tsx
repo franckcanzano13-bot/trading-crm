@@ -41,7 +41,7 @@ function WindowCell({ w, currency }: { w: StudioAccountReportWindow; currency: s
   );
 }
 
-export function FinancesPanel({ live, target }: { live: StudioSession; target: { user_id: string } }) {
+export function FinancesPanel({ live, target }: { live: StudioSession; target: { id: string } }) {
   const [rows, setRows] = React.useState<StudioAccountReportRow[] | null>(null);
   const [err, setErr] = React.useState<string | null>(null);
 
@@ -49,7 +49,7 @@ export function FinancesPanel({ live, target }: { live: StudioSession; target: {
     let cancelled = false;
     setRows(null);
     setErr(null);
-    listClientAccountReports(live, target.user_id)
+    listClientAccountReports(live, target.id)
       .then((data) => {
         if (!cancelled) setRows(data);
       })
@@ -59,7 +59,7 @@ export function FinancesPanel({ live, target }: { live: StudioSession; target: {
     return () => {
       cancelled = true;
     };
-  }, [live, target.user_id]);
+  }, [live, target.id]);
 
   if (err) {
     return (
@@ -99,7 +99,7 @@ export function FinancesPanel({ live, target }: { live: StudioSession; target: {
       acc.trades30 += r.report_30d.trades;
       return acc;
     },
-    { pnl7: 0n, pnl30: 0n, vol7: 0, vol30: 0, trades7: 0, trades30: 0 },
+    { pnl7: BigInt(0), pnl30: BigInt(0), vol7: 0, vol30: 0, trades7: 0, trades30: 0 },
   );
   const currency = rows[0].currency;
 

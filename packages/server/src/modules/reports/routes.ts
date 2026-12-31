@@ -19,7 +19,7 @@ import { prisma } from '../../shared/database/prisma';
 import { audit } from '../../shared/audit';
 import { logger, isValidLei } from '../../shared/utils/index';
 import { buildMifirCsv, buildMifirJson, MifirTradeRow } from './mifir-export';
-import { getPoolBalances } from '../../shared/segregation';
+import { getPoolBalances, getAccountSegregationBreakdown } from '../../shared/segregation';
 
 const QuerySchema = z.object({
   from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'from must be YYYY-MM-DD'),
@@ -181,11 +181,17 @@ export async function reportsRoutes(fastify: FastifyInstance) {
   // CASS / MiFID II: brokers must demonstrate they hold client money
   // separately from operating funds. Returns the running ledger sum per
   // pool plus a drift check vs sum(account.balance) for the tenant.
-  fastify.get(
+  fastify.get<{ Querystring: { by_account?: string } }>(
     '/api/v1/admin/reports/segregation',
     { preHandler: [tenantResolver, requireBrokerAdmin] },
     async (request, reply) => {
-      const balances = await getPoolBalances(request.tenantId!);
+      const wantByAccount = request.query.by_account === 'true';
+      const [balances, breakdown] = await Promise.all([
+        getPoolBalances(request.tenantId!),
+        wantByAccount
+          ? getAccountSegregationBreakdown(request.tenantId!)
+          : Promise.resolve(null),
+      ]);
 
       await audit.log({
         tenantId: request.tenantId!, actorId: request.userData!.sub, actorType: 'admin',
@@ -195,6 +201,7 @@ export async function reportsRoutes(fastify: FastifyInstance) {
           client_trust_cents: balances.client_trust_cents.toString(),
           broker_operating_cents: balances.broker_operating_cents.toString(),
           drift_cents: balances.drift_cents.toString(),
+          by_account: wantByAccount,
         },
         ip: request.ip,
       });
@@ -208,6 +215,23 @@ export async function reportsRoutes(fastify: FastifyInstance) {
         // A non-zero drift means the ledger and the account balances disagree.
         // If you see this in production: stop, investigate, do not ignore.
         drift_status: balances.drift_cents === 0n ? 'OK' : 'DRIFT_DETECTED',
+        ...(breakdown
+          ? {
+              by_account: breakdown.map((r) => ({
+                account_id: r.account_id,
+                user_id: r.user_id,
+                name: r.name,
+                kind: r.kind,
+                is_archived: r.is_archived,
+                ledger_balance_cents: r.ledger_balance_cents.toString(),
+                account_balance_cents: r.account_balance_cents.toString(),
+                drift_cents: r.drift_cents.toString(),
+                // DEMO accounts never hit the ledger, so a non-zero drift there
+                // is expected, not a red flag. The client uses this to style rows.
+                expected_drift: r.kind === 'DEMO',
+              })),
+            }
+          : {}),
       });
     },
   );

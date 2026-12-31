@@ -203,6 +203,76 @@ export async function subAccountsRoutes(fastify: FastifyInstance) {
     },
   );
 
+  // ----------------------------------------------------- REPORTS PER ACCOUNT
+  // PR D.4 — Aggregated P&L, volume and trade count per sub-account over
+  // 7d and 30d, for the Finances tab of Client-360. Admin only.
+  fastify.get<{ Params: { userId: string } }>(
+    '/api/v1/admin/clients/:userId/account-reports',
+    { preHandler: [tenantResolver, requireBrokerAdmin] },
+    async (request, reply) => {
+      const tenantId = request.tenantId!;
+      const userId = request.params.userId;
+      const now = new Date();
+      const d7 = new Date(now.getTime() - 7 * 86_400_000);
+      const d30 = new Date(now.getTime() - 30 * 86_400_000);
+
+      const accounts = await prisma.account.findMany({
+        where: { tenant_id: tenantId, user_id: userId },
+        orderBy: [{ is_default: 'desc' }, { created_at: 'asc' }],
+      });
+      if (accounts.length === 0) return reply.send({ data: [] });
+      const accountIds = accounts.map((a) => a.id);
+
+      // One grouped aggregation per window. Only closed trades count:
+      // open trades have no final P&L yet. close_time is nullable on open
+      // trades, so the window filter naturally excludes them.
+      const aggregate = async (gte: Date) =>
+        prisma.trade.groupBy({
+          by: ['account_id'],
+          where: {
+            tenant_id: tenantId,
+            account_id: { in: accountIds },
+            NOT: { status: 'OPEN' },
+            close_time: { gte, lte: now },
+          },
+          _sum: { pnl: true, volume: true, commission: true },
+          _count: { _all: true },
+        });
+
+      const [g7, g30] = await Promise.all([aggregate(d7), aggregate(d30)]);
+      const by7 = new Map(g7.map((r) => [r.account_id, r]));
+      const by30 = new Map(g30.map((r) => [r.account_id, r]));
+
+      const data = accounts.map((a) => {
+        const r7 = by7.get(a.id);
+        const r30 = by30.get(a.id);
+        return {
+          account_id: a.id,
+          name: a.name,
+          kind: a.kind,
+          currency: a.currency,
+          is_default: a.is_default,
+          is_archived: a.is_archived,
+          balance_cents: a.balance.toString(),
+          equity_cents: a.equity.toString(),
+          report_7d: {
+            trades: r7?._count._all ?? 0,
+            volume: r7?._sum.volume ?? 0,
+            pnl_cents: (r7?._sum.pnl ?? 0n).toString(),
+            commission_cents: (r7?._sum.commission ?? 0n).toString(),
+          },
+          report_30d: {
+            trades: r30?._count._all ?? 0,
+            volume: r30?._sum.volume ?? 0,
+            pnl_cents: (r30?._sum.pnl ?? 0n).toString(),
+            commission_cents: (r30?._sum.commission ?? 0n).toString(),
+          },
+        };
+      });
+      return reply.send({ data });
+    },
+  );
+
   // -------------------------------------------------------------- UPDATE
   fastify.patch<{ Params: { accountId: string } }>(
     '/api/v1/admin/accounts/:accountId',

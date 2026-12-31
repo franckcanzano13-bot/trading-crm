@@ -189,6 +189,51 @@ export async function recordAdjustment(tx: TxClient, args: AdjustmentArgs): Prom
   });
 }
 
+interface TransferArgs {
+  tenantId: string;
+  fromAccountId: string;
+  toAccountId: string;
+  /** Positive amount in cents — amount to move from source to destination. */
+  amountCents: bigint;
+  reference: string;
+  description?: string;
+}
+
+/**
+ * Transfer between two REAL/ISOLATED accounts of the same user.
+ *
+ *   -amount CLIENT_TRUST on source
+ *   +amount CLIENT_TRUST on destination
+ *
+ * Both rows live in the CLIENT_TRUST pool, so the pool total stays constant
+ * and the drift check still passes: this is a redistribution inside the
+ * client-money pool, not a crossing of the segregation boundary.
+ *
+ * DEMO accounts never hit the ledger (Q5=B); callers must not pass DEMO
+ * account ids here — the sub-accounts route validates kind before calling.
+ */
+export async function recordTransfer(tx: TxClient, args: TransferArgs): Promise<void> {
+  if (args.amountCents <= 0n) {
+    throw new Error('recordTransfer: amount_cents must be positive');
+  }
+  if (args.fromAccountId === args.toAccountId) {
+    throw new Error('recordTransfer: source and destination must differ');
+  }
+  const baseFields = {
+    tenant_id: args.tenantId,
+    pool: CLIENT_TRUST,
+    kind: 'TRANSFER',
+    reference: args.reference,
+    description: args.description ?? '',
+  };
+  await tx.clientFundsLedger.createMany({
+    data: [
+      { ...baseFields, account_id: args.fromAccountId, amount_cents: -args.amountCents },
+      { ...baseFields, account_id: args.toAccountId,   amount_cents:  args.amountCents },
+    ],
+  });
+}
+
 export interface PoolBalances {
   client_trust_cents: bigint;
   broker_operating_cents: bigint;

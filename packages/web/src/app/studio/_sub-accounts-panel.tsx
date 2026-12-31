@@ -256,7 +256,7 @@ export function SubAccountsPanel({ live, target }: { live: StudioSession; target
                     </button>
                     <button
                       onClick={() => doArchive(a.id)}
-                      disabled={busy || a.is_default || a.is_archived || BigInt(a.balance_cents) !== 0n || BigInt(a.margin_used_cents) !== 0n}
+                      disabled={busy || a.is_default || a.is_archived || a.balance_cents !== '0' || a.margin_used_cents !== '0'}
                       className="rounded-md border border-border px-2 py-1 text-[11px] hover:bg-muted disabled:opacity-30"
                       title="Le compte doit être à zéro et ne pas être le défaut"
                     >

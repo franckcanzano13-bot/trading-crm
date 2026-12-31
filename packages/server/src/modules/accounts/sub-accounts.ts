@@ -28,7 +28,6 @@ import { audit } from '../../shared/audit';
 import { serializeBigInt, logger } from '../../shared/utils/index';
 
 const KINDS = ['REAL', 'DEMO', 'ISOLATED'] as const;
-type Kind = (typeof KINDS)[number];
 
 const CreateSchema = z.object({
   name: z.string().min(1).max(60).trim(),

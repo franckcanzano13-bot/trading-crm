@@ -271,6 +271,7 @@ async function seedClients() {
         data: {
           tenant_id: tenant.id,
           user_id: userInfo.id,
+          account_id: userInfo.accountId,
           instrument_id: instrument.id,
           type: o.type,
           side: o.side,

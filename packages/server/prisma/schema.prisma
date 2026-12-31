@@ -259,6 +259,10 @@ model Order {
   id            String    @id @default(uuid())
   tenant_id     String
   user_id       String
+  // PR D.2: pending order carries the account it will fill into, so the
+  // position-monitor fills it on the right sub-account even if the user's
+  // default changes before the trigger price is hit.
+  account_id    String
   instrument_id String
   type          String
   side          String

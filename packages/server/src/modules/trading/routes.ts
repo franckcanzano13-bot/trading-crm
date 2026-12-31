@@ -33,6 +33,8 @@ const CreateOcoSchema = z.object({
   volume: z.number().positive().max(100),
   primary: OcoLegSchema,
   secondary: OcoLegSchema,
+  // PR D.2: optional sub-account target, same rules as single-leg orders.
+  account_id: z.string().uuid().optional(),
 });
 
 export async function tradingRoutes(fastify: FastifyInstance) {
@@ -57,9 +59,9 @@ export async function tradingRoutes(fastify: FastifyInstance) {
       return reply.status(400).send({ error: 'Instrument is not active', code: 'INSTRUMENT_INACTIVE' });
     }
 
-    const account = await tq.findAccountByUserId(userId);
+    const account = await tq.findAccountForOrderPlacement(userId, parsed.data.account_id);
     if (!account) {
-      return reply.status(400).send({ error: 'No trading account', code: 'NO_ACCOUNT' });
+      return reply.status(400).send({ error: 'No trading account for this user / account_id', code: 'NO_ACCOUNT' });
     }
 
     // Volume validation
@@ -378,9 +380,9 @@ export async function tradingRoutes(fastify: FastifyInstance) {
       });
     }
 
-    const account = await tq.findAccountByUserId(userId);
+    const account = await tq.findAccountForOrderPlacement(userId, parsed.data.account_id);
     if (!account) {
-      return reply.status(400).send({ error: 'No trading account', code: 'NO_ACCOUNT' });
+      return reply.status(400).send({ error: 'No trading account for this user / account_id', code: 'NO_ACCOUNT' });
     }
 
     // Generate a shared group id. Two PENDING orders are created atomically.
@@ -391,6 +393,7 @@ export async function tradingRoutes(fastify: FastifyInstance) {
         data: {
           tenant_id: tenantId,
           user_id: userId,
+          account_id: account.id,
           instrument_id: instrument.id,
           type: parsed.data.primary.type,
           side: parsed.data.side,
@@ -403,6 +406,7 @@ export async function tradingRoutes(fastify: FastifyInstance) {
         data: {
           tenant_id: tenantId,
           user_id: userId,
+          account_id: account.id,
           instrument_id: instrument.id,
           type: parsed.data.secondary.type,
           side: parsed.data.side,

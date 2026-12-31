@@ -175,6 +175,10 @@ model Account {
   margin_used BigInt   @default(0)
   equity      BigInt   @default(0)
   leverage    Int      @default(100)
+  name        String   @default("Principal")
+  kind        String   @default("REAL")
+  is_default  Boolean  @default(true)
+  is_archived Boolean  @default(false)
   created_at  DateTime @default(now())
   updated_at  DateTime @updatedAt
 
@@ -182,6 +186,7 @@ model Account {
   trades       Trade[]
   transactions Transaction[]
 
+  @@index([tenant_id, user_id, is_archived])
   @@map("accounts")
 }
 

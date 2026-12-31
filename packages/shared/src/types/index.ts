@@ -123,6 +123,10 @@ export const CreateOrderSchema = z.object({
   stop_loss: z.number().positive().optional(),
   take_profit: z.number().positive().optional(),
   invest_amount: z.number().positive().optional(), // cents — for dealer-managed clients
+  // PR D.2: optional target account. Omit → the user's current default
+  // account is used. Must be a UUID of an account that belongs to the
+  // user, is not archived, and is of kind REAL or ISOLATED.
+  account_id: z.string().uuid().optional(),
 });
 
 export type CreateOrderInput = z.infer<typeof CreateOrderSchema>;

@@ -97,11 +97,47 @@ export class TenantQuery {
   }
 
   async findAccountByUserId(userId: string) {
-    return this.db.account.findFirst({ where: { tenant_id: this.tenantId, user_id: userId } });
+    // PR D.2: resolves to the user's default REAL/ISOLATED account. A user
+    // may now hold several accounts; one and only one is flagged
+    // `is_default=true, is_archived=false` (DB partial-unique index).
+    return this.db.account.findFirst({
+      where: { tenant_id: this.tenantId, user_id: userId, is_default: true, is_archived: false },
+    });
+  }
+
+  /**
+   * Resolve the account to use for an order placed by `userId`.
+   * - If `accountId` is given, it must belong to `userId`, be non-archived,
+   *   and of kind REAL or ISOLATED. DEMO accounts are isolated from the
+   *   real-trading path (segregation Q5=B); orders never reach them here.
+   * - If omitted, falls back to the user's default account.
+   * Returns null when no match exists; the caller turns that into a 400.
+   */
+  async findAccountForOrderPlacement(userId: string, accountId?: string) {
+    if (accountId) {
+      const a = await this.db.account.findFirst({
+        where: { id: accountId, tenant_id: this.tenantId, user_id: userId, is_archived: false },
+      });
+      if (!a) return null;
+      if (a.kind === 'DEMO') return null;
+      return a;
+    }
+    return this.findAccountByUserId(userId);
   }
 
   async findAccountById(id: string) {
     return this.db.account.findFirst({ where: { id, tenant_id: this.tenantId } });
+  }
+
+  async listAccountsForUser(userId: string, includeArchived = false) {
+    return this.db.account.findMany({
+      where: {
+        tenant_id: this.tenantId,
+        user_id: userId,
+        ...(includeArchived ? {} : { is_archived: false }),
+      },
+      orderBy: [{ is_default: 'desc' }, { created_at: 'asc' }],
+    });
   }
 
   async updateAccountBalance(accountId: string, balance: bigint, marginUsed: bigint, equity: bigint) {
@@ -278,13 +314,14 @@ export class TenantQuery {
 
   // ─── Orders ───
   async createOrder(data: {
-    user_id: string; instrument_id: string; type: string; side: string;
+    user_id: string; account_id: string; instrument_id: string; type: string; side: string;
     volume: number; price?: bigint; stop_loss?: number; take_profit?: number;
   }) {
     return this.db.order.create({
       data: {
         tenant_id: this.tenantId,
         user_id: data.user_id,
+        account_id: data.account_id,
         instrument_id: data.instrument_id,
         type: data.type,
         side: data.side,

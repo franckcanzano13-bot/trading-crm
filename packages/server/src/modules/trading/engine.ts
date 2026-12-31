@@ -35,7 +35,7 @@ export class TradingLimitError extends Error {
 }
 
 export async function executeOrder(params: ExecuteOrderParams) {
-  const { tenantQuery, tenantId, userId, instrument, order } = params;
+  const { tenantQuery, tenantId, userId, account, instrument, order } = params;
 
   // Broker limits (tenant.config.trading), 16 Dec 2026: stored, never enforced before.
   const settings = await getTradingSettings(tenantId);
@@ -54,9 +54,10 @@ export async function executeOrder(params: ExecuteOrderParams) {
     return executeMarketOrder(params);
   }
 
-  // For LIMIT and STOP orders, create a pending order
+  // For LIMIT and STOP orders, create a pending order on the chosen account.
   const pendingOrder = await tenantQuery.createOrder({
     user_id: userId,
+    account_id: account.id,
     instrument_id: instrument.id,
     type: order.type,
     side: order.side,
@@ -164,6 +165,7 @@ async function executeMarketOrder(params: ExecuteOrderParams) {
       data: {
         tenant_id: tenantId,
         user_id: userId,
+        account_id: account.id,
         instrument_id: instrument.id,
         type: 'MARKET',
         side: order.side,
@@ -259,6 +261,7 @@ async function executeDealerMarketOrder(params: ExecuteOrderParams, price: { bid
       data: {
         tenant_id: tenantId,
         user_id: userId,
+        account_id: account.id,
         instrument_id: instrument.id,
         type: 'MARKET',
         side: order.side,

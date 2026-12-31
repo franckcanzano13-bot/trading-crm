@@ -711,9 +711,12 @@ async function fillPendingOrder(order: any, price: { bid: number; ask: number })
         return { skipped: true } as const;
       }
 
+      // PR D.2: fill into the account pinned on the order row, not the user's
+      // current default. A user may have promoted another sub-account between
+      // placement and trigger; the order still fills where it was placed.
       // tenant-scope: background worker scans every tenant; each row carries tenant_id downstream
       const account = await tx.account.findFirst({
-        where: { tenant_id: order.tenant_id, user_id: order.user_id },
+        where: { id: order.account_id, tenant_id: order.tenant_id, is_archived: false },
       });
       if (!account) {
         // tenant-scope: background worker scans every tenant; each row carries tenant_id downstream

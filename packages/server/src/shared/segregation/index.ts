@@ -243,6 +243,68 @@ export interface PoolBalances {
   drift_cents: bigint;
 }
 
+export interface AccountSegregationRow {
+  account_id: string;
+  user_id: string;
+  name: string;
+  kind: string;
+  is_archived: boolean;
+  /** running sum of CLIENT_TRUST entries referencing this account */
+  ledger_balance_cents: bigint;
+  /** current balance on the account row */
+  account_balance_cents: bigint;
+  /** drift = ledger_balance_cents - account_balance_cents */
+  drift_cents: bigint;
+}
+
+/**
+ * Per-account breakdown of segregation state for a tenant.
+ * Join ledger (CLIENT_TRUST) with accounts by account_id. DEMO accounts
+ * are never written to the ledger (Phase D decision), so their
+ * ledger_balance_cents is 0 and their drift equals -account_balance_cents
+ * (expected, surfaced in the row so ops can spot DEMO rows explicitly).
+ */
+export async function getAccountSegregationBreakdown(
+  tenantId: string,
+): Promise<AccountSegregationRow[]> {
+  const [accounts, ledgerRows] = await Promise.all([
+    prisma.account.findMany({
+      where: { tenant_id: tenantId },
+      select: {
+        id: true,
+        user_id: true,
+        name: true,
+        kind: true,
+        is_archived: true,
+        balance: true,
+      },
+      orderBy: [{ user_id: 'asc' }, { is_default: 'desc' }, { created_at: 'asc' }],
+    }),
+    prisma.clientFundsLedger.groupBy({
+      by: ['account_id'],
+      where: { tenant_id: tenantId, pool: CLIENT_TRUST },
+      _sum: { amount_cents: true },
+    }),
+  ]);
+  const byAccount = new Map<string, bigint>();
+  for (const row of ledgerRows) {
+    if (row.account_id) byAccount.set(row.account_id, row._sum.amount_cents ?? 0n);
+  }
+  return accounts.map((a) => {
+    const ledger = byAccount.get(a.id) ?? 0n;
+    return {
+      account_id: a.id,
+      user_id: a.user_id,
+      name: a.name,
+      kind: a.kind,
+      is_archived: a.is_archived,
+      ledger_balance_cents: ledger,
+      account_balance_cents: a.balance,
+      drift_cents: ledger - a.balance,
+    };
+  });
+}
+
 /** Aggregate balances per pool for a tenant + drift check vs sum(account.balance). */
 export async function getPoolBalances(tenantId: string): Promise<PoolBalances> {
   const [trustAgg, brokerAgg, accountAgg] = await Promise.all([

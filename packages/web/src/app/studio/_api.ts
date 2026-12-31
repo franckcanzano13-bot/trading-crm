@@ -153,3 +153,32 @@ export async function transferBetweenClientAccounts(s: StudioSession, body: { fr
     method: 'POST', body: JSON.stringify(body),
   });
 }
+
+// ───── Account reports (PR D.4) ─────
+export interface StudioAccountReportWindow {
+  trades: number;
+  volume: number;
+  pnl_cents: string;
+  commission_cents: string;
+}
+
+export interface StudioAccountReportRow {
+  account_id: string;
+  name: string;
+  kind: 'REAL' | 'DEMO' | 'ISOLATED';
+  currency: string;
+  is_default: boolean;
+  is_archived: boolean;
+  balance_cents: string;
+  equity_cents: string;
+  report_7d: StudioAccountReportWindow;
+  report_30d: StudioAccountReportWindow;
+}
+
+export async function listClientAccountReports(s: StudioSession, userId: string): Promise<StudioAccountReportRow[]> {
+  const body = await call<{ data: StudioAccountReportRow[] }>(
+    s,
+    `/api/v1/admin/clients/${userId}/account-reports`,
+  );
+  return body.data;
+}

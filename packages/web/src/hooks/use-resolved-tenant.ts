@@ -35,8 +35,16 @@ export function useResolvedTenant(): { tenant: ResolvedTenant | null; tenantId: 
         const t = await apiFetch<ResolvedTenant>(`/api/v1/tenant/resolve?host=${encodeURIComponent(host)}`).catch(() => null);
         if (cancelled) return;
         if (t?.id) { setTenant(t); setTenantId(t.id); return; }
+        // Fallback: a tenant id remembered from a previous session. Validate
+        // it against the API before trusting it — a stale id from a prior
+        // dev DB otherwise reaches the login form and triggers a confusing
+        // "Tenant not found" on submit.
         const remembered = localStorage.getItem(STORAGE_KEY) || '';
-        if (remembered) setTenantIdState(remembered);
+        if (!remembered) return;
+        const valid = await apiFetch<ResolvedTenant>(`/api/v1/tenant/${encodeURIComponent(remembered)}/branding`).catch(() => null);
+        if (cancelled) return;
+        if (valid?.id) { setTenant(valid); setTenantIdState(valid.id); return; }
+        try { localStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ }
       } catch { /* ignore */ } finally {
         if (!cancelled) setResolving(false);
       }

@@ -1,7 +1,9 @@
 // Studio live bridge — reuses the broker-admin session already stored by the
-// /admin or /crm console (localStorage `tradexlabel-auth`, Zustand persist) so
-// the Studio's client actions hit the real API. No new auth: if there is no
-// admin session in this browser, the Studio stays in design-preview mode.
+// /admin or /crm console so the Studio's client actions hit the real API.
+// Reads from `tradexlabel-auth` (Zustand persist shape) first, then falls back
+// to the `crm_session` key written by /admin after a successful login — both
+// paths yield the same admin JWT. No new auth: if there is no admin session in
+// this browser, the Studio stays in design-preview mode.
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || '';
 
@@ -23,22 +25,34 @@ function decodeJwt(token: string): Record<string, unknown> | null {
   }
 }
 
+function readToken(): string | null {
+  try {
+    const authRaw = localStorage.getItem('tradexlabel-auth');
+    if (authRaw) {
+      const t = JSON.parse(authRaw)?.state?.token;
+      if (typeof t === 'string' && t) return t;
+    }
+  } catch { /* fall through to crm_session */ }
+  try {
+    const crmRaw = localStorage.getItem('crm_session');
+    if (crmRaw) {
+      const t = JSON.parse(crmRaw)?.token;
+      if (typeof t === 'string' && t) return t;
+    }
+  } catch { /* ignore */ }
+  return null;
+}
+
 /** The staff session from the shared auth store, or null in preview mode. */
 export function getSession(): StudioSession | null {
   if (typeof window === 'undefined') return null;
-  try {
-    const raw = localStorage.getItem('tradexlabel-auth');
-    if (!raw) return null;
-    const token: string | undefined = JSON.parse(raw)?.state?.token;
-    if (!token) return null;
-    const claims = decodeJwt(token);
-    const role = String(claims?.role ?? '');
-    const tenantId = claims?.tenantId ? String(claims.tenantId) : '';
-    if (!tenantId || !['admin', 'seller', 'retention'].includes(role)) return null;
-    return { token, tenantId, role, email: String(claims?.email ?? '') };
-  } catch {
-    return null;
-  }
+  const token = readToken();
+  if (!token) return null;
+  const claims = decodeJwt(token);
+  const role = String(claims?.role ?? '');
+  const tenantId = claims?.tenantId ? String(claims.tenantId) : '';
+  if (!tenantId || !['admin', 'seller', 'retention'].includes(role)) return null;
+  return { token, tenantId, role, email: String(claims?.email ?? '') };
 }
 
 async function call<T = any>(s: StudioSession, path: string, init?: RequestInit): Promise<T> {

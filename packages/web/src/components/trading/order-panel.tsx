@@ -3,6 +3,7 @@ import { tr, trServer } from '@/lib/tr';
 import { useState, useMemo } from 'react';
 import { useTradingStore } from '@/stores/trading-store';
 import { useAuthStore } from '@/stores/auth-store';
+import { useAccountStore } from '@/stores/account-store';
 import { tradingApi } from '@/lib/api';
 import { formatPrice } from '@/lib/utils';
 
@@ -174,6 +175,10 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
     useTradingStore.getState().optimisticAddPosition(optimistic);
     const removeOptimistic = () => useTradingStore.getState().removePosition(pendingId);
 
+    // PR D.3: route the order to the active sub-account. Omit `account_id`
+    // when nothing has been selected yet; the server then falls back to the
+    // user's default account.
+    const activeAccountId = useAccountStore.getState().currentAccountId;
     try {
       await tradingApi.placeOrder(token, tenantId, {
         symbol: selectedSymbol,
@@ -186,6 +191,7 @@ export function OrderPanel({ onClose }: OrderPanelProps) {
         stop_loss: (!oneClickTrading && stopLoss) ? parseFloat(stopLoss) : undefined,
         take_profit: (!oneClickTrading && takeProfit) ? parseFloat(takeProfit) : undefined,
         ...(isDealerManaged ? { invest_amount: Math.round(amt * 100) } : {}),
+        ...(activeAccountId ? { account_id: activeAccountId } : {}),
       });
       setSuccess(`${side} $${amt} ${displaySymbol}`);
       setTimeout(() => setSuccess(''), 3000);

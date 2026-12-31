@@ -3,6 +3,7 @@ import React from 'react';
 import { Panel, Icon, fmt, Avatar, Pill, RiskMeter, cn } from './_components';
 import { CLIENTS, DESKS, STATUS, C360_TIMELINE, C360_POSITIONS, type ActivityKind } from './_data';
 import { getSession, listClients, grantBonus, adjustBalance, impersonate, createSavings, getBrokerConfig, type StudioSession, type LiveClient } from './_api';
+import { SubAccountsPanel } from './_sub-accounts-panel';
 
 const TACT: Record<string, { icon: string; color: string }> = {
   deposit: { icon: 'dollar', color: '#3b82f6' }, login: { icon: 'login', color: '#8b5cf6' },
@@ -19,7 +20,7 @@ const QUICK: { key: string; icon: string; label: string; hint?: string; color: s
   { key: 'otp', icon: 'shieldcheck', label: 'Envoyer OTP / PIN', color: '#06b6d4' },
 ];
 
-const TABS = ['Aperçu', 'Activité', 'Positions', 'Produits', 'Documents'] as const;
+const TABS = ['Aperçu', 'Comptes', 'Activité', 'Positions', 'Produits', 'Documents'] as const;
 
 export function Client360({ id, onBack }: { id: number; onBack: () => void }) {
   const c = CLIENTS.find((x) => x.id === id) ?? CLIENTS[2];
@@ -246,6 +247,20 @@ export function Client360({ id, onBack }: { id: number; onBack: () => void }) {
                 </Panel>
               </div>
             </>
+          )}
+
+          {tab === 'Comptes' && (
+            live && target ? (
+              <SubAccountsPanel live={live} target={target} />
+            ) : (
+              <Panel>
+                <div className="flex flex-col items-center justify-center py-10 text-center text-muted-foreground">
+                  <Icon name="shield" size={28} />
+                  <p className="mt-2 text-sm">La gestion des sous-comptes nécessite une session API.</p>
+                  <p className="text-[11px]">Connectez-vous sur /admin pour l&apos;activer.</p>
+                </div>
+              </Panel>
+            )
           )}
 
           {tab === 'Positions' && (

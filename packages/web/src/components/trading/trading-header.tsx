@@ -5,6 +5,7 @@ import { useThemeStore } from '@/stores/theme-store';
 import { useNavigationStore } from '@/stores/navigation-store';
 import { formatPrice } from '@/lib/utils';
 import { useMemo } from 'react';
+import { AccountSwitcher } from './account-switcher';
 
 const TIMEFRAMES = ['1s', '1m', '5m', '15m', '1h', '4h', '1d'];
 
@@ -125,6 +126,9 @@ export function TradingHeader({ view, onChangeView, showOrder, onToggleOrder }: 
 
       {/* Right side actions */}
       <div className="flex items-center gap-1">
+        {/* PR D.3: sub-account picker */}
+        <AccountSwitcher />
+
         {/* Toggle order panel (chart view only) */}
         {view === 'chart' && (
           <button

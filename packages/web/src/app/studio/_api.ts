@@ -112,3 +112,44 @@ export async function getBrokerConfig(s: StudioSession): Promise<BrokerConfig> {
   const body = await call<{ data?: BrokerConfig } | BrokerConfig>(s, '/api/v1/crm/broker-config');
   return (((body as { data?: BrokerConfig })?.data) ?? body ?? {}) as BrokerConfig;
 }
+
+// ───── Sub-accounts (PR D.3) ─────
+export interface StudioSubAccount {
+  id: string;
+  name: string;
+  kind: 'REAL' | 'DEMO' | 'ISOLATED';
+  currency: string;
+  leverage: number;
+  is_default: boolean;
+  is_archived?: boolean;
+  balance_cents: string;
+  equity_cents: string;
+  margin_used_cents: string;
+  created_at: string;
+}
+
+export async function listClientAccounts(s: StudioSession, userId: string, includeArchived = false): Promise<StudioSubAccount[]> {
+  const body = await call<{ data: StudioSubAccount[] }>(
+    s,
+    `/api/v1/admin/clients/${userId}/accounts${includeArchived ? '?include_archived=true' : ''}`,
+  );
+  return body.data;
+}
+
+export async function createClientAccount(s: StudioSession, userId: string, body: { name: string; kind: StudioSubAccount['kind']; opening_balance?: number; leverage?: number }) {
+  return call<{ data: StudioSubAccount }>(s, `/api/v1/admin/clients/${userId}/accounts`, {
+    method: 'POST', body: JSON.stringify(body),
+  });
+}
+
+export async function updateClientAccount(s: StudioSession, accountId: string, body: { name?: string; set_default?: true; archive?: true }) {
+  return call<{ data: StudioSubAccount }>(s, `/api/v1/admin/accounts/${accountId}`, {
+    method: 'PATCH', body: JSON.stringify(body),
+  });
+}
+
+export async function transferBetweenClientAccounts(s: StudioSession, body: { from_account_id: string; to_account_id: string; amount: number; reason: string }) {
+  return call<{ data: { amount_cents: string } }>(s, '/api/v1/admin/accounts/transfer', {
+    method: 'POST', body: JSON.stringify(body),
+  });
+}

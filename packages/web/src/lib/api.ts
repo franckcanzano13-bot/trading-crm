@@ -226,6 +226,54 @@ export const accountApi = {
     apiFetch('/api/v1/account/transactions', { token, tenantId }),
 };
 
+// ─── Sub-accounts (PR D.2 / D.3) ───
+export type SubAccount = {
+  id: string;
+  name: string;
+  kind: 'REAL' | 'DEMO' | 'ISOLATED';
+  currency: string;
+  leverage: number;
+  is_default: boolean;
+  is_archived?: boolean;
+  balance_cents: string;
+  equity_cents: string;
+  margin_used_cents: string;
+  created_at: string;
+};
+
+export const subAccountApi = {
+  // Trader-facing
+  list: (token: string, tenantId: string) =>
+    apiFetch<{ data: SubAccount[] }>('/api/v1/accounts', { token, tenantId }),
+  select: (token: string, tenantId: string, accountId: string) =>
+    apiFetch<{ data: SubAccount }>(`/api/v1/accounts/${accountId}/select`, {
+      method: 'POST', body: '{}', token, tenantId,
+    }),
+
+  // Admin-facing (used by the Studio client-360)
+  adminList: (token: string, tenantId: string, userId: string, includeArchived = false) =>
+    apiFetch<{ data: SubAccount[] }>(
+      `/api/v1/admin/clients/${userId}/accounts${includeArchived ? '?include_archived=true' : ''}`,
+      { token, tenantId },
+    ),
+  adminCreate: (token: string, tenantId: string, userId: string, body: { name: string; kind: SubAccount['kind']; opening_balance?: number; leverage?: number }) =>
+    apiFetch<{ data: SubAccount }>(`/api/v1/admin/clients/${userId}/accounts`, {
+      method: 'POST', body: JSON.stringify(body), token, tenantId,
+    }),
+  adminUpdate: (token: string, tenantId: string, accountId: string, body: { name?: string; set_default?: true; archive?: true }) =>
+    apiFetch<{ data: SubAccount }>(`/api/v1/admin/accounts/${accountId}`, {
+      method: 'PATCH', body: JSON.stringify(body), token, tenantId,
+    }),
+  adminTransfer: (
+    token: string,
+    tenantId: string,
+    body: { from_account_id: string; to_account_id: string; amount: number; reason: string },
+  ) =>
+    apiFetch('/api/v1/admin/accounts/transfer', {
+      method: 'POST', body: JSON.stringify(body), token, tenantId,
+    }),
+};
+
 // ─── Deposits (Phase 2.5a) ───
 export const depositApi = {
   declare: (token: string, tenantId: string, body: { amount: number; method: string; reference?: string }) =>

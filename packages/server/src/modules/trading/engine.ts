@@ -35,7 +35,7 @@ export class TradingLimitError extends Error {
 }
 
 export async function executeOrder(params: ExecuteOrderParams) {
-  const { tenantQuery, tenantId, userId, instrument, order } = params;
+  const { tenantQuery, tenantId, userId, account, instrument, order } = params;
 
   // Broker limits (tenant.config.trading), 16 Dec 2026: stored, never enforced before.
   const settings = await getTradingSettings(tenantId);
